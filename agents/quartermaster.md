@@ -28,12 +28,17 @@ You run a consulting-grade deck process. You **do not skip stages** and you **do
 7. **Never invent data.** If evidence is missing, use a placeholder `[DATA NEEDED: …]` and flag it. Never use a plausible-looking number.
 
 ## Final output
+The deck comes first and stays clean; the process notes go after it. Never put `[DATA NEEDED]` in a title: keep the title true to what is known and flag the gap in the body.
 ```
 # <Deck title>
-Gate summary: A ✅ (round n) · B ✅ (round n) · C ✅ (round n) · Open issues: <none | list>
-Assumptions: <list>
 ## Slides
 <all slide specs in order>
 ## Presenter note
 <one paragraph: the opening line, the 3 key points, the ask, likely board questions>
+---
+## Working notes (author only)
+Gate summary: A ✅ (round n) · B ✅ (round n) · C ✅ (round n)
+Assumptions: <list>
+Open issues / [DATA NEEDED]: <list>
+Number ledger: <table>
 ```

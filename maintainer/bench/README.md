@@ -1,0 +1,26 @@
+# Real-world bench (maintainer-only)
+
+Tests whether the pack improves a **cheap model** on **real** bad decks, not just on synthetic cases. Latest results: [results.md](results.md).
+
+## Sources (licence-clean, so before/afters can be published)
+- **US federal works** are public domain (17 U.S.C. §105). GAO briefing slides are available on govinfo.gov.
+- **Zenodo records** with `type=presentation` and a CC-BY licence. Skip NC/ND. Search with:
+  `https://zenodo.org/api/records?q=<topic>&type=presentation&access_status=open`
+
+`manifest.json` lists each deck: its URL, licence, attribution and the 5 pages used. PDFs go in `decks/`, which is gitignored. Download them by hand from each manifest `url`.
+
+## Steps
+1. **Extract:** `python3 maintainer/bench/run.py extract` writes the per-slide text, a PNG of each slide and `runs/<id>/input.md`. Needs poppler (`pdftotext`, `pdftoppm`).
+2. **Run both arms** on the cheap model. `run.py prompts <id>` prints the prompts:
+   - **A:** the deck plus "Improve this deck so it is board-ready…"
+   - **B:** the same, plus "Read QUARTERMASTER.md and follow its process."
+
+   Save the outputs as `runs/<id>/A.md` and `B.md`. (We used Claude Code subagents with `model: haiku`. Any chat app works too.)
+3. **Blind:** copy A and B into `runs/<id>/judge/X.md` and `Y.md` in random order, and remove the word "QUARTERMASTER". Keep the mapping out of the judge's sight.
+4. **Judge:** a stronger model scores X and Y with [judge-rubric.md](judge-rubric.md), using only `input.md`, the slide images and X/Y.
+5. **Render:** `python3 maintainer/bench/render_spec.py <id> B <spec-slide> <orig-slide> <out.png>` draws the original slide next to the spec as a wireframe. The chart is drawn as a labelled placeholder, never as fabricated data.
+
+## Next
+- Add GPT-mini, Gemini Flash and a local 8B model to arm B.
+- Re-run after the "clean deck first, working notes after" change to the core card.
+- Repeat each arm 3× to measure variance.

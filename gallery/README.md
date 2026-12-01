@@ -2,6 +2,8 @@
 
 Curated pairs showing what "board-ready" means. Every pair has an image for people and a `.md` text version for agents (bad spec → good spec → what changed). All numbers are fictional but internally consistent; each "after" passes all three gates.
 
+**Real decks:** [real-world/](real-world/README.md): 5 public decks improved by a cheap model (Haiku), blind-judged at 14.2/16 with the pack vs 9.2/16 without.
+
 **Titles:** [titles.md](titles.md): 12 bad → good action titles, plus common failure patterns.
 
 ## Charts

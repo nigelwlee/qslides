@@ -37,6 +37,8 @@
 - [gallery/slides/06-inconsistent-numbers-fixed.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/06-inconsistent-numbers-fixed.md): Slide 06: inconsistent numbers → reconciled (Gate B)
 - [gallery/slides/07-messy-format-to-board-style.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/07-messy-format-to-board-style.md): Slide 07: messy formatting → board style (Gate C)
 
+- [gallery/real-world/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/real-world/README.md): Real public decks before/after (Haiku), with bench results
+
 ## Optional
 - [references/chart-chooser.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/chart-chooser.md): Full chart decision table and fix-it table
 - [references/sources.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/sources.md): Sources and further reading

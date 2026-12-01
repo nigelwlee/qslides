@@ -1,0 +1,21 @@
+Economic assessment-OPEX
+  Labor cost (56,250€ per person per year, 50                                       Industrial reference & Expert
+                                                              € 2,812,500
+  employee)                                                                         judgement
+                                                              electricity           Industrial reference & Expert
+  Electricity (0.162€/kW)                                     price*electricity     judgement (details can be
+                                                              consumption (kWh)     found in SI Table S14)
+  Repair and maintenance (6.5% of                                                   Industrial reference & Expert
+                                                              € 2,395,905
+  TIC)                                                                              judgement
+                                                                                    Industrial reference & Expert
+  Insurance (2% of TIC)                                       € 737,202
+                                                                                    judgement
+                                                              Fuel price*material
+  Fuel (1600 €/m3)                                                                  Cimpan et al., 2016a
+                                                              load
+                                                              140 €/t *Residue
+  Disposal Cost (140€/t)                                                            Cimpan et al., 2016a
+                                                              amount (t)
+                                         Cost is country/case specific
+                           Sensitivity analysis: ±25% change of cost parameters in CBA

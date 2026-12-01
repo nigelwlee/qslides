@@ -22,6 +22,7 @@ An action title is the **conclusion** of the slide, written as a sentence. A top
 6. **Specific words.** Not "optimise", "leverage", "drive synergies" or "key learnings".
 7. **The body must prove it.** If the slide's evidence doesn't support the title, fix one or the other.
 8. **Same tense and style across the deck.** Sentence case, no full stop at the end.
+9. **No placeholders in titles.** Never put `[DATA NEEDED]` in a title. Write it from what you know and flag the gap in the body.
 
 ## Procedure
 1. Ask yourself: "If the audience remembers one thing from this slide, what is it?" Write that down.

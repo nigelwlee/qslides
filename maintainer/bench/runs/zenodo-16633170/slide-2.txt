@@ -1,0 +1,14 @@
+                                                                                    4
+Scenarios
+Scenario Label Scenario               Key Assumptions
+               Description
+Net Benefit     Determine the net     The model maximizes net benefit and
+Scenario        benefit and           allocates stoves shares
+                investment for
+                transition
+Custom Stove   Custom share of the    Urban shares: Charcoal ICS: 0.10, LPG:
+Share Scenario stoves between rural   0.50, Electricity: 0.10, Ethanol: 0.30
+               and urban based on     Rural shares: Collected Improved
+               the KNCTS targets      Biomass: 0.0525, Charcoal ICS: 0.0175,
+                                      LPG: 0.50, Electricity: 0.10, Biogas: 0.03,
+                                      Ethanol: 0.30

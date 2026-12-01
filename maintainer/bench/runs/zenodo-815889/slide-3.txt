@@ -1,0 +1,17 @@
+CABRISS waste streams : silicon kerf
+▪   Wafering kerf volume exceeds block cutting kerf by a factor of 4 and is finer
+    in granularity
+▪   CABRISS analysis suggests that recycling slurry-kerf is uneconomic : target
+    costs are only some €1-2 / kg given low-quality silicon metal produced
+                                              Global silicon wafering kerf at constant 54-GW production
+▪   Industry trends suggest
+    that silicon kerf volumes
+    from diamond wire sawing
+    will grow at the expense of
+    slurry-based kerf
+▪   Good news for silicon
+    recycling    because     the
+    quality/value of silicon kerf
+    will be higher
+                                      Source : CEA estimates based on ITRPV figures
+                                        9

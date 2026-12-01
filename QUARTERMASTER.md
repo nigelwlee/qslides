@@ -19,7 +19,7 @@ Who decides? What decision do we want? What data do we have? How long, and is it
 4. **Ghost deck:** one action title per slide. The exec summary goes first and the recommendation on slide 1 or 2, never only at the end.
 
 ### Action-title formula (every slide)
-**Subject + what is true (quantified) + why it matters.** Full sentence, ≤15 words, one idea, sentence case.
+**Subject + what is true (quantified) + why it matters.** Full sentence, ≤15 words, one idea, sentence case. Never put `[DATA NEEDED]` in a title: write the title from what you know and flag the gap in the body.
 > ✗ "Customer churn analysis" → ✓ "Small-business churn doubled to 4.0% after the March price change"
 > ✗ "Next steps" → ✓ "Approve $1.2M now to roll out guided onboarding in Q2 and protect ~$6M of ARR"
 
@@ -91,11 +91,10 @@ notes:   <1–2 sentences to say out loud>
 - The exec summary works on its own (the board could decide from it).
 - The ask states **what, how much, return, when, who and the main risk**.
 
-Output, in this order:
-1. A gate summary (A/B/C status and number of rounds).
-2. Your assumptions.
-3. All slide specs.
-4. A presenter note: the opening line, the 3 key points, the ask and the likely board questions.
+Output, in this order. **Part 1 is what the board sees, so keep it clean:**
+1. **The deck:** all slide specs, with no gate notes inside them.
+2. A presenter note: the opening line, the 3 key points, the ask and the likely board questions.
+3. **Working notes** (for the author, after the deck): a one-line gate summary, your assumptions, the open issues and `[DATA NEEDED]` list, and the number ledger.
 
 ## Ten non-negotiables
 1. Answer first.

@@ -60,8 +60,21 @@ Each gate returns PASS or FAIL with fixes. Nothing moves on until it passes, wit
 | [`AGENTS.md`](AGENTS.md) | Routing for agent tools |
 | [`agents/`](agents/) | `quartermaster` (orchestrator), `storyline-critic`, `number-checker`, `formatter` |
 | [`skills/`](skills/) | `storyline`, `action-titles`, `slide-builder`, `chart-so-what`, `exec-communication`, `board-style` |
-| [`gallery/`](gallery/) | 12 title pairs, 6 chart pairs and 7 slide pairs, before → after |
+| [`gallery/`](gallery/) | 12 title pairs, 6 chart pairs, 7 slide pairs, and 5 real-world decks, before → after |
 | [`references/`](references/) | Full chart chooser, sources |
+
+## Does it work? Tested on real decks
+We ran Claude Haiku (the cheapest tier) on 6 real public decks (a GAO briefing to Congress, plus CC-BY decks from Zenodo), **with and without** this pack. A stronger model judged the outputs blind.
+
+| | Without | With Quartermaster |
+|---|---|---|
+| Blind score (out of 16) | 9.2 | **14.2** |
+| Preferred by judge | 0/6 | **6/6** |
+| Invented numbers | 1 | **0** |
+
+![Real-world before and after](gallery/real-world/01-gao-timeliness.png)
+
+The biggest gains were a governing thought up front, a storyline of action titles and an explicit decision. [Real-world gallery →](gallery/real-world/README.md) · [Method and caveats →](maintainer/bench/results.md)
 
 ## Gallery preview
 | Chart: table → waterfall | Slide: inconsistent numbers → reconciled |

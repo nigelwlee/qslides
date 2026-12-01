@@ -1,0 +1,32 @@
+      Silicon PV life cycle and material flows
+▪       About 46% of input polysilicon (36% of the ingot) is converted into modules
+                                                              PV production                                                       PV consumption
+                   Polysilicon to silicon wafers                                        Cell & module manufacturing
+    Recycling             Closed-loop             Closed-loop
+                   recycling of block cutting   slurry recycling
+     today
+                                                  55% conv.
+                 0.22 x I     22%                 to wafers                                                      ~ 0.36 x I
+                                                                                                                  Back-end
+                                                                                 Front-end (cell)
+    Poly - Si                Ingot               Wafering
+                                                                                   processing
+                                                                                                                  (module)
+                            I tonnes               0.7 x I                                                       processing
+ 0.78 x I tonnes                                                                                                                                     Panel
+                                                                                                                                                   breakage
+                                    8%                  45%
+    Recycling                                                                                                     Recycled
+                                       Silicon wastes                                                             modules
+     within                                                                                  Recycled
+    CABRISS                                                                                    cells
+            Silicon kerf waste                                 Diamond-wire or
+            from ingot sawing                                 slurry-based silicon                  Silver
+                                                                   kerf waste                                          Silicon                  Early loss
+ Applications                                                                            Sputter targets               Silver       End-of-
+outside the PV              Silicon powder applications :
+                                                                                          Pastes & inks                  Glass    life panels
+                            silicones, refractories, ceramics
+   industry                                                                                 Jewelry                   Aluminium
+                                                                                                                        Copper
+                                                                                         7

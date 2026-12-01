@@ -1,0 +1,15 @@
+   MARKET ATLAS / MEXICO 2026                                                                                                                           BRANDS
+Market leaders: units and value share
+ Rank        Brand                                        Units                  Money EUR, m                    Value share               Unit share            ASP EUR
+ 1           Nissan                                       197,080                4,479.0                         13.33%                    16.07%                22,727
+ 2           Chevrolet                                    137,457                3,313.2                         9.86%                     11.21%                24,103
+ 3           Toyota                                       94,278                 3,019.9                         8.99%                     7.69%                 32,032
+ 4           Volkswagen                                   100,329                2,333.6                         6.95%                     8.18%                 23,260
+ 5           Mazda                                        78,654                 1,913.5                         5.70%                     6.41%                 24,328
+ 6           KIA                                          82,046                 1,880.8                         5.60%                     6.69%                 22,924
+ 7           Ford                                         38,796                 1,821.9                         5.42%                     3.16%                 46,960
+ 8           BYD                                          51,011                 1,434.4                         4.27%                     4.16%                 28,120
+ 9           Ram                                          39,003                 1,070.4                         3.19%                     3.18%                 27,443
+ 10          Honda                                        28,832                 937.9                           2.79%                     2.35%                 32,531
+Ranked by Money EUR. Nissan leads in both estimated value and units. The complete table with all measures is included in the appendices.
+Oleksii Kartashov | Market Atlas | Mexico, Jan-Sep 2026                                                                                                                    8 / 32

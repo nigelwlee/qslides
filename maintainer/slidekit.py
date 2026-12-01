@@ -1,0 +1,257 @@
+"""Shared slide-rendering helpers (HTML/SVG) for the gallery and the bench. Maintainer-only, stdlib only."""
+
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from html import escape as esc
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+GALLERY = ROOT / "gallery"
+
+INK, MUTED, GREY, LIGHT = "#1F2937", "#6B7280", "#C7CCD4", "#E5E7EB"
+ACCENT, RED = "#1D4ED8", "#B91C1C"
+RAINBOW = ["#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#911eb4", "#42d4f4"]
+
+W, H = 800, 450  # slide panel, 16:9
+
+CSS = f"""
+* {{ box-sizing: border-box; }}
+body {{ margin: 0; background: #F3F4F6; font-family: Arial, Helvetica, sans-serif; }}
+.wrap {{ display: flex; gap: 40px; padding: 22px 40px 26px; }}
+.lab {{ font: 700 13px Arial; letter-spacing: .08em; margin-bottom: 8px; }}
+.lab.b {{ color: {MUTED}; }} .lab.a {{ color: {ACCENT}; }}
+.panel {{ width: {W}px; height: {H}px; position: relative; background: #fff;
+          overflow: hidden; border: 1px solid #D1D5DB; }}
+.good {{ font-family: Arial, Helvetica, sans-serif; color: {INK}; }}
+.good .t {{ position: absolute; left: 36px; right: 36px; top: 26px;
+            font-size: 22px; font-weight: 700; line-height: 1.25; }}
+.good .sub {{ display: block; font-size: 13px; font-weight: 400; color: {MUTED}; margin-top: 6px; }}
+.good .c {{ position: absolute; left: 36px; right: 36px; top: 112px; bottom: 44px; }}
+.good .src {{ position: absolute; left: 36px; bottom: 16px; font-size: 10px; color: {MUTED}; }}
+.good .pg {{ position: absolute; right: 36px; bottom: 16px; font-size: 10px; color: {MUTED}; }}
+.box {{ border-top: 3px solid {GREY}; padding-top: 10px; }}
+.box.hl {{ border-top-color: {ACCENT}; }}
+.big {{ font-size: 34px; font-weight: 700; line-height: 1.1; }}
+.big.hl {{ color: {ACCENT}; }}
+.small {{ font-size: 13px; line-height: 1.4; color: {INK}; margin-top: 6px; }}
+"""
+
+
+# ---------------------------------------------------------------- helpers
+def page(before, after):
+    return (f"<!doctype html><html><head><meta charset='utf-8'><style>{CSS}</style></head><body>"
+            f"<div class='wrap'><div><div class='lab b'>✗ BEFORE</div>{before}</div>"
+            f"<div><div class='lab a'>✓ AFTER</div>{after}</div></div></body></html>")
+
+
+def good(title, content, source, pg, sub=""):
+    sub_html = f"<span class='sub'>{esc(sub)}</span>" if sub else ""
+    return (f"<div class='panel good'><div class='t'>{esc(title)}{sub_html}</div>"
+            f"<div class='c'>{content}</div><div class='src'>Source: {esc(source)}</div>"
+            f"<div class='pg'>{pg}</div></div>")
+
+
+def bad(inner, style=""):
+    return f"<div class='panel' style='{style}'>{inner}</div>"
+
+
+def svg(w, h, body):
+    return f"<svg width='{w}' height='{h}' viewBox='0 0 {w} {h}' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>{body}</svg>"
+
+
+def text(x, y, s, size=12, fill=INK, anchor="start", weight="normal", extra=""):
+    return (f"<text x='{x:.1f}' y='{y:.1f}' font-size='{size}' fill='{fill}' "
+            f"text-anchor='{anchor}' font-weight='{weight}' {extra}>{esc(str(s))}</text>")
+
+
+def hbar(items, w, h, fmt, label_w=130, colors=None, zero_line=False):
+    """items: (label, value, highlight). Supports negatives (variance bars)."""
+    n = len(items)
+    vals = [v for _, v, _ in items]
+    lo, hi = min(0, min(vals)), max(0, max(vals))
+    plot_w = w - label_w - 70
+    scale = plot_w / (hi - lo)
+    x0 = label_w + (-lo) * scale + 10
+    row = h / n
+    bh = row * 0.6
+    out = []
+    for i, (lab, v, hl) in enumerate(items):
+        y = i * row + (row - bh) / 2
+        if colors:
+            col = colors[i]
+        else:
+            col = (RED if v < 0 else ACCENT) if hl else GREY
+        x = x0 if v >= 0 else x0 + v * scale
+        out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{abs(v) * scale:.1f}' height='{bh:.1f}' fill='{col}'/>")
+        out.append(text(label_w, y + bh / 2 + 4, lab, 13, INK, "end", "bold" if hl else "normal"))
+        if v >= 0:
+            out.append(text(x0 + v * scale + 6, y + bh / 2 + 4, fmt(v), 13, col if hl else INK,
+                            "start", "bold" if hl else "normal"))
+        else:  # inside the bar, so it can't collide with the category label
+            out.append(text(x + 8, y + bh / 2 + 5, fmt(v), 14, "#fff", "start", "bold"))
+    if zero_line:
+        out.append(f"<line x1='{x0:.1f}' x2='{x0:.1f}' y1='0' y2='{h}' stroke='{MUTED}' stroke-width='1'/>")
+    return svg(w, h, "".join(out))
+
+
+def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=None, markers=False,
+               point_labels=False, fmt=str, axis_labels=None):
+    """series: (name, values, color, width, label_bold)."""
+    left, bottom = 46 if axis_labels else 10, 24
+    pw, ph = w - left - pad_r, h - bottom - 10
+    n = len(labels)
+    X = lambda i: left + i * pw / (n - 1)
+    Y = lambda v: 10 + ph - (v - lo) / (hi - lo) * ph
+    out = []
+    if grid:
+        for g in grid:
+            out.append(f"<line x1='{left}' x2='{left + pw}' y1='{Y(g):.1f}' y2='{Y(g):.1f}' stroke='#9CA3AF' stroke-width='1'/>")
+            out.append(text(left - 6, Y(g) + 4, axis_labels(g), 10, INK, "end"))
+    out.append(f"<line x1='{left}' x2='{left + pw}' y1='{10 + ph}' y2='{10 + ph}' stroke='{MUTED}'/>")
+    for i, lab in enumerate(labels):
+        out.append(text(X(i), h - 6, lab, 11, MUTED, "middle"))
+    ends = spread([Y(s[1][-1]) + 4 for s in series])
+    for k, (name, vals, col, sw, bold) in enumerate(series):
+        pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(vals))
+        out.append(f"<polyline points='{pts}' fill='none' stroke='{col}' stroke-width='{sw}' stroke-linejoin='round'/>")
+        if markers:
+            for i, v in enumerate(vals):
+                out.append(f"<circle cx='{X(i):.1f}' cy='{Y(v):.1f}' r='4' fill='{col}' stroke='#fff'/>")
+        if point_labels:
+            for i, v in enumerate(vals):
+                out.append(text(X(i), Y(v) - 9, fmt(v), 10, INK, "middle"))
+        if end_labels:
+            out.append(text(X(n - 1) + 8, ends[k], name, 13, col if bold else MUTED,
+                            "start", "bold" if bold else "normal"))
+    return svg(w, h, "".join(out)), X, Y
+
+
+def columns(items, w, h, fmt, top_pad=22, bottom=24, col_w=0.55):
+    """items: (label, value, highlight). Bars start at zero."""
+    n = len(items)
+    hi = max(v for _, v, _ in items)
+    ph = h - top_pad - bottom
+    slot = w / n
+    out = []
+    for i, (lab, v, hl) in enumerate(items):
+        bw = slot * col_w
+        x = i * slot + (slot - bw) / 2
+        bh_ = v / hi * ph
+        y = top_pad + ph - bh_
+        col = ACCENT if hl else GREY
+        out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{bh_:.1f}' fill='{col}'/>")
+        out.append(text(x + bw / 2, y - 6, fmt(v), 12, col if hl else INK, "middle", "bold" if hl else "normal"))
+        out.append(text(x + bw / 2, h - 7, lab, 11, MUTED, "middle"))
+    out.append(f"<line x1='0' x2='{w}' y1='{top_pad + ph}' y2='{top_pad + ph}' stroke='{MUTED}'/>")
+    return svg(w, h, "".join(out))
+
+
+def waterfall(deltas, total_label, w, h, fmt):
+    """deltas: (label, value, highlight); starts at zero, ends with a total bar."""
+    total = sum(v for _, v, _ in deltas)
+    n = len(deltas) + 1
+    top, bottom = 24, 34
+    ph = h - top - bottom
+    Y = lambda v: top + ph - v / total * ph
+    slot = w / n
+    bw = slot * 0.6
+    out, run = [], 0.0
+    for i, (lab, v, hl) in enumerate(deltas):
+        x = i * slot + (slot - bw) / 2
+        col = ACCENT if hl else GREY
+        out.append(f"<rect x='{x:.1f}' y='{Y(run + v):.1f}' width='{bw:.1f}' height='{Y(run) - Y(run + v):.1f}' fill='{col}'/>")
+        out.append(text(x + bw / 2, Y(run + v) - 6, fmt(v), 12, col if hl else INK, "middle", "bold" if hl else "normal"))
+        out.append(text(x + bw / 2, h - 18, lab, 11, INK, "middle", "bold" if hl else "normal"))
+        nx = (i + 1) * slot + (slot - bw) / 2
+        run += v
+        out.append(f"<line x1='{x + bw:.1f}' x2='{nx:.1f}' y1='{Y(run):.1f}' y2='{Y(run):.1f}' stroke='{MUTED}' stroke-dasharray='3,3'/>")
+    x = (n - 1) * slot + (slot - bw) / 2
+    out.append(f"<rect x='{x:.1f}' y='{Y(total):.1f}' width='{bw:.1f}' height='{Y(0) - Y(total):.1f}' fill='{INK}'/>")
+    out.append(text(x + bw / 2, Y(total) - 6, fmt(total), 12, INK, "middle", "bold"))
+    out.append(text(x + bw / 2, h - 18, total_label, 11, INK, "middle", "bold"))
+    out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
+    return svg(w, h, "".join(out))
+
+
+def slope(items, left_lab, right_lab, w, h, lo, hi, fmt):
+    """items: (label, start, end, highlight)."""
+    x1, x2 = 150, w - 170
+    Y = lambda v: 24 + (hi - v) / (hi - lo) * (h - 48)
+    out = [text(x1, 12, left_lab, 12, MUTED, "middle", "bold"), text(x2, 12, right_lab, 12, MUTED, "middle", "bold")]
+    ly = spread([Y(a) + 4 for _, a, _, _ in items], 17)
+    ry = spread([Y(b) + 4 for _, _, b, _ in items], 17)
+    for k, (lab, a, b, hl) in enumerate(items):
+        col = ACCENT if hl else GREY
+        sw = 4 if hl else 2.5
+        out.append(f"<line x1='{x1}' x2='{x2}' y1='{Y(a):.1f}' y2='{Y(b):.1f}' stroke='{col}' stroke-width='{sw}'/>")
+        for x, v in ((x1, a), (x2, b)):
+            out.append(f"<circle cx='{x}' cy='{Y(v):.1f}' r='5' fill='{col}'/>")
+        wt = "bold" if hl else "normal"
+        out.append(text(x1 - 12, ly[k], f"{lab}  {fmt(a)}", 13, col if hl else INK, "end", wt))
+        out.append(text(x2 + 12, ry[k], f"{fmt(b)}  {lab}", 13, col if hl else INK, "start", wt))
+    return svg(w, h, "".join(out))
+
+
+def pie3d(items, w, h):
+    """Deliberately bad: tilted '3D' pie with rainbow colours and a legend."""
+    cx, cy, r = w * 0.36, h * 0.5, min(w, h) * 0.42
+    out = [f"<g transform='translate(0,{cy * 0.35:.1f}) scale(1,0.65)'>"]
+    out.append(f"<ellipse cx='{cx}' cy='{cy + 22}' rx='{r}' ry='{r}' fill='#555'/>")
+    a0, total = -math.pi / 2, sum(v for _, v in items)
+    for i, (lab, v) in enumerate(items):
+        a1 = a0 + v / total * 2 * math.pi
+        large = 1 if a1 - a0 > math.pi else 0
+        p0 = (cx + r * math.cos(a0), cy + r * math.sin(a0))
+        p1 = (cx + r * math.cos(a1), cy + r * math.sin(a1))
+        out.append(f"<path d='M{cx},{cy} L{p0[0]:.1f},{p0[1]:.1f} A{r},{r} 0 {large} 1 {p1[0]:.1f},{p1[1]:.1f} Z' "
+                   f"fill='{RAINBOW[i % len(RAINBOW)]}' stroke='#fff' stroke-width='2'/>")
+        mid = (a0 + a1) / 2
+        out.append(text(cx + r * 0.62 * math.cos(mid), cy + r * 0.62 * math.sin(mid) + 5, f"{v}%", 15, "#000", "middle", "bold"))
+        a0 = a1
+    out.append("</g>")
+    for i, (lab, _) in enumerate(items):
+        y = 70 + i * 26
+        out.append(f"<rect x='{w * 0.74}' y='{y - 11}' width='14' height='14' fill='{RAINBOW[i % len(RAINBOW)]}'/>")
+        out.append(text(w * 0.74 + 22, y + 1, lab, 13, "#000"))
+    return svg(w, h, "".join(out))
+
+
+def spread(ys, gap=15):
+    """Nudge label y positions apart so none are closer than `gap`. Returns list in input order."""
+    order = sorted(range(len(ys)), key=lambda i: ys[i])
+    out = list(ys)
+    for k in range(1, len(order)):
+        a, b = order[k - 1], order[k]
+        if out[b] - out[a] < gap:
+            out[b] = out[a] + gap
+    return out
+
+
+M = lambda v: f"${v:.1f}M"
+P = lambda v: f"{v:g}%"
+
+
+def find_chrome():
+    for c in [os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+              shutil.which("google-chrome"), shutil.which("chromium"), shutil.which("chromium-browser")]:
+        if c and Path(c).exists():
+            return c
+    sys.exit("Chrome/Chromium not found. Set CHROME=/path/to/chrome")
+
+
+
+
+def screenshot(html, out_png, chrome=None, width=1720, height=530):
+    """Render an HTML string to PNG with headless Chrome."""
+    import tempfile
+    chrome = chrome or find_chrome()
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
+        f.write(html)
+    subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                    "--force-device-scale-factor=2", f"--window-size={width},{height}",
+                    f"--screenshot={out_png}", Path(f.name).as_uri()],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -1,0 +1,34 @@
+Energy transition aligned with carbon budgets
+    Primary energy consumption by fuel
+180               (TWh)
+160
+                                            - Falling energy demand despite growing economy – renewables &
+                                              electrification are far more efficient than fuels & combustion
+140                                         - Lowering demand further through systems efficiency - public
+120
+                                              transport-oriented housing development; materials efficiency; “right-
+                                              sizing”
+                                 Renewables
+100
+                                            - Lower demand scenarios significantly increase the feasibility of carbon
+                                 Oil
+ 80                                           budgets
+                                 Natural Gas
+ 60                              Coal & peat
+                                 Bioenergy
+ 40
+ 20
+ -
+      2020
+      2023
+      2026
+      2029
+      2032
+      2035
+      2038
+      2041
+      2044
+      2047
+      2050
+       June 25                                                       https://epmg.netlify.app/TIM-Carbon-Budget-August_2024/results/overview/primary-   6
+                                                                     energy?scen1=mitigation_cb2024-300mt&scen2=null&diff=false

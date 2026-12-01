@@ -73,7 +73,7 @@ for line in (ROOT / "gallery" / "titles.md").read_text(encoding="utf-8").splitli
 
 # 5. Every gallery image exists for every pair, and llms.txt lists every Markdown file
 for p in (ROOT / "gallery").glob("*/*.md"):
-    if not p.with_suffix(".png").exists():
+    if p.name != "README.md" and not p.with_suffix(".png").exists():
         errors.append(f"gallery: missing image for {p.relative_to(ROOT)}")
 llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
 for p in md_files:
