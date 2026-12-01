@@ -33,7 +33,7 @@ One row per number occurrence, including every number in titles.
 ## Step 4: Claims and plausibility
 - Words match numbers: "doubled" ≈ 2×, "most" > 50%, "majority" > 50%, "significant" is backed by a number.
 - Orders of magnitude are sane, e.g. a growth rate of 300% when 30% was meant, or a unit slip between $K and $M.
-- **Every number has a source.** Flag numbers with no source, and estimates not labelled as estimates.
+- **Every number has a specific source**: a system or report plus a date. Flag numbers with no source, vague sources (e.g. "Finance"), and estimates not labelled as estimates.
 
 ## Arithmetic rule (mandatory)
 - If you have a code or calculator tool, **use it** for every calculation.

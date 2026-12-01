@@ -74,7 +74,7 @@ notes:   <1–2 sentences to say out loud>
 1. Build a **ledger**: every number on every slide, including titles, with its unit, metric, period and source.
 2. Check that **parts sum to totals**, shares sum to ~100%, growth % = (end − start) ÷ start, waterfall steps add up, and rounding is consistent.
 3. **Across slides,** the same metric must have the same value, unit, period and definition everywhere, especially the exec summary vs the body.
-4. Words must match numbers ("doubled" ≈ 2×), magnitudes must be sane ($K vs $M), and **every number must have a source**.
+4. Words must match numbers ("doubled" ≈ 2×), magnitudes must be sane ($K vs $M), and **every number must have a specific source** (system or report + date; a vague source like "Finance" fails).
 5. **Show every calculation** (use a code or calculator tool if you have one). Never write ✅ without the calculation next to it. If you can't verify a number, mark it UNVERIFIABLE.
 
 **FAIL** on any error, mismatch, unsupported title number or unsourced number.
