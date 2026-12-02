@@ -68,13 +68,13 @@ We ran Claude Haiku (the cheapest tier) on 6 real public decks (a GAO briefing t
 
 | | Without | With Quartermaster |
 |---|---|---|
-| Blind score (out of 16) | 9.2 | **14.2** |
+| Blind score (out of 16) | 8.8 | **14.3** |
 | Preferred by judge | 0/6 | **6/6** |
 | Invented numbers | 1 | **0** |
 
 ![Real-world before and after](gallery/real-world/01-gao-timeliness.png)
 
-The biggest gains were a governing thought up front, a storyline of action titles and an explicit decision. [Real-world gallery →](gallery/real-world/README.md) · [Method and caveats →](maintainer/bench/results.md)
+Each "after" chart is drawn from the model's own `chart_data` line, using only sourced values. The biggest gains were a governing thought up front, a storyline of action titles and an explicit decision. [Real-world gallery →](gallery/real-world/README.md) · [Method and caveats →](maintainer/bench/results.md)
 
 ## Gallery preview
 | Chart: table → waterfall | Slide: inconsistent numbers → reconciled |

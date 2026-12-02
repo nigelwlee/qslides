@@ -29,6 +29,7 @@ One row per number occurrence, including every number in titles.
 - Group the ledger rows by **metric**. For each metric, do value, unit, period, scope and definition match everywhere?
 - The **exec summary vs the body**: every number in the summary must match the slide it comes from.
 - Make sure **title vs chart** agree: the number in the title must be visible in, or derivable from, the slide's data.
+- Every `chart_data` value must be in the ledger and match its source. A chart value with no source fails.
 
 ## Step 4: Claims and plausibility
 - Words match numbers: "doubled" ≈ 2×, "most" > 50%, "majority" > 50%, "significant" is backed by a number.

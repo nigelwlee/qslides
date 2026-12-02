@@ -64,14 +64,23 @@ so_what: <what the audience should conclude or do>
 layout:  <chart | chart+callout | 2-4 boxes | steps | table | text>
 body:    - <evidence>
 chart:   <type; x; y; highlight; labels>  or none
+chart_data: <type=…; unit=…; label=value; …>  or none
 callout: <one key number/takeaway>  or none
 numbers: <every number on the slide: value | unit | metric | period>
 source:  <source, date>
 notes:   <1–2 sentences to say out loud>
 ```
 
+**Chart data:** every chart slide also gets one `chart_data:` line, so anyone can draw it. Types: `bar`, `column`, `line`, `waterfall`, `slope`. Use only numbers from the source; if you can't read them, write `chart_data: none [DATA NEEDED: …]`.
+```
+chart_data: type=bar; unit=months; highlight=Army; Army=33; Air Force=31; Navy=17; ref=15.8
+chart_data: type=line; unit=K orders; x=Jan,Feb,Mar; Online=31.0,32.5,33.8; Store=20,19,18
+chart_data: type=waterfall; unit=$M; Logistics=+4.0; Labour=+2.5; Other=+1.0
+chart_data: type=slope; unit=%; x=2023,2024; Us=34>31; Entrants=2>8
+```
+
 ### GATE B: Number checker (mechanical; never skip)
-1. Build a **ledger**: every number on every slide, including titles, with its unit, metric, period and source.
+1. Build a **ledger**: every number on every slide, including titles and `chart_data`, with its unit, metric, period and source.
 2. Check that **parts sum to totals**, shares sum to ~100%, growth % = (end − start) ÷ start, waterfall steps add up, and rounding is consistent.
 3. **Across slides,** the same metric must have the same value, unit, period and definition everywhere, especially the exec summary vs the body.
 4. Words must match numbers ("doubled" ≈ 2×), magnitudes must be sane ($K vs $M), and **every number must have a specific source** (system or report + date; a vague source like "Finance" fails).

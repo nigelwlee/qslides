@@ -45,6 +45,7 @@ body:
   - <evidence point 1>
   - <evidence point 2>
 chart:    <type; x = …; y = …; highlight = …; label = …>   (or "none")
+chart_data: <type=…; unit=…; label=value; …>   (or "none"; see chart-so-what)
 callout:  <the one key number or takeaway, or "none">
 numbers:  <every number on the slide: value | unit | metric | period>
 source:   <where the data comes from, with the date>

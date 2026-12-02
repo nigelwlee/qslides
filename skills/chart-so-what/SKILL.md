@@ -48,12 +48,25 @@ chart: waterfall; x = cost drivers (FY23 → FY24); y = cost, $M;
        callout = "Logistics = 40% of growth"
 ```
 
+## Chart data (the `chart_data:` field: one line, so any tool can draw the chart)
+`type=` bar | column | line | waterfall | slope; `unit=`; `highlight=` the one label in accent; then the data:
+- bar / column / waterfall: `Label=value` pairs (waterfall steps are signed, e.g. `Logistics=+4.0`; the total is computed).
+- line: `x=Jan,Feb,Mar` then `Series=v1,v2,v3`.
+- slope: `x=2023,2024` then `Label=start>end`.
+- bar only: `ref=15.8` draws a reference line (target, benchmark).
+
+Use **only values that appear in the source**. Never estimate values from a picture of a chart. If you can't get them, write `chart_data: none [DATA NEEDED: underlying values]`.
+```
+chart_data: type=waterfall; unit=$M; highlight=Logistics; Logistics=+4.0; Labour=+2.5; Other=+1.0
+```
+
 ## Checklist
 - [ ] Does the chart type match the comparison in the message?
 - [ ] Is exactly one thing highlighted, and is it the thing the title talks about?
 - [ ] Is it labelled directly, without a legend or with only a minimal one?
 - [ ] Is it sorted (when there is no natural order), starts at zero for bars, and avoids 3D and dual axes?
 - [ ] Are units and the source stated, with numbers that match the `numbers` field?
+- [ ] Does `chart_data` contain only sourced values that match the title and `numbers`?
 - [ ] Do you get the point in 5 seconds without reading the body text?
 
 Examples: `gallery/charts/` (01 pie→bar, 03 table→waterfall).
