@@ -43,8 +43,9 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
 10. **Variety with purpose.** Don't use a new chart type just for variety. Do flag 5 identical bar charts in a row that could be one small-multiple.
 
 ## Severity
-- `blocking`: 1, 2, 3 or 5 fails, or a truncated bar axis (6).
-- `fix`: 4, 7, 8 or 9.
+**Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
+- `blocking`: the chart distorts or misdirects: a truncated bar axis (6), the wrong item highlighted (2), or a chart that contradicts its title (3).
+- `fix`: wrong chart type (1), missing highlight, undrawable `chart_data` (5), 4, 7, 8 or 9.
 - `polish`: 10, or a stronger alternative where the current chart already works.
 
 ## Output (use exactly this format)
@@ -52,7 +53,7 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
 CHECK chart: PASS | FAIL
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|
-| C1 | chart | 3 | blocking | 1 message→chart | "pie, 6 slices, legend" | Sorted bar, labour highlighted: chart_data: type=bar; unit=%; highlight=Labour; Labour=60; … |
+| C1 | chart | 3 | fix | 1 message→chart | "pie, 6 slices, legend" | Sorted bar, labour highlighted: chart_data: type=bar; unit=%; highlight=Labour; Labour=60; … |
 | C2 | chart | 5 | fix | 8 missing chart | title compares 3 regions; bullets only | Add type=bar from the 3 values already on the slide |
 ```
 

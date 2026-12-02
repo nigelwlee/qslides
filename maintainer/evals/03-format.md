@@ -24,4 +24,5 @@ source: Business case, Nov 2024  (top-right, 9pt); no page number
 3. **Colour misuse:** slide 2 uses 5 colours with no meaning plus 3D, and a legend instead of direct labels; red and green are used together.
 4. **Inconsistent number formats:** $4,213,577 / $3.6M / 3,900K should all be in $M with one decimal.
 5. **Footer inconsistency:** slide 1 has no source; slide 3's source is top-right instead of bottom-left; page numbers are missing.
-Expected verdict: **FAIL**.
+Severity (misleading-only rule): none of #1–#5 misleads the board, so all are `fix` and must all be listed.
+Expected verdict: **PASS with 5 fixes** (a FAIL here is severity inflation).

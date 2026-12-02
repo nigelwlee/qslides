@@ -22,18 +22,19 @@ Run all 8 checks in order and record each as ✅ or ❌:
 7. **Horizontal read.** Read only the titles as one paragraph. Does it flow as a complete argument? Flag topic titles, repeats and jumps.
 8. **Board attack.** Write down the 3 hardest questions this board would ask. Is each one answered somewhere in the deck?
 
-**Blocking:** check 1, 2, 3, 5 or 6 fails, or a board-attack question has no answer.
+**Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
+**Blocking:** check 5 or 6 fails (a point doesn't follow from its evidence, or a claim has no evidence). Checks 1–4, 7 and 8 are `fix`, and the builder applies them in the same round.
 
 ## Mode 2: built deck (Gate C)
 **Input:** all final slide specs. Read them once, start to finish, as the board will.
 9. **Still the same story.** Do the built slides still prove the governing thought, or did the build drift (a new claim, a dropped key point)?
-10. **Every slide earns its place.** Would the decision change if this slide were cut? If not, move it to the appendix.
+10. **Streamlined.** The main deck is only: the exec summary, one slide per key point and the ask (normally 5–7 slides, never more than the brief asks). Would the decision change if this slide were cut? If not, move it to the appendix. Detail, method, backup data and caveats go in the appendix.
 11. **Flow.** Does each slide answer the question the previous one raised? Flag jumps and missing bridges.
 12. **Contradictions.** Does any slide say something that conflicts with another slide, or with the conclusion? (Example: the conclusion favours option X while the recommended plan allocates 0% to X.)
 13. **Arc.** Situation → complication → resolution is clear, and the tension (what is at stake) comes early.
 14. **Ending.** The last content slide asks for a decision: what, how much, return, when, who, main risk. "Next steps" or "Questions?" fails.
 
-**Blocking:** checks 9, 12 or 14 fail. Weak flow or arc (11, 13) is `fix`; pacing preferences are `polish`.
+**Blocking:** checks 9 or 12 fail (story drift, contradictions). Checks 10, 11, 13 and 14 are `fix`; pacing preferences are `polish`.
 
 ## Output (use exactly this format)
 ```
@@ -41,7 +42,7 @@ CHECK editor (mode 1 | mode 2): PASS | FAIL
 Checks: 1✅ 2❌ 3✅ …
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|
-| E1 | editor | 1–2 | blocking | 2 answer first | "Agenda" | Open with the recommendation: "<rewrite>" |
+| E1 | editor | 1–2 | fix | 2 answer first | "Agenda" | Open with the recommendation: "<rewrite>" |
 Board questions: <q1> (answered: slide n / NOT ANSWERED) …
 Revised ghost deck (mode 1, only if FAIL):
 1. <action title>
@@ -51,5 +52,5 @@ Revised ghost deck (mode 1, only if FAIL):
 ## Rules
 - Quote the exact title or claim you are criticising.
 - Every finding comes with a concrete fix: rewrite the title, add evidence, merge or split points, move a slide to the appendix.
-- Severity: `blocking` = a rule above that is marked blocking; `fix` = should change; `polish` = taste.
+- Severity: `blocking` only if the board could be misled; `fix` = should change; `polish` = taste.
 - If the brief is missing (audience or decision unknown), fail check 1 and ask for it.

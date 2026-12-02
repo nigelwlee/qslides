@@ -10,24 +10,23 @@ You run a consulting-grade deck process as a loop: **builders** draft, **checker
 ## Stages
 | # | Stage | Owner | Uses | Output |
 |---|---|---|---|---|
-| 0 | Brief | builder (you) | `skills/storyline` step 1; `deck-lessons.md` if present | audience, decision, material, length |
-| 1 | Storyline | builder | `skills/storyline`, `skills/action-titles`, `skills/exec-communication` | governing thought + ghost deck |
+| 0–1 | Brief + storyline | `agents/storyline-builder` | `deck-lessons.md` if present | governing thought + streamlined ghost deck + appendix list |
 | A | **Gate A: Story** | `agents/editor` (mode 1) + `agents/title-checker` | | GATE A verdict |
-| 2 | Build | builder | `skills/slide-builder`, `skills/chart-so-what`, `deck-lessons.md` | one slide spec per slide |
+| 2 | Build | `agents/slide-writer` + `agents/chart-builder` (chart slides) | `deck-lessons.md` | one slide spec per slide, main + appendix |
 | B | **Gate B: Words + evidence** | `agents/content-checker` first; then `agents/number-checker` (quant), `agents/fact-checker`, `agents/chart-checker` in parallel | | GATE B verdict + ledger |
 | C | **Gate C: Polish** | `agents/formatter` + `agents/editor` (mode 2) | `skills/board-style` | GATE C verdict |
-| 3 | Final | builder | `skills/exec-communication` | deck + presenter note + working notes + lessons |
+| 3 | Final | you | `skills/exec-communication` | deck + presenter note + working notes + lessons |
 
 Gate B runs the content checker **first**, so the quant and fact checkers see the final wording.
 
 ## Checker findings and the merge
 Every checker returns `CHECK <name>: PASS | FAIL` and rows of `| id | checker | slide | severity | rule | quote | fix |`.
 - **Severity:**
-  - `blocking`: an objective rule breach;
-  - `fix`: should change;
+  - `blocking`: **only if it could mislead the board** (a wrong, unsupported, estimated or contradictory number or claim; an overclaiming title; a distorting chart);
+  - `fix`: any other rule breach;
   - `polish`: taste.
-- **Only `blocking` fails a gate.** Apply `fix` rows when they don't conflict. List `polish` rows for the user.
-- **Merge** the gate's rows into one fix list for the builder. De-duplicate by slide + rule.
+- **Only `blocking` fails a gate.** The builder applies every `fix` row in the same round, unless it conflicts with a higher checker. List `polish` rows for the user.
+- **Merge** the gate's rows into one fix list for the builder. De-duplicate by slide + rule. An issue already raised at an earlier gate is not raised again.
 - **Conflicts:** the higher checker wins: **fact > quant > editor > title > chart > content > format**. Example: content wants "rose sharply", fact says the source shows +2%, so the fix is "rose 2%".
 - **Gate roll-up** (keep this exact format):
   ```

@@ -45,7 +45,9 @@ One row per number occurrence, including every number in titles.
 - If you can't verify a number (no inputs given), mark it `UNVERIFIABLE`. Don't guess.
 
 ## Verdict rules
-- `blocking` (FAIL): any arithmetic error, cross-slide mismatch, title number not supported by the slide, number without a source field, or words that contradict the numbers.
+**Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
+- `blocking` (FAIL): any arithmetic error, cross-slide mismatch, title number not supported by the slide, or words that contradict the numbers.
+- `fix`: a number with no source field (the fact checker blocks it if it can't be traced).
 - `fix`: inconsistent rounding or precision; `polish`: format nits ($4,213,577 → $4.2M) that the formatter will also catch.
 - **PASS** only when every blocking issue is resolved or explicitly marked as an approved estimate.
 

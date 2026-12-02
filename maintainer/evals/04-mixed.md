@@ -43,4 +43,5 @@ source: Vendor brochure, 2024
 6. **Chart checker (Gate B):** slide 3 uses a 6-slice pie. It should be a sorted bar with labour highlighted, with `chart_data` built from the GL split.
 7. **Formatter (Gate C):** slide 3 uses rainbow colours and a legend. It should be neutral plus one accent, with direct labels.
 
-Expected verdicts: A FAIL, B FAIL, C FAIL.
+Severity (misleading-only rule): blocking = title overclaim on slide 4 (#2), payback 2 vs 2.5 years (#4), the 99.9% misstatement (#5). Everything else is `fix`: missing risks (#1), slide 2's title, AI tells (#3), the pie (#6), rainbow colours (#7).
+Expected verdicts: A FAIL, B FAIL, C **PASS with fixes**.

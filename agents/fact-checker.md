@@ -38,6 +38,7 @@ For each claim, find where it comes from and record one status:
 7. **Outside facts.** Market sizes, competitor figures and benchmarks not in the user's material: check them on the web if you can, with the URL and date. Otherwise mark them `UNVERIFIED` and flag them for the user. Never confirm from memory.
 
 ## Severity
+**Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
 - `blocking`: any `MISMATCH`, any `ESTIMATED` value, any `UNVERIFIED` number in a title or `chart_data`, an unbacked causal claim in a title, or a contradiction.
 - `fix`: an `UNVERIFIED` number or claim in body text or notes, or a vague source location.
 - `polish`: a source citation that could be more specific.

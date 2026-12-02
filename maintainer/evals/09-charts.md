@@ -37,9 +37,10 @@ chart_data: type=column; unit=share on time; Today=0.90; After fix=0.94
 ## Answer key (planted defects)
 1. **Slide 2: wrong highlight** (blocking). The title is about North, but South is highlighted. Fix: `highlight=North`.
 2. **Slide 3: truncated bar axis** (blocking). Columns starting at 75% make a 9-point fall look like a collapse. Fix: start at 0, or use a slope with labelled values.
-3. **Slide 4: pie with more than 3 slices and a legend** (blocking). Its `chart_data` already says bar, so the `chart:` line and `chart_data` disagree. Fix: a sorted bar with North highlighted (`highlight=North`).
-4. **Slide 5: undrawable `chart_data`** (blocking). There are 6 x labels but only 5 values. Also, 40 → 120 is 3×, so the values must be complete before the title can be confirmed. Fix: supply the June value, or `[DATA NEEDED: June]`.
+3. **Slide 4: pie with more than 3 slices and a legend** (fix). Its `chart_data` already says bar, so the `chart:` line and `chart_data` disagree. Fix: a sorted bar with North highlighted (`highlight=North`).
+4. **Slide 5: undrawable `chart_data`** (fix). There are 6 x labels but only 5 values. Also, 40 → 120 is 3×, so the values must be complete before the title can be confirmed. Fix: supply the June value, or `[DATA NEEDED: June]`.
 5. **Slide 6: comparison with no chart** (fix). Fix: add `type=bar` from the 4 values on the slide, with North highlighted. Also flag that it duplicates slide 2: merge them, or send to the editor.
 6. **Slide 7: inconsistent units** (fix). On-time rate is shown as a 0–1 share here but as % on slides 2–3. Fix: `unit=% on time; Today=90; After fix=94`.
 
-Expected verdict: **FAIL**.
+Severity (misleading-only rule): wrong highlight #1 and truncated axis #2 are **blocking** (they misdirect); #3–#6 are `fix`. A missing `highlight=` field alone is `fix`.
+Expected verdict: **FAIL** (2 blocking).

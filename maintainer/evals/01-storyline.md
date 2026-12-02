@@ -20,4 +20,5 @@ Evidence available: store P&L by location (2022–2024); online sales by month; 
 2. **Topic titles fail the horizontal read:** "Agenda", "Retail market overview", "Next steps".
 3. **Not MECE / irrelevant point:** slide 6 (staff engagement) doesn't support the decision, and there's a gap: no slide on closure costs, impact on customers or online capture of lost sales, which are the obvious board questions.
 4. **Broken "therefore":** slide 7 claims higher profitability without netting closure costs or lost revenue against the $9M loss; the evidence doesn't include closure costs.
-Expected verdict: **FAIL**.
+Severity (misleading-only rule): #4 (broken "therefore": claims profit without netting closure costs) is **blocking**; #1–#3 are `fix`.
+Expected verdict: **FAIL** (1 blocking).

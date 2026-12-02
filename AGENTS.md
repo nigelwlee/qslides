@@ -10,16 +10,15 @@ When asked to build, fix or review a slide deck or presentation, run [`agents/qu
 
 | Stage | Agent / skill to load | Gate rule |
 |---|---|---|
-| 0 Brief | `skills/storyline` (step 1) | ≤4 questions, then state assumptions |
-| 1 Storyline | `skills/storyline`, `skills/action-titles`, `skills/exec-communication` | |
+| 0–1 Brief + storyline | `agents/storyline-builder.md` (uses `skills/storyline`, `skills/action-titles`) | ≤4 questions, then assumptions; main deck 5–7 slides + appendix |
 | **Gate A: Story** | `agents/editor.md` (mode 1) + `agents/title-checker.md` | No slides until it passes |
-| 2 Build | `skills/slide-builder`, `skills/chart-so-what` | Output one slide spec per slide |
+| 2 Build | `agents/slide-writer.md` + `agents/chart-builder.md` (uses `skills/slide-builder`, `skills/chart-so-what`) | One slide spec per slide; chart values printed in the source only |
 | **Gate B: Words + evidence** | `agents/content-checker.md` **first**, then `agents/number-checker.md`, `agents/fact-checker.md`, `agents/chart-checker.md` in parallel | Zero blocking findings |
 | **Gate C: Polish** | `agents/formatter.md` + `skills/board-style`, then `agents/editor.md` (mode 2) | User template overrides the defaults |
 | 3 Final | `skills/exec-communication` | Gate summary + presenter note + lessons |
 
 ## Shared rules
-- **Each checker** returns `CHECK <name>: PASS | FAIL` plus rows of `| id | checker | slide | severity | rule | quote | fix |`. Severity is `blocking`, `fix` or `polish`; only `blocking` fails a gate.
+- **Each checker** returns `CHECK <name>: PASS | FAIL` plus rows of `| id | checker | slide | severity | rule | quote | fix |`. Severity is `blocking` (only if it could mislead the board), `fix` (any other rule breach; applied in the same round) or `polish`; only `blocking` fails a gate.
 - **Each gate** rolls its checkers up into `GATE X: <NAME>: PASS | FAIL` and one merged fix list. On a conflict, the higher checker wins: fact > quant > editor > title > chart > content > format.
 - **Max 2 fix rounds per gate** (not per checker). Then hand the open issues to the user.
 - If a later fix changes a title, number or claim, re-run the title, quant and fact checkers on the affected slides.

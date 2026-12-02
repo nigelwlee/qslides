@@ -62,7 +62,7 @@ Only objective breaches block a gate; taste is listed as polish. At most 2 fix r
 |---|---|
 | [`QUARTERMASTER.md`](QUARTERMASTER.md) | ★ The single-file core card: the whole method in about 2.6k tokens |
 | [`AGENTS.md`](AGENTS.md) | Routing for agent tools |
-| [`agents/`](agents/) | `quartermaster` (orchestrator) and 7 checkers: `editor`, `title-checker`, `content-checker`, `number-checker`, `fact-checker`, `chart-checker`, `formatter` |
+| [`agents/`](agents/) | `quartermaster` (orchestrator), 3 builders (`storyline-builder`, `slide-writer`, `chart-builder`) and 7 checkers: `editor`, `title-checker`, `content-checker`, `number-checker`, `fact-checker`, `chart-checker`, `formatter` |
 | [`skills/`](skills/) | `storyline`, `action-titles`, `slide-builder`, `chart-so-what`, `exec-communication`, `board-style` |
 | [`gallery/`](gallery/) | 12 title pairs, 6 chart pairs, 7 slide pairs, and 5 real-world decks, before → after |
 | [`references/`](references/) | Full chart chooser, sources |

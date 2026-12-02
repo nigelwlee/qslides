@@ -1,6 +1,6 @@
 # Bench results: real-world decks, Haiku, with vs without the Quartermaster
 
-> Latest: **v3 (seven checker hats): 14.5/16 with the pack vs 8.7/16 without**; see the v3 section below. Earlier sections are kept for history.
+> Latest: **v4: 14.8/16 vs v3 14.0 in a head-to-head; v3 scored 14.5 vs 8.7 for no pack**; see the v3 and v4 sections below. Earlier sections are kept for history.
 >
 > **Setup caveat (applies to every run, v1–v3, all arms):** the Haiku runs were Claude Code subagents, and the harness gave each one an `advisor` tool backed by a stronger model, which every run called 2–3 times. All arms had the same access, so the A-vs-B comparison is fair. But the absolute results are "Haiku plus a few reviews by a stronger model", not Haiku alone. A clean Haiku-only re-run (e.g. via the API) is still to do.
 
@@ -115,6 +115,24 @@ What changed:
 - **What this run did *not* test:** the 7 checkers running as separate subagents, the merge across them, and lessons carried into a second deck. Each B3 run was one model following the single-file card. Some B3 outputs report fix rounds: PV used 2 rounds at Gate B; Kenya, Ireland and PV each used 1 round at Gate A. All 6 emitted a Lessons block.
 
 Checker evals (Haiku, one run each, `maintainer/evals/`): every planted defect was caught (02: 6/6, 04: 7/7, 06: 5/5, 07: 5/5, 08: 5/5, 09: 6/6). The weakness is **severity inflation**: Haiku marks too much as blocking (case 04: 21 blocking findings; case 08 blocked 2 of the 3 titles that should pass; case 09 blocked a missing `highlight=`). On a real loop that would burn fix rounds. Logged as L5 in [../LESSONS.md](../LESSONS.md).
+
+## v4 (2026-12-03): misleading-only blocking + streamlined main deck
+Two owner-approved rules (L5, L6): block only if the board could be misled; the main deck is the exec summary, one slide per key point and the ask (normally 5–7), and the rest goes to an appendix. Same 6 decks, same prompt, Haiku (same subagent setup and advisor caveat as above). Blind B3 vs B4, same rubric, one Sonnet judge per batch; labels verified by first titles. Judge files: `runs/judge4-batch1.md`, `runs/judge4-batch2.md`.
+
+| Deck | B3 | **B4** | Main-deck slides B3 → B4 | Preferred |
+|---|---|---|---|---|
+| GAO | 15 | 15 | 6 → 5 | tie |
+| Kenya | 12 | **15** | 6 → 6 | B4 |
+| Bioplastic | **15** | 14 | 6 → 6 | B3 (B4 title sum omits €3.7M contingency) |
+| Ireland | **15** | 14 | 6 → 6 | B3 (but B3 has 1 invented trend claim) |
+| Mexico | 13 | **16** | 5 → 6 (+2 appendix) | B4 |
+| PV | 14 | **15** | 7 → 5 (+1 appendix) | B4 |
+| **Mean** | **14.0** | **14.8** | 6.0 → 5.7 | B4 3, B3 2, tie 1 |
+
+- **Usability was 1.5 for both** in this head-to-head. The main decks got only slightly shorter (6.0 → 5.7 slides), and appendices appeared on 4 of 6 decks. The length rule moved detail out but didn't change usability scores yet.
+- Invented numbers: B3 1, B4 0. Arithmetic errors: B3 0, B4 1 (a title sum missing the contingency line).
+- Decision: **keep v4** (B4 ≥ B3 on the mean, no rule regressions). With one run per deck and ±1–3 judge swings per deck, treat this as "no worse", not a proven gain.
+- Evals re-run after the rule change (r2, `maintainer/evals/results-2026-12-03/r2/`): recall stayed 100% (04: 7/7, 07: 5/5, 08: 5/5, 09: 6/6). Blocking findings fell: 07 3 → 1, 09 6 → 2 (exactly the key), 08 7 → 5 (2 borderline titles, key revised), 04 21 → 18 (one stale card line, since fixed, plus repeats across gates, now a report-once rule).
 
 ## Caveats
 - **Sample size:** n = 6 decks, with one run per arm per version. This is directional, not statistically conclusive.

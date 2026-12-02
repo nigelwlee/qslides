@@ -43,4 +43,5 @@ source: Report R, p.9; Finance
 
 Also correct, and should not be flagged as an error: slide 1 (0.84 and 5.4 match Table 2; 5.4 ÷ 0.84 = 6.4 ≈ 6×; it is labelled as a forecast).
 
+Severity (misleading-only rule): unchanged: #1–#4 are blocking (each misstates or estimates a fact); #5 is `fix`.
 Expected verdict: **FAIL**.

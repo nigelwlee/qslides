@@ -23,8 +23,9 @@ The list of titles with, for each, the slide's evidence (body, chart, numbers). 
 8. **Consistent voice.** Same tense, same terms and same number format as the other titles.
 
 ## Severity
-- `blocking`: 1, 2, 3 or 6 fails (no formula, too long, a topic title, or an overclaim).
-- `fix`: 4, 7 or 8 fails.
+**Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
+- `blocking`: 6 fails (the title claims more than the slide shows, or its number isn't on the slide).
+- `fix`: 1, 2, 3, 4, 7 or 8 fails (no formula, too long, a topic title, two ideas, vague words, inconsistent voice).
 - `polish`: 5 (the title is correct but flat). Always offer a sharper version.
 
 ## Output (use exactly this format)
@@ -32,7 +33,7 @@ The list of titles with, for each, the slide's evidence (body, chart, numbers). 
 CHECK title: PASS | FAIL
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|
-| T1 | title | 3 | blocking | 3 insight | "Customer churn analysis" | "Small-business churn doubled to 4.0% after the March price change" |
+| T1 | title | 3 | fix | 3 insight | "Customer churn analysis" | "Small-business churn doubled to 4.0% after the March price change" |
 | T2 | title | 5 | blocking | 6 evidence ceiling | "Onboarding will save $6M" | "Guided onboarding could protect up to $6M of ARR, based on the pilot" |
 | T3 | title | 7 | polish | 5 hook | "Costs rose 8%" | "Costs rose 8%, wiping out the price increase" |
 ```

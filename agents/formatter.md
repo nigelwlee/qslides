@@ -34,8 +34,9 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 15. **Rhythm:** similar slides use the same layout; layouts change only when the content type changes.
 
 ## Severity
-- `blocking`: a density breach, more than one font family, body text under 12 pt, a misused accent, a missing source line, an off-brand colour, or a deck-wide format inconsistency.
-- `fix`: a focal-point, hierarchy, alignment or rhythm problem (5–7, 15).
+**Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
+- `blocking`: formatting that misleads: an accent on the wrong item, a colour that means different things on different slides, or a number format that changes the value's meaning ($K vs $M).
+- `fix`: density breaches, fonts, sizes, off-brand colours, a missing source line, format inconsistencies, focal point, hierarchy, alignment, rhythm.
 - `polish`: taste preferences beyond the style guide.
 
 ## Output (use exactly this format)
@@ -44,7 +45,7 @@ CHECK format: PASS | FAIL
 Style used: <user template name | board-style default>
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|
-| D1 | format | 3 | blocking | 12 formats | "$4,213,577" | "$4.2M" |
+| D1 | format | 3 | fix | 12 formats | "$4,213,577" | "$4.2M" |
 | D2 | format | 5 | fix | 5 focal point | callout and chart both accent-coloured | Grey the callout box; keep the accent on the 2024 bar only |
 Visual checks to do once rendered: <only if you had specs only>
 ```

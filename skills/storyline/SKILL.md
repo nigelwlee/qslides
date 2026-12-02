@@ -55,4 +55,6 @@ Rules:
 - [ ] Is the answer up front, not buried at the end?
 - [ ] Does the ghost deck read as a complete argument from the titles alone?
 
+**Keep the main deck streamlined:** exec summary, one slide per key point, the ask (normally 5–7 slides). Everything else goes in an appendix.
+
 Next: Gate A (editor + title checker) before building any slides.

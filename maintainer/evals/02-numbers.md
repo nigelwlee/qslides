@@ -35,4 +35,5 @@ source: Sales plan v3, Jan 2025
 5. **Missing source:** slide 4 has none (quant). Slide 1's "Finance" is vague with no date (fact checker; quant may also flag it).
 6. **Words contradict numbers:** slide 5 says demand "peaks in FY2025", but its own forecast keeps rising to $34.1M in FY2027. (Seeded from a real miss: on the Ireland and PV bench decks, Haiku with the pack missed this kind of contradiction.)
 Also acceptable: 8.4 ÷ 59.0 = 14.2% ✅ (correct, should not be flagged as an error).
+Severity (misleading-only rule): #1–#4 and #6 are **blocking**; #5 (missing or vague source) is `fix` for quant.
 Expected verdict: **FAIL**.

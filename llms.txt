@@ -8,6 +8,9 @@
 
 ## Agents
 - [agents/quartermaster.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/quartermaster.md): Orchestrator: builder–checker loop, merges findings, gates, loop limits, lessons
+- [agents/storyline-builder.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/storyline-builder.md): Builder: brief → streamlined ghost deck + appendix; revises from Gate A fix list
+- [agents/slide-writer.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/slide-writer.md): Builder: ghost deck → slide specs; revises from Gate B/C fix lists
+- [agents/chart-builder.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/chart-builder.md): Builder: chart type + chart_data from printed source values only
 - [agents/editor.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/editor.md): Gate A + C: whole-deck story; logic, MECE, answer-first, board questions, flow, contradictions, ending
 - [agents/title-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/title-checker.md): Gate A: every title is an insight with a hook, ≤15 words, no overclaiming
 - [agents/content-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/content-checker.md): Gate B (first): body text sounds human; AI tells, jargon, passive voice

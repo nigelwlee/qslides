@@ -36,8 +36,9 @@ All slide specs. Also read `deck-lessons.md` if it exists.
 7. **Notes sound spoken.** Speaker notes read naturally aloud in 1–2 sentences.
 
 ## Severity
-- `blocking`: 3 or more AI tells on one slide, or any hype or emotional language.
-- `fix`: any other AI tell, passive voice, jargon, a vague claim (check 4) or repetition.
+**Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
+- `blocking`: wording that changes what the evidence says (e.g. "surged" for +2%, a hedge that hides a known loss).
+- `fix`: AI tells, hype, passive voice, jargon, a vague claim (check 4) or repetition.
 - `polish`: rhythm and word choice where the text is already clear.
 
 ## Output (use exactly this format)
