@@ -2,7 +2,7 @@
 
 These are real decks from public sources. Each "after" was produced by **Claude Haiku**, the cheapest tier, following `QUARTERMASTER.md`. The title, bullets and callout are exactly as the model wrote them. The **chart is drawn from the model's own `chart_data:` line**. Every value was checked by hand against the original slide: data labels or tables, never estimates.
 
-**Blind-judged result across 6 decks:** with the Quartermaster, Haiku scored **14.3/16**; without it, **8.8/16**. The Quartermaster version was preferred on 6 of 6 decks. Full method and caveats: [maintainer/bench/results.md](../../maintainer/bench/results.md).
+**Blind-judged result across 6 decks:** with the Quartermaster, Haiku scored **14.3/16**; without it, **8.8/16**. The Quartermaster version was preferred on 6 of 6 decks. These images come from the v2 run. The latest card (v3, seven checkers) scored 14.5/16 vs 8.7/16. Full method and caveats: [maintainer/bench/results.md](../../maintainer/bench/results.md).
 
 | Before → after | What changed |
 |---|---|

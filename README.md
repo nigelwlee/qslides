@@ -75,11 +75,10 @@ We ran Claude Haiku (the cheapest tier) on 6 real public decks (a GAO briefing t
 | Blind score (out of 16) | 8.7 | **14.5** |
 | Preferred by judge | 0/6 | **6/6** |
 | Invented numbers | 1 | **0** |
-| Number integrity (out of 2) | 1.8 | **2.0** |
 
 ![Real-world before and after](gallery/real-world/01-gao-timeliness.png)
 
-Each "after" chart is drawn from the model's own `chart_data` line, using only sourced values. The biggest gains were a governing thought up front, a storyline of action titles and an explicit decision. [Real-world gallery →](gallery/real-world/README.md) · [Method and caveats →](maintainer/bench/results.md)
+Scores are from the latest run (v3, the seven-checker card). The runs used Claude Code subagents on Haiku, which could call a stronger-model reviewer 2–3 times per run, in both arms; see the caveats. Each "after" chart is drawn from the model's own `chart_data` line, using only sourced values. The biggest gains were a governing thought up front, a storyline of action titles and an explicit decision. [Real-world gallery →](gallery/real-world/README.md) · [Method and caveats →](maintainer/bench/results.md)
 
 ## Gallery preview
 | Chart: table → waterfall | Slide: inconsistent numbers → reconciled |

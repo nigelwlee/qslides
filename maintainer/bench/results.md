@@ -1,6 +1,8 @@
 # Bench results: real-world decks, Haiku, with vs without the Quartermaster
 
 > Latest: **v3 (seven checker hats): 14.5/16 with the pack vs 8.7/16 without**; see the v3 section below. Earlier sections are kept for history.
+>
+> **Setup caveat (applies to every run, v1–v3, all arms):** the Haiku runs were Claude Code subagents, and the harness gave each one an `advisor` tool backed by a stronger model, which every run called 2–3 times. All arms had the same access, so the A-vs-B comparison is fair. But the absolute results are "Haiku plus a few reviews by a stronger model", not Haiku alone. A clean Haiku-only re-run (e.g. via the API) is still to do.
 
 **Run:** 2026-12-02 · 6 real decks · 5 slides each · model: Claude Haiku (cheapest tier) · judge: Claude Sonnet, blind.
 
@@ -105,10 +107,12 @@ Invented numbers: A 1 (a month attribution on Mexico), B2 0, B3 0. Arithmetic er
 
 What changed:
 - **The fact hat fixed the v2 failure.** On PV, B3 refused to read kerf values off the chart image (B2 had used eyeballed values), caught that the 2020 column is cumulative, and marked 2017 claims UNVERIFIED.
-- **Number integrity and honesty both reached 2.0**, recovering the v2 dip. On Ireland, B3 corrected the unsupported "energy demand falls" claim that B2 repeated in a title.
-- **Usability did not improve** (1.3 → 1.2). B3 decks are still long (GAO and Kenya lost a point each on board usability). The extra checks make output more correct, not shorter.
+- **Number integrity and honesty both reached 2.0**, recovering the v2 dip. On Ireland, B3 corrected the unsupported "energy demand falls" claim, which B2 repeated; B2 also asserted "less costly" in its title.
+- **Usability did not improve** (1.3 → 1.2). B3 scored 1/2 on five of six decks. Against B2 it fell on Bioplastic and PV and rose on Mexico. The extra checks make output more correct, not shorter.
 - **B2's scores are lower here than in the v2 judging** (13.7 vs 14.3, mostly Ireland 13 → 11). That's judge variance, which is why B2 and B3 were scored together this time.
-- Decision: **adopt the v3 card** (B3 ≥ B2 on mean and on 5 of 6 decks).
+- **Read the +0.8 cautiously.** Each deck had one run, and B2 alone moved 0.6 between two judgings. The supportable claim is that v3 is **no worse than v2**, and that the PV image-read failure did not recur in this run.
+- Decision: **adopt the v3 card** (B3 ≥ B2 on the mean and on 5 of 6 decks).
+- **What this run did *not* test:** the 7 checkers running as separate subagents, the merge across them, and lessons carried into a second deck. Each B3 run was one model following the single-file card. Some B3 outputs report fix rounds: PV used 2 rounds at Gate B; Kenya, Ireland and PV each used 1 round at Gate A. All 6 emitted a Lessons block.
 
 Checker evals (Haiku, one run each, `maintainer/evals/`): every planted defect was caught (02: 6/6, 04: 7/7, 06: 5/5, 07: 5/5, 08: 5/5, 09: 6/6). The weakness is **severity inflation**: Haiku marks too much as blocking (case 04: 21 blocking findings; case 08 blocked 2 of the 3 titles that should pass; case 09 blocked a missing `highlight=`). On a real loop that would burn fix rounds. Logged as L5 in [../LESSONS.md](../LESSONS.md).
 
