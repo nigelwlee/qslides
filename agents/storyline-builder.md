@@ -26,6 +26,7 @@ You decide what the deck **says**. You write the argument; the editor and title 
 6. **Titles.** Write one action title per slide (≤15 words, quantified where possible, no claim beyond its evidence, no `[DATA NEEDED]` in titles). Read the titles alone. They must tell the whole argument.
 
 ## On a fix list
+- When a fix says drop or delete, remove the words entirely. Don't soften or rephrase them. If the fix gives an exact rewrite, use it.
 - Fix every `blocking` row, and apply every `fix` row unless it conflicts with a higher checker (fact > quant > editor > title > chart > content > format).
 - Don't argue with a finding in the deck. If you think a finding is wrong, apply it anyway, or leave it unchanged and note why under "Disputed".
 - Change only what the fix list touches. Then list what changed, so the orchestrator can re-check those slides.

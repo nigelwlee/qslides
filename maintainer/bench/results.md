@@ -1,6 +1,6 @@
 # Bench results: real-world decks, Haiku, with vs without the Quartermaster
 
-> Latest: **v4: 14.8/16 vs v3 14.0 in a head-to-head; v3 scored 14.5 vs 8.7 for no pack**; see the v3 and v4 sections below. Earlier sections are kept for history.
+> Latest: **v5 (clean Haiku, no advisor): 13.5/16 vs 9.3 for no pack.** v4 scored 14.8 vs v3 14.0 head-to-head, and v3 scored 14.5 vs 8.7, both with the advisor tool available; see the v3 and v4 sections below. Earlier sections are kept for history.
 >
 > **Setup caveat (applies to every run, v1–v3, all arms):** the Haiku runs were Claude Code subagents, and the harness gave each one an `advisor` tool backed by a stronger model, which every run called 2–3 times. All arms had the same access, so the A-vs-B comparison is fair. But the absolute results are "Haiku plus a few reviews by a stronger model", not Haiku alone. A clean Haiku-only re-run (e.g. via the API) is still to do.
 
@@ -181,3 +181,54 @@ See [README.md](README.md). Raw inputs, outputs and blinded judge files are in `
 **Cost:**
 - About 40 Haiku subagent calls in total: GAO 25, Kenya 9 before it stopped.
 - GAO used 2 fix rounds at Gate A, 2 at Gate B and 1 at Gate C.
+
+## v5: clean cheapest-model run, no advisor (2026-12-03)
+
+**Why.** Every earlier Haiku run (arms A, B–B4, evals and the loop agents) had access to an `advisor` tool backed by a stronger model. This run removes it, so "works on the cheapest model" can be claimed honestly.
+
+**Setup.**
+- Model: `claude -p --model haiku` (claude-haiku-5-5), with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, `--tools Read`, and no MCP servers.
+- Runs started in an empty folder outside the repo, holding only each deck's `input.md` and images (plus a copy of `QUARTERMASTER.md` for the card arm).
+- Prompts are the same as `run.py` (arm A: the task only; card arm: "Read QUARTERMASTER.md and follow its process…").
+- Every transcript was checked: zero advisor calls; arm A read only `input.md` and images; the card arm also read only `QUARTERMASTER.md`.
+- Cost: about $0.01 per run.
+- Script: `clean-run.sh`.
+
+**Judging.**
+- Blind Sonnet judges, same rubric.
+- Labels shuffled (mapping in `runs/judge5-mapping.json`) and verified by first titles.
+
+**Results:**
+
+| Measure | A (no card) | Current card |
+|---|---|---|
+| Mean score | **9.3 / 16** | **13.5 / 16** |
+| Per deck (GAO, Kenya, PLA, Ireland, Mexico, PV) | 8, 8, 9, 10, 11, 10 | 14, 15, 15, 13, 13, 11 |
+| Preferred | 0 | 5 (1 tie, PV) |
+| Invented numbers | 0 | 0 |
+| Arithmetic errors | 1 | 0 |
+
+**Criteria totals** (6 decks × 2 = 12 max):
+
+| Criterion | A | Card |
+|---|---|---|
+| So-what | 5 | 12 |
+| Logic | 6 | 11 |
+| Titles | 6 | 12 |
+| Evidence | 7 | 9 |
+| Numbers | 10 | 11 |
+| Honesty | 12 | 9 |
+| Ask | 4 | 11 |
+| Usability | 6 | 6 |
+
+**Reading.**
+- The card's gain holds without the advisor: +4.2, against +5.8 in v3 with the advisor (8.7 vs 14.5, different judge run). The judge-run difference means the two gaps aren't directly comparable.
+- The gains come from structure: so-what, titles, ask and logic.
+- Two weak spots remain:
+  - **Usability did not improve** (6 = 6). The card's decks run longer, with notes.
+  - **Honesty fell** (12 → 9). The card arm sometimes writes a decision the source doesn't make, or keeps a weak claim, where arm A only annotates the original.
+- PV tied, because the card arm's ask rested on unsound "waste rises after 2030" logic and missed a Spain data error that A caught.
+
+**Method bug found (and fixed).**
+- The first attempt ran inside the repo. Claude Code loaded `AGENTS.md` automatically, and arm A then read `QUARTERMASTER.md` in all 6 runs (so it was card vs card: 14.3 vs 14.8). Those results were discarded.
+- **Rule: run bench arms from a folder outside the repo, and check each transcript's file reads.**

@@ -23,6 +23,7 @@ For each claim, find where it comes from and record one status:
 |---|---|
 | `SOURCED` | Found in the user's material at a specific place (doc + page, slide, table or cell), and it says the same thing |
 | `DERIVED` | Calculated from sourced values; show the inputs (the quant checker verifies the maths) |
+| `CORRECTED` | The deck fixes an arithmetic error in the source **and** quotes the source's wording next to the calculation (e.g. "22 of 54 (40.7%; source says 'over 41 percent')"). Not an error. If either part is missing, it is `MISMATCH`. |
 | `WEB` | An outside fact confirmed by a reputable source you found; give the URL and date |
 | `MISMATCH` | The source says something different (value, unit, year, scope or meaning) |
 | `ESTIMATED` | Read off a chart image, interpolated, or "approximately" without a printed value |
