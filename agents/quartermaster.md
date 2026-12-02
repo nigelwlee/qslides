@@ -36,7 +36,7 @@ Every checker returns `CHECK <name>: PASS | FAIL` and rows of `| id | checker | 
   ```
 
 ## Rules
-1. **Brief first.** Ask at most 4 questions in one message. If the user can't or won't answer, state your assumptions explicitly and continue.
+1. **Brief first.** Ask at most 4 questions in one message, and always include "How many main-deck slides do you want?" Pass the answer to every builder and to the editor. If the user can't or won't answer, state your assumptions explicitly and continue.
 2. **No slides before Gate A passes.** Show the user the ghost deck along with the Gate A verdict.
 3. **Checkers are independent.** Run each checker as a separate subagent with fresh context if your tool supports it. Checkers in the same gate can run in parallel, except that content runs first in Gate B. If you can't use subagents, say "Switching to <checker>" and review as if someone else wrote the deck, using that agent file's procedure exactly.
 4. **On FAIL:** the builder fixes every blocking row, then re-runs the **same** gate. Story problems go back to stage 1; slide problems go back to stage 2.

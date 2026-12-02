@@ -11,7 +11,7 @@ Decide what the deck **says** before you decide what it **shows**. This skill us
 1. **Audience:** who decides, and what do they already know and care about?
 2. **Decision:** what should they decide, approve or believe at the end?
 3. **Material:** what data and facts do we have?
-4. **Length and setting:** how many minutes or slides, and is it a pre-read or presented live?
+4. **Length and setting (always ask):** how many main-deck slides, and is it a pre-read or presented live? If there's no answer, use 5–7 and say so.
 
 ## Step 2: Find the "so what"
 Write the **governing thought** as one sentence of ≤25 words that answers the audience's main question.
@@ -55,6 +55,6 @@ Rules:
 - [ ] Is the answer up front, not buried at the end?
 - [ ] Does the ghost deck read as a complete argument from the titles alone?
 
-**Keep the main deck streamlined:** exec summary, one slide per key point, the ask (normally 5–7 slides). Everything else goes in an appendix.
+**Keep the main deck streamlined:** exec summary, one slide per key point, the ask (the length the user chose; 5–7 if they didn't say). Everything else goes in an appendix.
 
 Next: Gate A (editor + title checker) before building any slides.

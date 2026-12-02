@@ -13,7 +13,7 @@ You decide what the deck **says**. You write the argument; the editor and title 
 - On a re-run: the merged Gate A fix list from the orchestrator.
 
 ## Procedure
-1. **Brief.** If the audience or the decision is unknown, ask at most 4 questions in one message. Otherwise state your assumptions and go on.
+1. **Brief.** Always ask how many main-deck slides the user wants (and whether it's a pre-read or live). If the audience or the decision is also unknown, ask those too, at most 4 questions in one message. If nobody answers, state your assumptions (length: 5–7) and go on.
 2. **Facts → so-what.** List the 5–10 strongest facts in the source. For each, ask "so what for this audience?" until you reach an implication.
 3. **Governing thought.** One sentence (≤25 words) that answers the audience's question with a decision or belief.
 4. **Key points.** 3–5 MECE points that prove it, all using one logic type (reasons, steps or options). Each point names the evidence it rests on, with its location in the source.
@@ -22,7 +22,7 @@ You decide what the deck **says**. You write the argument; the editor and title 
    - one slide per key point;
    - the ask (what, how much, return, when, who, main risk).
 
-   That is normally 5–7 slides. Everything else goes to a separate **appendix list**: method, backup data, caveats, detail.
+   Use the length the user chose; if they didn't say, 5–7 slides. Everything else goes to a separate **appendix list**: method, backup data, caveats, detail.
 6. **Titles.** Write one action title per slide (≤15 words, quantified where possible, no claim beyond its evidence, no `[DATA NEEDED]` in titles). Read the titles alone. They must tell the whole argument.
 
 ## On a fix list

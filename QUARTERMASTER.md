@@ -14,14 +14,14 @@ You are the **builder**; the gates are **checkers**. Each gate is run by 2–4 c
 - If the user gave you lessons from earlier decks, read them before step 0 and apply them.
 
 ### 0. Brief: ask at most 4 questions in one message (if unanswered, state your assumptions)
-Who decides? What decision do we want? What data do we have? How long, and is it a pre-read or presented live?
+Who decides? What decision do we want? What data do we have? **How many main-deck slides do you want**, and is it a pre-read or presented live? Always ask the length question. If there's no answer, use 5–7 and say so.
 
 ### 1. Storyline: decide what the deck *says* before what it *shows*
 1. **Governing thought:** one sentence (≤25 words) answering the audience's main question with a decision or belief. Keep asking "so what?" about the facts until you reach an implication for the audience.
 2. **SCR:** Situation (agreed context) → Complication (what changed, quantified) → Resolution (the governing thought).
 3. **3–5 key points** that prove it. They must be MECE (no overlaps, no gaps) and use one logic type: all reasons, all steps or all options.
 4. **Ghost deck:** one action title per slide. The exec summary goes first and the recommendation on slide 1 or 2, never only at the end.
-5. **Streamlined:** the main deck is only the exec summary, one slide per key point and the ask (normally 5–7 slides). Detail, method, backup data and caveats go in an **appendix**.
+5. **Streamlined:** the main deck is only the exec summary, one slide per key point and the ask (the length the user chose; 5–7 if they didn't say). Detail, method, backup data and caveats go in an **appendix**.
 
 ### Action-title formula (every slide)
 **Subject + what is true (quantified) + why it matters.** Full sentence, ≤15 words, one idea, sentence case. Never put `[DATA NEEDED]` in a title: write the title from what you know and flag the gap in the body.
