@@ -33,6 +33,7 @@ Always state: **what** decision, **how much** (cost or investment), **what retur
 - Plain words over jargon. "Cut cost" not "optimise the cost base".
 - Active voice with a named actor. "Sales missed plan" not "Plan was not achieved".
 - Write numbers as the audience thinks about them: $4.2M, not $4,213,577. Use the same rounding everywhere.
+- Write like a sharp person, not a machine: no "leverage", "unlock", "robust", "seamless", "it's not X, it's Y", reflexive lists of three or hedge stacks. Say the number instead of "significant".
 - Name risks honestly. A board trusts a deck more when it shows its weak spots and the mitigations.
 
 ## Before the meeting

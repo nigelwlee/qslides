@@ -8,10 +8,7 @@ A tight pack of skills, gate-keeping agents and before/after examples that makes
 2. Build a top-down storyline.
 3. Write action titles.
 4. Choose charts that prove one point.
-5. Run three gates before anything reaches the board:
-   - a storyline critic;
-   - a number checker;
-   - a formatter.
+5. Run seven checkers in three gates before anything reaches the board, and learn from what they catch.
 
 Plain Markdown with no install, no API key and no server.
 
@@ -27,7 +24,7 @@ Read https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/QUART
 and follow its process whenever you build or review a slide deck.
 ```
 
-If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMASTER.md) (about 2k tokens) into the chat, a custom GPT, a Gem or a project instructions field.
+If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMASTER.md) (about 2.6k tokens) into the chat, a custom GPT, a Gem or a project instructions field.
 
 ## Use it with an agent tool (Claude Code, Codex, Cursor, Gemini CLI…)
 ```bash
@@ -41,24 +38,31 @@ Agents that read `AGENTS.md` will find the routing table there automatically.
 
 ---
 
-## The process it forces
+## The loop it forces
+Builders draft; checkers review; the merged feedback goes back to the builders until each gate passes.
 ```
-0 BRIEF → 1 STORYLINE → [GATE A: storyline critic] → 2 BUILD → [GATE B: number checker] → [GATE C: formatter] → 3 FINAL
+0 BRIEF → 1 STORYLINE → [GATE A: STORY] → 2 BUILD → [GATE B: WORDS + EVIDENCE] → [GATE C: POLISH] → 3 FINAL → lessons
+                ↑______________ fix list ______________|_____________ fix list _______________|            ↓
+                └──────────────────────── next deck reads deck-lessons.md ────────────────────────────────┘
 ```
-| Gate | Catches | Example |
-|---|---|---|
-| **A: Storyline critic** | No clear answer, non-MECE points, broken logic, a buried recommendation, unanswered board questions | "Your recommendation is on slide 14, so move it to slide 1" |
-| **B: Number checker** | Totals that don't sum, % errors, the same metric with different values on different slides, unsourced numbers | "FY24 revenue is $48.2M on slide 2 and $46.9M on slide 6" |
-| **C: Formatter** | Mixed fonts, rainbow colours, cluttered charts, missing sources, inconsistent formats | "Slide 4 uses 3 fonts; '$4,213,577' should be '$4.2M'" |
+| Gate | Checker | Catches | Example |
+|---|---|---|---|
+| A | **Editor** | No clear answer, non-MECE points, broken logic, unanswered board questions; later, story drift and contradictions | "Your recommendation is on slide 14, so move it to slide 1" |
+| A | **Title checker** | Topic titles, flat titles, titles that claim more than the slide shows | "'Onboarding will save $6M' overclaims; the pilot supports 'could protect up to $6M'" |
+| B | **Content checker** | AI-sounding text: "leverage", "unlock", "robust", hedges, filler, passive voice | "'Leverage synergies' → 'share one forecast across sales and ops'" |
+| B | **Quant checker** | Totals that don't sum, % errors, the same metric with different values on different slides | "FY24 revenue is $48.2M on slide 2 and $46.9M on slide 6" |
+| B | **Fact checker** | Claims the source doesn't support, wrong years, values estimated from a chart image, unbacked causes | "The source shows 5.4 kt for 2040, not 2030" |
+| B | **Chart checker** | Wrong chart for the message, highlight not on the title's subject, charts that don't prove the title | "A 6-slice pie → a sorted bar with labour highlighted" |
+| C | **Formatter** | Off-brand colours, mixed fonts, competing focal points, inconsistent formats | "'$4,213,577' should be '$4.2M'" |
 
-Each gate returns PASS or FAIL with fixes. Nothing moves on until it passes, with at most 2 fix rounds before issues go to you.
+Only objective breaches block a gate; taste is listed as polish. At most 2 fix rounds per gate, then open issues go to you. At the end, repeated failures become one-line **lessons** that the next deck starts from.
 
 ## What's inside
 | Path | What |
 |---|---|
-| [`QUARTERMASTER.md`](QUARTERMASTER.md) | ★ The single-file core card: the whole method in about 2k tokens |
+| [`QUARTERMASTER.md`](QUARTERMASTER.md) | ★ The single-file core card: the whole method in about 2.6k tokens |
 | [`AGENTS.md`](AGENTS.md) | Routing for agent tools |
-| [`agents/`](agents/) | `quartermaster` (orchestrator), `storyline-critic`, `number-checker`, `formatter` |
+| [`agents/`](agents/) | `quartermaster` (orchestrator) and 7 checkers: `editor`, `title-checker`, `content-checker`, `number-checker`, `fact-checker`, `chart-checker`, `formatter` |
 | [`skills/`](skills/) | `storyline`, `action-titles`, `slide-builder`, `chart-so-what`, `exec-communication`, `board-style` |
 | [`gallery/`](gallery/) | 12 title pairs, 6 chart pairs, 7 slide pairs, and 5 real-world decks, before → after |
 | [`references/`](references/) | Full chart chooser, sources |
@@ -68,9 +72,10 @@ We ran Claude Haiku (the cheapest tier) on 6 real public decks (a GAO briefing t
 
 | | Without | With Quartermaster |
 |---|---|---|
-| Blind score (out of 16) | 8.8 | **14.3** |
+| Blind score (out of 16) | 8.7 | **14.5** |
 | Preferred by judge | 0/6 | **6/6** |
 | Invented numbers | 1 | **0** |
+| Number integrity (out of 2) | 1.8 | **2.0** |
 
 ![Real-world before and after](gallery/real-world/01-gao-timeliness.png)
 

@@ -1,0 +1,24 @@
+# Pack lessons (maintainer-only)
+
+This is the pack's own learning loop. Checkers catch failures in bench and eval runs. Recurring failures become entries here. A maintainer then decides whether to change a rule.
+
+User decks never write here. Their lessons live in `deck-lessons.md` in their own project; see [agents/quartermaster.md](../agents/quartermaster.md).
+
+## Process
+1. **Log.** After each bench or eval run, add any failure that recurs (≥2 decks or cases) or that slipped past a gate. Each entry needs a short title, the evidence (run, deck, slide) and the checker that should have caught it.
+2. **Reproduce.** Before changing a rule, add the failure as a planted defect in [evals/](evals/README.md).
+3. **Propose.** Write the smallest rule change that would catch it, and name the file it goes in.
+4. **Decide.** A maintainer marks the entry `accepted` or `rejected`. Only accepted changes are made to skills, agents or `QUARTERMASTER.md`.
+5. **Verify.** Re-run the eval case, and the bench if the core card changed. Record the result. If the change made scores worse, revert it.
+
+Keep each rule change to one line where possible. The pack has a token budget, and every added line costs every user.
+
+## Log
+| # | Date | Failure | Evidence | Should catch | Proposed change | Status | Result |
+|---|---|---|---|---|---|---|---|
+| L1 | 2026-12-02 | Chart values estimated from a picture of a chart passed the number gate | Bench v2, PV deck: kerf values "approx. ±2 kt" read off a figure with no data labels | Fact checker | New fact checker: values must be *printed* in the source; ESTIMATED blocks. Planted defect in `evals/06-facts.md` #1 | accepted | eval 06: caught; bench v3: B3 refused eyeballed kerf values on PV |
+| L2 | 2026-12-02 | Words that contradict the deck's own numbers were missed | Bench v2, Ireland ("demand rising after 2040") and PV (slurry "currently recycled" vs "not yet economic"). Arm A caught both; B2 missed them | Quant (words vs numbers), fact (source contradiction), editor mode 2 (cross-slide) | Quant step 4 contradiction rule; fact check 6; editor check 12. Planted in `evals/02-numbers.md` #6 and `06-facts.md` #4 | accepted | evals 02 #6 and 06 #4 caught; bench v3 numbers 2.0, honesty 2.0 (B2: 1.7, 1.5) |
+| L3 | 2026-12-02 | Slides still dense for a board | Bench v2 usability 1.3/2; judges called 4 of 6 decks dense | Formatter (density, focal point), editor mode 2 (every slide earns its place) | Formatter checks 2 and 5; editor check 10 | accepted | **not fixed**: bench v3 usability 1.2 (B2 1.3); outputs still long |
+| L4 | 2026-12-02 | Titles' `[DATA NEEDED]` placeholders leaked into the deck | Bench v1, several decks | Title checker (check 2) | Rule already in the core card; now also a title-checker check | accepted | bench v2: none seen |
+| L5 | 2026-12-03 | Checkers inflate severity: too many findings marked blocking | Evals v3: case 04 had 21 blocking findings; case 08 blocked 2 of 3 good titles; case 09 blocked a missing `highlight=`. Every planted defect was still caught | All checkers (severity rule) | Add to the card and each checker: "Blocking only if the board would be misled or the rule is listed as blocking; when unsure, use fix." Re-run evals 04/08/09 and check recall stays 100% | proposed | |
+| L6 | 2026-12-03 | Outputs are longer than a board wants | Bench v3: GAO and Kenya lost usability points; B3 decks are long | Editor mode 2 (check 10), formatter (density) | Give the editor a hard cap: core deck ≤ brief length; everything else to appendix. Measure usability on the next bench run | proposed | |

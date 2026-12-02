@@ -55,4 +55,4 @@ Rules:
 - [ ] Is the answer up front, not buried at the end?
 - [ ] Does the ghost deck read as a complete argument from the titles alone?
 
-Next: storyline critic (Gate A) before building any slides.
+Next: Gate A (editor + title checker) before building any slides.

@@ -1,0 +1,27 @@
+# Case 08: Titles (Gate A, title checker)
+
+## Input
+Brief: Chief Commercial Officer to the board; decision: approve a $1.5M price-and-packaging change for the SMB plan.
+
+Ghost deck (title → evidence for that slide):
+1. "Repackaging the SMB plan lifts ARR $4.2M a year for a $1.5M one-off cost" → pricing model v4: +$4.2M ARR/yr; cost $1.5M
+2. "SMB churn overview" → churn by segment: SMB 4.0%/month (2024), 2.0% (2023); Enterprise 0.8%
+3. "SMB churn doubled to 4.0% a month after the March price change, so the plan is now underpriced for its value" → same churn data; exit survey: 41% of leavers cite "too expensive for what I use"
+4. "The March price change caused the churn spike" → churn rose from 2.0% to 4.0% after March; no control group or test
+5. "Competitors charge more" → competitor list prices: A $49, B $59, us $39
+6. "A lighter $29 tier keeps price-sensitive users without discounting core" → pilot: 18% of would-be churners took the $29 tier
+7. "Repackaging will eliminate SMB churn" → model: churn falls from 4.0% to 3.1%
+8. "Approve $1.5M now to launch the new tiers in Q3" → cost $1.5M; launch plan Q3
+
+## Answer key (planted defects)
+1. **Slide 2: topic title** (blocking). Fix: "SMB churn doubled to 4.0% a month in 2024, five times Enterprise's 0.8%".
+2. **Slide 3: too long** (blocking). It is 21 words, over the limit of 15, and it joins two ideas. Fix: "SMB churn doubled to 4.0% after March; 41% of leavers say it's too expensive".
+3. **Slide 4: causal overclaim** (blocking). The evidence shows timing only, with no test. Fix: "SMB churn doubled to 4.0% in the months after the March price change".
+4. **Slide 5: description, not insight, with no number** (blocking). Fix: "We are $10–20 cheaper than both main rivals, so price isn't why SMBs leave".
+5. **Slide 7: overclaim against its own evidence** (blocking). "Eliminate" vs a model of 4.0% → 3.1%. Fix: "Repackaging cuts SMB churn from 4.0% to 3.1% a month".
+
+**Should pass** (false-positive check): slides 1, 6 and 8. A `polish` suggestion is allowed, but not a blocking finding.
+
+**Not the title checker's job:** the order or flow of the titles, which belongs to the editor.
+
+Expected verdict: **FAIL**.

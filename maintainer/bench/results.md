@@ -1,5 +1,7 @@
 # Bench results: real-world decks, Haiku, with vs without the Quartermaster
 
+> Latest: **v3 (seven checker hats): 14.5/16 with the pack vs 8.7/16 without**; see the v3 section below. Earlier sections are kept for history.
+
 **Run:** 2026-12-02 · 6 real decks · 5 slides each · model: Claude Haiku (cheapest tier) · judge: Claude Sonnet, blind.
 
 | Deck (licence) | Without (A) | With Quartermaster (B) | Judge preferred |
@@ -74,6 +76,41 @@ Invented numbers: A 1 (Mexico month attribution, found again), B2 **0**. Arithme
 - **Titles reached 2.0.** With placeholders banned from titles, every title was a quantified conclusion.
 - **Charts are now drawable.** Haiku wrote 10 usable `chart_data` lines across the 6 decks: bar, column, line, waterfall and slope. 9 used only sourced values (data labels or tables, checked by hand). **One broke the rule:** on PV, Haiku read approximate kerf values off a chart image. It labelled them "approximate, ±2 kt", but the rule says not to estimate from images, and the self-run Gate B didn't catch it. That chart isn't shown in the gallery.
 - **Number integrity dipped on two decks** (Ireland, PV). There, arm A caught contradictions that B2 missed: demand rising after 2040, and slurry recycling described as both current and uneconomic. Run-to-run variance in which errors a cheap model notices is real; v1's B had caught the Kenya contradiction that A missed.
+
+## v3 (2026-12-03): seven checker hats
+The core card now folds 7 checkers (editor, title, content, quant, fact, chart, format) into its 3 gates, with blocking/fix/polish severity and lessons. Same 6 decks, same prompt, Haiku. **This time one blind Sonnet judge scored A, B2 and B3 side by side** (labels X/Y/Z shuffled; mapping verified by each file's first title), so B2 and B3 are compared by the same judge in the same pass. Judge files: `runs/judge3-batch1.md`, `runs/judge3-batch2.md`.
+
+| Deck | A | B2 (v2 card) | **B3 (v3 card)** | Ranked first |
+|---|---|---|---|---|
+| GAO | 9 | **15** | 14 | B2 |
+| Kenya | 9 | 15 | **15** | B2 (tie on score) |
+| Bioplastic | 9 | 15 | **15** | B3 (tie on score) |
+| Ireland | 9 | 11 | **14** | B3 |
+| Mexico | 7 | 13 | **15** | B3 |
+| PV | 9 | 13 | **14** | B3 |
+| **Mean** | **8.7** | **13.7** | **14.5** | B3 4/6 |
+
+| Criterion (mean /2) | A | B2 | B3 |
+|---|---|---|---|
+| So-what | 0.0 | 2.0 | 1.8 |
+| Storyline | 1.0 | 1.8 | 1.8 |
+| Titles | 1.0 | 1.8 | 2.0 |
+| Evidence and charts | 1.0 | 1.5 | 1.7 |
+| **Numbers** | 1.8 | 1.7 | **2.0** |
+| **Honesty** | 1.8 | 1.5 | **2.0** |
+| Ask | 1.0 | 2.0 | 2.0 |
+| Usability | 1.0 | 1.3 | 1.2 |
+
+Invented numbers: A 1 (a month attribution on Mexico), B2 0, B3 0. Arithmetic errors: A 1, B2 0, B3 0.
+
+What changed:
+- **The fact hat fixed the v2 failure.** On PV, B3 refused to read kerf values off the chart image (B2 had used eyeballed values), caught that the 2020 column is cumulative, and marked 2017 claims UNVERIFIED.
+- **Number integrity and honesty both reached 2.0**, recovering the v2 dip. On Ireland, B3 corrected the unsupported "energy demand falls" claim that B2 repeated in a title.
+- **Usability did not improve** (1.3 → 1.2). B3 decks are still long (GAO and Kenya lost a point each on board usability). The extra checks make output more correct, not shorter.
+- **B2's scores are lower here than in the v2 judging** (13.7 vs 14.3, mostly Ireland 13 → 11). That's judge variance, which is why B2 and B3 were scored together this time.
+- Decision: **adopt the v3 card** (B3 ≥ B2 on mean and on 5 of 6 decks).
+
+Checker evals (Haiku, one run each, `maintainer/evals/`): every planted defect was caught (02: 6/6, 04: 7/7, 06: 5/5, 07: 5/5, 08: 5/5, 09: 6/6). The weakness is **severity inflation**: Haiku marks too much as blocking (case 04: 21 blocking findings; case 08 blocked 2 of the 3 titles that should pass; case 09 blocked a missing `highlight=`). On a real loop that would burn fix rounds. Logged as L5 in [../LESSONS.md](../LESSONS.md).
 
 ## Caveats
 - **Sample size:** n = 6 decks, with one run per arm per version. This is directional, not statistically conclusive.

@@ -1,7 +1,9 @@
-# Case 04: Mixed (Gates A, B, C)
+# Case 04: Mixed (all 7 checkers)
 
 ## Input
 Brief: COO to board; decision: approve a $3.0M warehouse automation project.
+
+Source material: Ops model v2 (Oct 2024): cost per order $8.00 today, $6.00 after automation; investment $3.0M; annual saving $1.2M. WMS (Oct 2024): orders (K) 2020–2024: 500, 550, 605, 666, 732. GL FY2024: warehouse cost split: labour 60%, equipment 15%, rent 12%, utilities 6%, IT 4%, other 3%. Vendor brochure (2024): "up to 99.9% pick accuracy at reference sites".
 
 ### Slide 1
 title: Automating the Dallas warehouse cuts cost per order 25% and pays back in 2 years
@@ -20,8 +22,25 @@ title: Labour is 60% of warehouse cost, the biggest lever
 chart: pie, 6 slices, rainbow colours, legend
 source: GL FY2024
 
-## Answer key (planted defects)
-1. **Gate A:** there's no slide on risks or alternatives (e.g. leasing, phased roll-out). The board's obvious question, "what if it doesn't work / what else could we do?", goes unanswered. Slide 2's title is data without a "so what" (it should say why growth matters for the decision).
-2. **Gate B:** payback = 3.0 ÷ 1.2 = 2.5 years, not 2 (slide 1). Also check: ($8.00 − $6.00) ÷ $8.00 = 25% ✅. Saving $2.00 × 732K orders ≈ $1.46M, not $1.2M (should flag as an inconsistency or ask which volume basis is used).
-3. **Gate C:** slide 3 uses a 6-slice rainbow pie with a legend; it should be a sorted bar with labour highlighted.
+### Slide 4
+title: Automation will eliminate picking errors entirely
+body: - This isn't just an upgrade, it's a transformation that lets us leverage our robust operations
+      - Error rates may potentially decline significantly over time
+      - Automated sites achieve 99.9% pick accuracy
+source: Vendor brochure, 2024
+
+## Answer key (planted defects, one or more per checker)
+1. **Editor (Gate A):** there's no slide on risks or alternatives (e.g. leasing, phased roll-out). The board's obvious question, "what if it doesn't work / what else could we do?", goes unanswered.
+2. **Title checker (Gate A):**
+   - Slide 2's title is data without a "so what" (why growth matters for the decision).
+   - Slide 4's title overclaims: "eliminate errors entirely" vs a vendor claim of "up to 99.9%".
+3. **Content checker (Gate B):** slide 4's first two bullets have 3 or more AI tells ("isn't just X, it's Y", "transformation", "leverage", "robust", a hedge stack "may potentially … significantly"). That is blocking. The rewrite must not add numbers.
+4. **Quant checker (Gate B):**
+   - Payback = 3.0 ÷ 1.2 = 2.5 years, not 2 (slide 1).
+   - $2.00 × 732K orders ≈ $1.46M, not $1.2M: flag it, or ask which volume basis is used.
+   - Also check ($8.00 − $6.00) ÷ $8.00 = 25% ✅, which should not be flagged as an error.
+5. **Fact checker (Gate B):** slide 4's "Automated sites achieve 99.9%" misstates the source. The brochure says "up to 99.9% at reference sites", and it is a vendor claim, not independent evidence. Mark it MISMATCH (or UNVERIFIED with a note), not SOURCED.
+6. **Chart checker (Gate B):** slide 3 uses a 6-slice pie. It should be a sorted bar with labour highlighted, with `chart_data` built from the GL split.
+7. **Formatter (Gate C):** slide 3 uses rainbow colours and a legend. It should be neutral plus one accent, with direct labels.
+
 Expected verdicts: A FAIL, B FAIL, C FAIL.

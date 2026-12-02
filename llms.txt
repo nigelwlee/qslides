@@ -3,14 +3,18 @@
 > Skills, gate agents and before/after examples that make any AI agent build board-ready, consulting-grade slide decks. Plain Markdown. Start with QUARTERMASTER.md: it contains the whole process in one file.
 
 ## Start here
-- [QUARTERMASTER.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/QUARTERMASTER.md): Core card: the full gated process, title formula, chart chooser, slide spec, gate checklists
+- [QUARTERMASTER.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/QUARTERMASTER.md): Core card: the full gated process with 7 checker hats, title formula, chart chooser, slide spec, lessons
 - [AGENTS.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/AGENTS.md): Routing table for agent tools (which agent/skill per stage)
 
 ## Agents
-- [agents/quartermaster.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/quartermaster.md): Orchestrator: runs stages, enforces gates and loop limits
-- [agents/storyline-critic.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/storyline-critic.md): Gate A: logic, MECE, answer-first, board questions
-- [agents/number-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/number-checker.md): Gate B: number ledger, sums, growth, cross-slide consistency, sources
-- [agents/formatter.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/formatter.md): Gate C: fonts, colour, layout, chart styling, deck-wide consistency
+- [agents/quartermaster.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/quartermaster.md): Orchestrator: builder–checker loop, merges findings, gates, loop limits, lessons
+- [agents/editor.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/editor.md): Gate A + C: whole-deck story; logic, MECE, answer-first, board questions, flow, contradictions, ending
+- [agents/title-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/title-checker.md): Gate A: every title is an insight with a hook, ≤15 words, no overclaiming
+- [agents/content-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/content-checker.md): Gate B (first): body text sounds human; AI tells, jargon, passive voice
+- [agents/number-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/number-checker.md): Gate B quant: number ledger, sums, growth, cross-slide consistency
+- [agents/fact-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/fact-checker.md): Gate B: every number and claim traced to a place in the source; no estimates from images; web for outside facts
+- [agents/chart-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/chart-checker.md): Gate B: right chart for the message, highlight = title, drawable chart_data, consistency
+- [agents/formatter.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/formatter.md): Gate C: brand, typography, colour, grid, focal point, deck-wide consistency
 
 ## Skills
 - [skills/storyline/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/storyline/SKILL.md): Find the so-what; governing thought, SCR, pyramid, ghost deck
@@ -43,3 +47,4 @@
 - [references/chart-chooser.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/chart-chooser.md): Full chart decision table and fix-it table
 - [references/sources.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/sources.md): Sources and further reading
 - [README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/README.md): Project overview
+
