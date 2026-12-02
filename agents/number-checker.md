@@ -53,7 +53,7 @@ One row per number occurrence, including every number in titles.
 
 ## Output (use exactly this format)
 ```
-CHECK quant: PASS | FAIL
+CHECK quant: PASS | FAIL   ← FAIL only if at least one row is `blocking`
 Ledger: <the table from Step 1>
 Calculations: <each check written out>
 | id | checker | slide | severity | rule | quote | fix |

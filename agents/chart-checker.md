@@ -50,7 +50,7 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
 
 ## Output (use exactly this format)
 ```
-CHECK chart: PASS | FAIL
+CHECK chart: PASS | FAIL   ← FAIL only if at least one row is `blocking`
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|
 | C1 | chart | 3 | fix | 1 message→chart | "pie, 6 slices, legend" | Sorted bar, labour highlighted: chart_data: type=bar; unit=%; highlight=Labour; Labour=60; … |

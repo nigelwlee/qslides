@@ -43,7 +43,7 @@ All slide specs. Also read `deck-lessons.md` if it exists.
 
 ## Output (use exactly this format)
 ```
-CHECK content: PASS | FAIL
+CHECK content: PASS | FAIL   ← FAIL only if at least one row is `blocking`
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|
 | W1 | content | 2 | fix | 1 AI tell | "leverage our robust data to unlock synergies" | "use our order data to share one forecast across sales and ops" |

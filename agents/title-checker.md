@@ -30,7 +30,7 @@ The list of titles with, for each, the slide's evidence (body, chart, numbers). 
 
 ## Output (use exactly this format)
 ```
-CHECK title: PASS | FAIL
+CHECK title: PASS | FAIL   ← FAIL only if at least one row is `blocking`
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|
 | T1 | title | 3 | fix | 3 insight | "Customer churn analysis" | "Small-business churn doubled to 4.0% after the March price change" |

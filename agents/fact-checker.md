@@ -45,7 +45,7 @@ For each claim, find where it comes from and record one status:
 
 ## Output (use exactly this format)
 ```
-CHECK fact: PASS | FAIL
+CHECK fact: PASS | FAIL   ← FAIL only if at least one row is `blocking`
 Claims: <n> · SOURCED <n> · DERIVED <n> · WEB <n> · MISMATCH <n> · ESTIMATED <n> · UNVERIFIED <n>
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|

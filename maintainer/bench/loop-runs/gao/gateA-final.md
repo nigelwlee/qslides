@@ -1,0 +1,8 @@
+GATE A: STORY: PASS (round 3, after 2 fix rounds)
+  CHECK editor: 0 blocking (agent wrote FAIL; counted as PASS: only fix/polish rows) · CHECK title: 0 blocking (same)
+Carry-over fix rows for the slide writer to apply while building:
+| T5 | title | 5 | fix | 1 formula | "We propose DOD submit a dated plan to fix timelines, training and oversight" | "DOD should submit a dated plan to close the timeline, training and oversight gaps" |
+| E1 | editor | 1, 5 | fix | 7 horizontal read (actor) | Slide 1: "demand a dated plan"; slide 5: "We propose DOD submit a dated plan to fix timelines, training and oversight" | The decision belongs to the committee, not the team. Slide 5: "The committee should require DOD to submit a dated plan to fix timelines, oversight and training." Keep slide 1 consistent with it. |
+| E2 | editor | 5 | fix | 7 horizontal read (order) | Slide 5 lists "timelines, training and oversight"; key points run timelines (2), oversight (3), training (4) | Use the reasons' order in the ask: "timelines, oversight and training". |
+| E3 | editor | 1, 5 | fix | 8 board attack | "Current status: [DATA NEEDED: current ADA case timeliness and control status, FY2024 onward]" | The board's first question is whether this still happens. Today the answer is only "unknown", and the ask commits money to a 2006–07 problem. Make the ask's first step explicit: "DOD first reports current ADA timeliness and control status (FY2024 onward), then submits a dated plan." |
+| E4 | editor | 2 | fix | 3 MECE (scope) | "22 of 54 exceeded 30 months" | A board member can read 54 as all ADA cases. Change to "22 of 54 closed cases exceeded 30 months". |

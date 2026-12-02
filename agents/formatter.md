@@ -41,7 +41,7 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 
 ## Output (use exactly this format)
 ```
-CHECK format: PASS | FAIL
+CHECK format: PASS | FAIL   ← FAIL only if at least one row is `blocking`
 Style used: <user template name | board-style default>
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|

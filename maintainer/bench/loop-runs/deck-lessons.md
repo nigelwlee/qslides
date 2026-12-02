@@ -1,0 +1,11 @@
+# deck-lessons.md (written by the orchestrator after loop run 1: GAO deck, 2026-12-03)
+Read this first. Each line is a rule that failed on 2+ slides or took 2 rounds to fix.
+1. Date every finding to its data period ("In FY2006–07…"). Never state old evidence in the present tense. (Gate A: 4 titles blocked.)
+2. Every "so" or "therefore" in a title must be proven on that slide. The team's own interpretation can't carry the argument to the ask. (Gate A: blocked in rounds 1 and 2.)
+3. Answer "Is this still true today?" and "What does it cost and return?" in the main deck, even if the answer is "[DATA NEEDED]; we ask for it first". (Gate A: flagged in all 3 rounds.)
+4. Write bullets as full sentences, never "Label: phrase" ("Cost: …", "Risk: …"). (Content: 12 rows.)
+5. Name who did it. Use active voice, especially for method and findings. (Content: 5 rows.)
+6. Use the source's own verb strength ("did not consistently meet", not "missed"). (Gate B: quant, fact and chart all flagged it.)
+7. Describe a source page exactly. Never summarise a page as "only X". Speaker notes are checked too. (Gate B: 2 blocking.)
+8. If you correct the source's arithmetic, quote the source's wording next to your calculation. (Gate B.)
+9. Don't repeat a main-deck slide in the appendix. Appendix = method, backup data, caveats. (Gate C.)

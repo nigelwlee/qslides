@@ -1,0 +1,21 @@
+CHECK fact: FAIL
+Claims: 44 · SOURCED 36 · DERIVED 3 · WEB 0 · MISMATCH 2 · ESTIMATED 0 · UNVERIFIED 3
+
+| id | checker | slide | severity | rule | quote | fix |
+|----|---------|-------|----------|------|-------|-----|
+| F1 | fact | A2 and A7 | blocking | MISMATCH (2 same meaning) | Source p.17: "22 (or over 41 percent) took longer than 30 months". Deck A7: "Source p.17 'over 41 percent' should read 40.7% (22 of 54)". Deck A2: "22÷54 = 40.7%". | 22÷54 = 40.7% does not fit "over 41 percent", so the printed count and percentage do not reconcile. The deck cannot know which is wrong, so it must not say GAO should read 40.7%. Show "22 of 54 (GAO text: 'over 41 percent'; figures do not reconcile)" and reword A7 and A2 to flag the discrepancy. |
+| F2 | fact | A2 (notes) | blocking | MISMATCH (2 same meaning) | Deck notes: "Navy's figure is shorter because it leaves out the investigation phase." Source p.17: standard covers "a preliminary review, formal investigation, and Office of the Secretary of Defense (OSD) review"; Navy is "(formal and OSD phases only)". | The phase Navy leaves out is the preliminary review, not the investigation. Fix to "leaves out the preliminary review". |
+| F3 | fact | 2 | fix | 3 printed values (derived) | chart_data "ref=15.8"; numbers "derived: 15 + 25÷30 = 15.83" | DERIVED, not printed. Source p.17 prints "approximately 15 months and 25 days". The 30-day month is an assumption. Label it as a conversion in the source line, or show the standard as "15 mo 25 d" and keep 15.8 as a labelled approximation. |
+| F4 | fact | 2 | fix | 2 same meaning | Title: "services missed the 15-month-25-day standard". Source p.17: "none of the military services consistently met this timeframe". | Use "did not consistently meet", matching the source. The printed averages (33, 31, 17) support the wording. |
+| F5 | fact | 3 | fix | 1 location / 4 attribution | Body: "FMR sets qualification, training and independence rules ... (source p.10)". Source p.10 lists only "qualifications and independence requirements". "Qualified, trained, and independent" is on p.6. | Cite p.6 for the training element, or cite pp. 6 and 10. |
+| F6 | fact | 5 | fix | 1 location (unbacked attribution) | Step 4: "The DOD Comptroller and military services own the fix (source p.6)." | p.6 says the Comptroller and services did not oversee FMR compliance. It does not assign ownership of a remediation. Mark as a team proposal (UNVERIFIED as a source claim). |
+| F7 | fact | A5 | fix | 3 printed values / unbacked inference | Title: "adequacy was not tested". Body: "The review tested consistency, not adequacy". | Source p.6 says actions were "consistent with the Act and the DOD FMR". It says nothing about adequacy being untested. Mark as the team's reading of the scope, or drop it from the title. |
+| F8 | fact | A6 | fix | 5 causal claim | Title: "Senate concern led to GAO review under S. Rep. 110-77". Source p.5: the committee "expressed concerns", and S. Rep. 110-77 "directed GAO to review". | The source gives the sequence, not the cause. Use "Senate concern, then S. Rep. 110-77 directed a GAO review". |
+| F9 | fact | A8 | fix | 7 outside/unsourced consequence | Body: "Doing nothing leaves DOD unable to show full ADA coverage (source p.6)." | p.6 says DOD lacks reasonable assurance now. The consequence of doing nothing is the team's inference. Attribute it to the team or reword. |
+| F10 | fact | 4 | polish | 1 location | Title and body place the Navy/Air Force training finding in "FY2006–07". | Source p.6 does not state a period for the training finding. The scope is the review's 54 FY2006–07 cases. Acceptable as is, or cite the review scope. |
+
+Notes:
+- Source checked: input.md (slides at source pp. 5, 6, 10, 17, 20) and slide-1 to slide-5 images. Images match the transcribed text. The printed values used in chart_data (Army 33, Air Force 31, Navy 17) are printed on p.17. No ESTIMATED values.
+- The 15.8 reference line is DERIVED from the printed "15 months and 25 days", not read from a chart.
+- No outside facts are used in the deck, so no web check was run.
+- Blocking rows: F1 and F2. Gate B fails until both are fixed. F3 to F9 are fix items. F10 is polish.

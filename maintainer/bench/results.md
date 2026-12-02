@@ -143,3 +143,41 @@ Two owner-approved rules (L5, L6): block only if the board could be misled; the 
 
 ## Reproduce
 See [README.md](README.md). Raw inputs, outputs and blinded judge files are in `runs/<deck>/`.
+
+## Loop run 1: the real multi-agent loop, end to end (2026-12-03)
+
+**Setup.**
+- Each builder and checker ran as its own Haiku subagent with fresh context. Each was told to read only its agent file and not to use the advisor tool.
+- The orchestrator (Opus) merged findings, ruled on conflicts and ran fix rounds, following `agents/quartermaster.md`.
+- Deck 1 was GAO-08-941R, started with no lessons. Deck 2 was Kenya clean cooking, started from the `deck-lessons.md` that deck 1 wrote.
+- Files are in `loop-runs/`. These decks were not blind-judged; this run tests the process, not deck quality.
+
+**Blocking findings per round (rounds 1 → 2 → 3; a fix round runs between rounds):**
+
+| Gate | GAO (no lessons) | Kenya (with GAO's lessons) |
+|---|---|---|
+| A: story | 6 → 1 → **0, PASS** | 3 → 3 → **2, FAIL**: stopped at the 2-round cap and handed to the user |
+| B: words + evidence | content 0; evidence 3 → 1 → **0, PASS** | not reached |
+| C: polish | **0, PASS** (11 fix rows applied once) | not reached |
+| Final re-check (titles changed in C) | 0 blocking | n/a |
+
+**What the loop caught that a single pass would have missed (GAO):**
+- Four titles stated FY2006–07 findings in the present tense.
+- A "so gaps lie in process" non-sequitur.
+- Speaker notes that reversed which phase the Navy's 17-month figure leaves out.
+- A source line misdescribing page 6 of the source.
+
+**What the lessons did (n = 1 pair, different decks, so this is suggestive only):**
+- **Worked:** the stale-data class went from 4 blocking titles to 0; every Kenya title was dated.
+- **Did not work:** the lesson "every 'so' must be proven on the slide" failed. The Kenya builder added a new "so switching fuels is the lever" while fixing round 1. When told to drop it, it softened the phrase to "candidate lever" instead, and the clause was still blocking in round 3.
+- **Partly worked:** the "is it still true / what does it cost" question was still flagged, but as `fix` rather than blocking.
+
+**Process bugs found:**
+1. Checkers wrote `FAIL` with zero blocking rows. Fixed: the verdict line in all 7 checkers now says "FAIL only if at least one row is `blocking`" (L8).
+2. The fact checker blocked a correct fix of the source's own arithmetic (40.7% vs "over 41 percent"). The orchestrator overruled it; a CORRECTED status is proposed (L7).
+3. The builder softens instead of deleting when a fix says "drop". A rule is proposed (L9).
+4. Checkers conflicted (title-checker rewrite kept a clause the editor flagged). The precedence rule resolved it as designed.
+
+**Cost:**
+- About 40 Haiku subagent calls in total: GAO 25, Kenya 9 before it stopped.
+- GAO used 2 fix rounds at Gate A, 2 at Gate B and 1 at Gate C.

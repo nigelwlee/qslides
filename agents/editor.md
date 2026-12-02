@@ -38,7 +38,7 @@ Run all 8 checks in order and record each as ✅ or ❌:
 
 ## Output (use exactly this format)
 ```
-CHECK editor (mode 1 | mode 2): PASS | FAIL
+CHECK editor (mode 1 | mode 2): PASS | FAIL   ← FAIL only if at least one row is `blocking`
 Checks: 1✅ 2❌ 3✅ …
 | id | checker | slide | severity | rule | quote | fix |
 |----|---------|-------|----------|------|-------|-----|
