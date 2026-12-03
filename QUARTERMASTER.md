@@ -88,7 +88,7 @@ notes:        <what you would say out loud: the detail that didn't fit>
 ```
 Pattern roles: big-number `number`, `compare`, `line` · before-after `before`, `after`, `change` · progress `bar: label | actual | target | unit` · flow `step: label | line` + `takeaway` · timeline `milestone: date | label | note` · pillars `top` + `pillar: label | line` · options `criteria` + `option: name | scores… | verdict` + `scale` · matrix `axes`, `quadrant`, `item: name | x | y` · evidence `quote` (key phrase in *asterisks*), `by` · table `header`, `row` · text-rows `row: label | line`. Any slide may add `label:` (the subtitle).
 
-**Chart data:** types `bar`, `column`, `line`, `waterfall`, `slope`, `mekko`. Use only numbers printed in the source; if you can't read them, write `chart_data: none [DATA NEEDED: …]`. **Never draw a visual that implies data the source lacks** (icon counts, sized circles, Harvey balls or matrix positions without stated values).
+**Chart data:** types `bar`, `column`, `line`, `waterfall`, `slope`, `mekko`, plus `scatter` (`axes=X,Y`; `A=x,y`), `bubble`, `stacked`, `stacked100`, `area`, `gantt` (`Task=2026-01>2026-06`), `heatmap`, `histogram`, `boxplot`, `pie`/`donut`. Anything else: a `vega:` block (a Vega-Lite spec with the values inline). Use only numbers printed in the source; if you can't read them, write `chart_data: none [DATA NEEDED: …]`. **Never draw a visual that implies data the source lacks** (icon counts, sized circles, Harvey balls or matrix positions without stated values).
 ```
 chart_data: type=bar; unit=months; highlight=Army; line=Standard:15.8; Army=33; Air Force=31; Navy=17
 chart_data: type=column; unit=€bn; highlight=Jul; diff=Feb>Jul:+12%; Jan=3.70; Feb=3.48; Jul=3.90

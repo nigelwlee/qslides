@@ -58,3 +58,35 @@ visual:
   - row: Label one | one short line of support
   - row: Label two | one short line of support | focal
 source:   placeholder
+
+### Slide 8
+title:    FORMAT EXAMPLE: stacked columns with totals and a checked difference (drawn via Vega-Lite)
+pattern:  chart
+chart_data: type=stacked; unit=€m; highlight=Online; x=2023,2024,2025; Retail=8,8,8; Online=2,3,5; diff=2023>2025:+30%
+source:   placeholder
+
+### Slide 9
+title:    FORMAT EXAMPLE: 100% stacked (shares)
+pattern:  chart
+chart_data: type=stacked100; highlight=Online; x=2023,2024,2025; Retail=8,8,8; Online=2,3,5
+source:   placeholder
+
+### Slide 10
+title:    FORMAT EXAMPLE: heatmap
+pattern:  chart
+chart_data: type=heatmap; x=Q1,Q2,Q3; North=3,5,4; South=1,2,6; East=2,2,3
+source:   placeholder
+
+### Slide 11
+title:    FORMAT EXAMPLE: bubble
+pattern:  chart
+chart_data: type=bubble; axes=Growth (%),Margin (%),Revenue; highlight=B; A=3,7,120; B=8,12,300; C=5,4,60
+source:   placeholder
+
+### Slide 12
+title:    FORMAT EXAMPLE: escape hatch, a full Vega-Lite spec with inline values
+pattern:  chart
+vega:
+  {"mark": "point", "data": {"values": [{"a": 1, "b": 3}, {"a": 2, "b": 5}, {"a": 3, "b": 4}]},
+   "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}}}
+source:   placeholder

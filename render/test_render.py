@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renderer self-test (stdlib only, no Chrome needed): python3 render/test_render.py"""
+"""Renderer self-test: python3 render/test_render.py (Vega-Lite chart types need headless Chrome)."""
 import sys
 from pathlib import Path
 
@@ -41,12 +41,25 @@ bad = {
     "total": "type=waterfall; start=Start:50; Step=+10; end=End; total=+15",
     "mekko": "type=mekko; x=P1:10; S1=60; S2=30",                    # sums to 90%
 }
+bad.update({
+    "stacked diff": "type=stacked; x=2023,2025; Retail=8,8; Online=2,5; diff=2023>2025:+50%",  # really +30%
+    "pie shares": "type=pie; unit=%; A=50; B=30",                                                 # sums to 80
+    "gantt order": "type=gantt; Build=2026-08>2026-03",                                            # ends before it starts
+    "stacked count": "type=stacked; x=Q1,Q2; A=1,2,3",                                             # 3 values, 2 labels
+})
 for name, cd in bad.items():
     try:
         chart({"chart_data": cd})
         ok(False, f"refuses wrong {name}")
     except SpecError:
         ok(True, f"refuses wrong {name}")
+
+# 3. The vega: escape hatch accepts only inline values.
+try:
+    chart({"vega": '{"mark": "bar", "data": {"url": "https://example.com/d.csv"}}'})
+    ok(False, "refuses vega with external data")
+except SpecError:
+    ok(True, "refuses vega with external data")
 
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

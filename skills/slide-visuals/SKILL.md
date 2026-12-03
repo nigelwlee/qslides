@@ -52,4 +52,4 @@ A slide is glance media: the reader should get the point in about 3 seconds, bef
 ## Build it anywhere
 The spec is the source of truth; any tool can draw it. Each `gallery/visuals/*.md` example gives build notes for PowerPoint, Google Slides, Canva and Copilot. `render/render_deck.py` draws the spec to PNG and HTML, and refuses an annotation that doesn't match its data.
 
-Examples: `gallery/visuals/` (12 before/after pairs from public decks). Sources and credits: `references/sources.md`.
+Examples: `gallery/visuals/` (14 before/after pairs from public decks). Sources and credits: `references/sources.md`.

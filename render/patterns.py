@@ -152,10 +152,13 @@ def options(slide, w=CW, h=CH):
 # ------------------------------------------------------------------ annotated charts
 def _is_hl(k, hl):
     """highlight=Army,Air Force marks both."""
-    return bool(hl) and k in [x.strip() for x in hl.split(",")]
+    return bool(hl) and k in [x.strip() for x in re.split(r",(?![^()]*\))", hl)]
 
 
 def chart(slide, w=CW, h=CH):
+    if slide.get("vega"):  # escape hatch: a full Vega-Lite spec with inline data
+        import vegalite
+        return vegalite.to_svg(vegalite.from_json(slide["vega"], w, h))
     cd = chart_data(slide.get("chart_data"))
     if not cd or not cd[1]:
         note = (slide.get("chart_data") or "none").removeprefix("none").strip() or "[DATA NEEDED: chart values]"
@@ -163,6 +166,10 @@ def chart(slide, w=CW, h=CH):
                 f"justify-content:center;text-align:center;padding:20px;color:{MUTED};font-size:14px'>Chart not drawn: no printed values.<br>{esc(note)}</div>")
     meta, data = cd
     t = meta.get("type", "column").lower()
+    import vegalite
+    vt = vegalite.vega_type(t)
+    if vt:  # any other chart: Vega-Lite, house theme, annotations checked
+        return vegalite.chart_svg(meta, data, vt, w, h)
     t = next((n for n in ("waterfall", "mekko", "slope", "line", "column", "bar") if n in t), t)  # "horizontal bar" -> bar
     raw = [x for _, v in data for x in re.split(r"[,>]", v)] + [l.split(":")[-1] for l in meta["line"]]
     DP["n"] = max([len(x.strip().split(".")[1].rstrip("%")) if "." in x else 0 for x in raw] + [0]) if t != "mekko" else None

@@ -15,3 +15,14 @@ python3 render/test_render.py                        # self-test, no Chrome need
 - **Style:** `skills/board-style` (one sans family, greys + one accent, title top-left, source bottom-left).
 
 Files: `render_deck.py` (CLI), `spec.py` (parser, word count), `patterns.py` (one function per pattern), `slidekit.py` (shared SVG/HTML helpers and the headless-Chrome screenshot).
+
+## Any chart: Vega-Lite fallback
+The consulting core (column, bar, waterfall, slope, line, mekko) and the concept patterns are hand-built, so their annotations are checked and styled exactly. **Every other chart goes through [Vega-Lite](https://vega.github.io/vega-lite/)**, an open JSON grammar of graphics: `scatter`, `bubble`, `stacked`, `stacked100`, `area`, `gantt`, `heatmap`, `histogram`, `boxplot`, `pie`/`donut`, and anything else via a `vega:` block.
+- **How it works:**
+  - Vega and Vega-Lite (BSD-3) are vendored in `vendor/`, so there is no pip install and it works offline.
+  - `vegalite.py` translates the one-line `chart_data` into a Vega-Lite spec and applies the house theme: grey, one accent on `highlight=`, no gridlines, direct labels.
+  - It then pre-renders the chart to **static SVG** in headless Chrome. Slides and `deck.html` contain no JavaScript.
+- **The honesty guard still applies:**
+  - `diff=` and `cagr=` on stacked totals, pie shares (must sum to 100), Gantt order and value counts are all checked.
+  - A `vega:` block must carry its values inline; external `url` data is refused.
+- **Known gap:** Sankey (not in Vega-Lite).

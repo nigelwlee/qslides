@@ -7,7 +7,7 @@ Curated pairs showing what "board-ready" means. Every pair has an image for peop
 **Titles:** [titles.md](titles.md): 12 bad → good action titles, plus common failure patterns.
 
 ## Visual patterns (spec v2)
-[visuals/](visuals/README.md): 12 before → after pairs, one per pattern (big number, bars vs target, waterfall, ranked bars, highlight table, trend line, flow, pillars, timeline, evidence card, before → after, annotated columns), built from real public decks and drawn by the renderer.
+[visuals/](visuals/README.md): 14 before → after pairs, one per pattern (big number, bars vs target, waterfall, ranked bars, highlight table, trend line, flow, pillars, timeline, evidence card, before → after, annotated columns, scatter, Gantt), built from real public decks and drawn by the renderer.
 
 ## Charts
 | | Pair | Lesson |

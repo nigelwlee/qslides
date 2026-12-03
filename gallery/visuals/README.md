@@ -20,6 +20,8 @@ The examples are our own work. They apply ideas from Zelazny, the FT Visual Voca
 | ![](10-evidence.png) | [10 Evidence card](10-evidence.md) |
 | ![](11-before-after.png) | [11 Before → after](11-before-after.md) |
 | ![](12-columns-annotated.png) | [12 Annotated columns](12-columns-annotated.md) |
+| ![](13-scatter.png) | [13 Scatter](13-scatter.md) |
+| ![](14-gantt.png) | [14 Gantt](14-gantt.md) |
 
 **Not yet shown with real data:** `options` (Harvey balls), `matrix`, `progress` and `mekko`. None of the public decks has stated scores or two-dimensional shares to draw them honestly; a Harvey ball without a stated score would be invented. Their format is in [render/format-examples.md](../../render/format-examples.md) with placeholder values.
 

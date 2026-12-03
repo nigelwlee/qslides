@@ -24,10 +24,14 @@ A chart is evidence for the title, not decoration. **Start from the message, the
 | **Parts of a whole** | share, mix | Sorted bar or 100% stacked; two dimensions → Mekko | Pie >3 slices, donut |
 | **Drivers of a change** | from X to Y | Waterfall with start and end bars | Stacked columns |
 | **Gap to target** (deviation) | vs target, gap | Bars + target line, or variance bars | Two pies |
-| **Distribution** | spread, range | Histogram, dot or range plot | Average alone |
-| **Correlation** | linked to | Scatter, outliers labelled | Dual-axis line |
+| **Distribution** | spread, range | Histogram, box plot, dot or range plot | Average alone |
+| **Correlation** | linked to | Scatter (bubble for a third measure), outliers labelled | Dual-axis line |
 | **Flow** | moves from, reallocates | Waterfall or Sankey (appendix) | Arrows in prose |
 | **One number** | key stat | `big-number` pattern, not a chart | A chart of 2 points |
+| **Schedule** | phases, from–to | Gantt (`type=gantt`) | A table of dates |
+| **Two categories at once** | hot spots | Heatmap | A wall of numbers |
+
+Every form above is a `chart_data` type (see `QUARTERMASTER.md`). For a form no type covers, write a `vega:` block: a Vega-Lite spec with its values inline. The renderer refuses external data, so the number checker can still see every value.
 
 More detail: `references/chart-chooser.md`.
 

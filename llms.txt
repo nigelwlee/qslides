@@ -45,7 +45,7 @@
 - [gallery/slides/06-inconsistent-numbers-fixed.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/06-inconsistent-numbers-fixed.md): Slide 06: inconsistent numbers → reconciled (Gate B)
 - [gallery/slides/07-messy-format-to-board-style.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/07-messy-format-to-board-style.md): Slide 07: messy formatting → board style (Gate C)
 
-- [gallery/visuals/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/README.md): Visual patterns: 12 before/after pairs from public decks, with build notes for any tool
+- [gallery/visuals/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/README.md): Visual patterns: 14 before/after pairs from public decks, with build notes for any tool
 - [gallery/visuals/01-big-number.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/01-big-number.md): Visual 01: Big number: one figure carries the slide (GAO)
 - [gallery/visuals/02-bars-vs-target.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/02-bars-vs-target.md): Visual 02: Bars vs target with a reference line (GAO)
 - [gallery/visuals/03-waterfall.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/03-waterfall.md): Visual 03: Waterfall with net-change bracket (GAO)
@@ -58,6 +58,8 @@
 - [gallery/visuals/10-evidence.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/10-evidence.md): Visual 10: Evidence card: the source's own words (Kenya)
 - [gallery/visuals/11-before-after.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/11-before-after.md): Visual 11: Before → after: two states and the change (Mexico)
 - [gallery/visuals/12-columns-annotated.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/12-columns-annotated.md): Visual 12: Annotated columns: a difference arrow on the chart (Mexico)
+- [gallery/visuals/13-scatter.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/13-scatter.md): Visual 13: Scatter: two measures that disagree (Mexico)
+- [gallery/visuals/14-gantt.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/14-gantt.md): Visual 14: Gantt: periods on one time axis (Ireland)
 
 - [gallery/real-world/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/real-world/README.md): Real public decks before/after (Haiku), with bench results
 

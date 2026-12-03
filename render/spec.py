@@ -2,8 +2,8 @@
 import re
 
 FIELDS = ("title", "so_what", "relationship", "pattern", "focal", "visual", "side", "layout", "body",
-          "chart_data", "chart", "callout", "numbers", "source", "notes")
-MULTI = ("visual", "side", "body", "numbers", "notes")
+          "chart_data", "vega", "chart", "callout", "numbers", "source", "notes")
+MULTI = ("visual", "side", "body", "numbers", "notes", "vega")
 
 
 def parse_specs(md):
@@ -85,7 +85,7 @@ def chart_data(line):
             meta[kl] = v
         elif kl in ("total", "end") and k[0].isupper() and not v.lstrip().startswith(("+", "-", "−", "±")):
             data.append((k, v))  # 'Total=40.5' is a bar, not the 'total=+n' annotation
-        elif kl in ("type", "unit", "highlight", "x") + ANNOT:
+        elif kl in ("type", "unit", "highlight", "x", "axes", "bins") + ANNOT:
             meta[kl] = v
         else:
             k, v = [x.strip() for x in part.rsplit("=", 1)]
