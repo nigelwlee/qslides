@@ -26,7 +26,7 @@ When asked to build, fix or review a slide deck or presentation, run [`agents/qu
 - **Never invent data.** Use `[DATA NEEDED: …]`.
 - Use the **slide spec** format (`skills/slide-builder`) as the hand-off between all stages.
 - Use the examples in `gallery/` (`.md` versions) as references for what "good" looks like; `gallery/visuals/` has one before/after per visual pattern.
-- **Render to look:** `python3 render/render_deck.py deck.md` draws specs to PNG + HTML (stdlib + headless Chrome). Gate C should check rendered slides when it can.
+- **Render to look:** `python3 render/render_deck.py deck.md` draws specs to PNG + HTML (stdlib + headless Chrome). Gate C should check rendered slides when it can, starting with `python3 render/lint_slides.py deck.md` (contrast, sizes, accent budget, collisions, fill, AI tells). A `theme.json` next to the deck applies the client's brand (`render/theme.py`).
 
 ## Installing (for agent tools)
 - Copy the `skills/` folders into your tool's skills directory (e.g. `.claude/skills/`, `.agents/skills/`, `~/.codex/skills/`). Each folder holds one `SKILL.md`.

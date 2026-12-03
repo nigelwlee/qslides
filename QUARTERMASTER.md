@@ -50,7 +50,7 @@ A slide is read in about 3 seconds. **Show the insight; don't write it.** For ea
 1. **Relationship:** what does the title claim? Name it (table below).
 2. **Pattern:** pick the visual that shows that relationship. Text-heavy content works too: rephrase it to the essentials, split labels from support, cluster it into 2–5 groups, then pick the pattern that fits the groups (steps → flow, reasons → pillars, choices → options).
 3. **Focus:** one element, the one that proves the title, gets the accent colour. Everything else is grey. One focal means one emphasis, not one element: the slide still carries every point the storyline gives it, and keeps source screenshots or mock-ups that prove a point (`image=`).
-4. **Budget:** live deck **≤30 words** of running text per slide, **≤45 for `panels`** (labels and numbers inside visuals, title and source don't count); pre-read ≤80. The budget trims sentences, never points or visuals. The rest goes in `notes` or the appendix. Bullets only in the appendix, or as a stated exception.
+4. **Budget:** live deck **≤30 words** of running text per slide, **≤60 for `panels`** (labels and numbers inside visuals, title and source don't count); pre-read ≤80. The budget trims sentences, never points or visuals. The rest goes in `notes` or the appendix. Bullets only in the appendix, or as a stated exception.
 
 | Relationship | Pattern | Avoid |
 |---|---|---|

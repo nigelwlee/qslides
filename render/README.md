@@ -16,6 +16,10 @@ python3 render/test_render.py                        # self-test, no Chrome need
 
 Files: `render_deck.py` (CLI), `spec.py` (parser, word count), `patterns.py` (one function per pattern), `slidekit.py` (shared SVG/HTML helpers and the headless-Chrome screenshot).
 
+## Themes and lint
+- **Theme:** put a `theme.json` next to the deck (or pass `--theme=file.json`). Keys: `bg, ink, muted, grey, light, accent, on_accent, red, soft, font, radius, source_note`. Contrast is enforced: text on the accent uses `on_accent` (or ink/white, whichever passes 4.5:1), and a pale accent never colours text. It fills shapes and underlines the key number instead.
+- **Lint:** `python3 render/lint_slides.py deck.md` measures the rendered slides and prints checker rows (L1 contrast, L2 type, L3 accent budget, L4 collisions, L5 fill, L6 AI tells, L7 off-theme colours). Exit code 1 on any `fix`. Rule sources: `references/design-taste.md`.
+
 ## Any chart: Vega-Lite fallback
 The consulting core (column, bar, waterfall, slope, line, mekko) and the concept patterns are hand-built, so their annotations are checked and styled exactly. **Every other chart goes through [Vega-Lite](https://vega.github.io/vega-lite/)**, an open JSON grammar of graphics: `scatter`, `bubble`, `stacked`, `stacked100`, `area`, `gantt`, `heatmap`, `histogram`, `boxplot`, `pie`/`donut`, and anything else via a `vega:` block.
 - **How it works:**

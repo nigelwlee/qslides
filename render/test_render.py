@@ -81,7 +81,7 @@ good = """  - panel: 1 | Viewers go to a few shows
   - how: Message the owner, then visit the store"""
 html = PATTERNS["panels"]({"visual": good})
 ok("data:image/png;base64" in html and "Widths show order" in html, "panels: renders stat, tiers, rows and an embedded image")
-ok(words({"pattern": "panels", "visual": good}) <= 45 and "shot" not in " ".join(
+ok(words({"pattern": "panels", "visual": good}) <= 60 and "shot" not in " ".join(
     good.split("image=")[0:1]), "panels: image paths don't count as words")
 for name, vis in {
     "missing image": good.replace("shot.png", "nope.png"),

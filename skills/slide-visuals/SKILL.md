@@ -41,9 +41,9 @@ A slide is glance media: the reader should get the point in about 3 seconds, bef
 4. **Fit** the groups to a pattern: ordered → `flow`; parallel under one claim → `pillars`; competing → `options`; dated → `timeline`. If two patterns fit, pick the one whose shape matches the title's verb ("leads" → ranking, "rests on" → structure).
 
 ## Rules
-- **Word budget:** live ≤30 words of running text; `panels` ≤45 (≤15 per panel). Labels and numbers inside a visual, the title and the source don't count. Pre-read ≤80, inside the pattern's parts. The rest goes in `notes`. The budget trims sentences; it never removes a point or a visual.
+- **Word budget:** live ≤30 words of running text; `panels` ≤60 (≤20 per panel). Labels and numbers inside a visual, the title and the source don't count. Pre-read ≤80, inside the pattern's parts. The rest goes in `notes`. The budget trims sentences; it never removes a point or a visual.
 - **Keep source visuals that prove a point.** Product mock-ups, screenshots and photos of real things carry evidence a word can't. Keep them with an `image:` row (local file, cropped to the part that matters) instead of replacing them with a label or number.
-- **Fill the slide.** The visual uses most of the content area (about 60% or more). Large empty areas mean a point or a visual was dropped.
+- **Fill the slide.** At least ~40% of the content area carries content (`render/lint_slides.py` L5 measures it; the cover is exempt). Large empty areas mean a point or a visual was dropped.
 - **The insight sits on the chart:** a difference arrow, CAGR, target line or net change (`diff=`, `cagr=`, `line=`, `total=`), not a bullet beside it. Each one is a calculation shown in `numbers`.
 - **Never imply data the source lacks:** no icon counts, sized shapes, Harvey balls or matrix positions without stated values. Use `low/mid/high` only when the source itself ranks.
 - **One accent, one meaning** across the deck. Grey for context; red only for a genuine negative.

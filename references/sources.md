@@ -12,8 +12,9 @@ All content in this repo is an original synthesis written in our own words. Thes
 | A pre-read is a different medium: denser, but readable without a presenter | Nancy Duarte, *Slidedocs* |
 | A wider chart vocabulary by relationship (deviation, correlation, ranking, distribution, change over time, magnitude, part-to-whole, spatial, flow) | Financial Times, *Visual Vocabulary* (github.com/Financial-Times/chart-doctor) |
 | Annotations that put the so-what on the chart (difference arrows, CAGR, value lines), waterfalls, Mekko, Harvey balls, chevron flows; the text-to-visual method | Consulting chart practice, as taught in think-cell's manual and Academy courses |
-| Lint-style list of AI design tells | Adapted for slides from the Hallmark AI-design lint list |
+| Lint-style list of AI design tells; contrast, type-scale, accent-budget and brand-extraction gates | Adapted for slides from Hallmark (github.com/nutlope/hallmark, MIT); mapping in `design-taste.md` |
+| Paired colour tokens (each fill has a foreground), one radius | shadcn/ui theming docs (ui.shadcn.com, MIT) |
 | Data-ink ratio, avoiding chartjunk | Edward Tufte, *The Visual Display of Quantitative Information* |
 | Action titles, ghost decks, the horizontal read, pre-wiring | Common management-consulting practice, as described in Ethan Rasiel, *The McKinsey Way*, and Rasiel & Friga, *The McKinsey Mind* |
 
-"McKinsey" is used only to describe a widely known style. This project has no affiliation with McKinsey & Company, Duarte, Inc., the Financial Times, think-cell Software GmbH, or any author listed above. No images or text from these works are reproduced; every example in `gallery/` is our own, built from public-domain or CC BY sources.
+"McKinsey" is used only to describe a widely known style. This project has no affiliation with McKinsey & Company, Duarte, Inc., the Financial Times, think-cell Software GmbH, Hallmark, shadcn, or any author listed above. No images or text from these works are reproduced; every example in `gallery/` is our own, built from public-domain or CC BY sources.
