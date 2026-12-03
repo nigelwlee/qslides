@@ -83,19 +83,16 @@ def big_number(slide, w=CW, h=CH):
     get = lambda role: next((p for r, p, _ in it if r == role), None)
     n, line = get("number"), get("line")
     cmps = [p for r, p, _ in it if r == "compare"]
-    cmp_ = cmps[0] if cmps else None
-    if len(cmps) > 1:  # several comparisons: stack them as one small block
-        cmp_ = [cmps[0][0], " · ".join(" ".join(c) for c in cmps[1:]) if len(cmps[0]) == 1 else cmps[0][1] + " · " + " · ".join(" ".join(c) for c in cmps[1:])]
     if not n:
         raise SpecError("big-number needs a 'number:' line")
     big = 96 if len(n[0]) <= 8 else 64 if len(n[0]) <= 14 else 36
     left = (f"<div style='font-size:{big}px;font-weight:700;color:{ACCENT_TEXT};line-height:1'>{hl(esc(n[0]))}</div>"
             + (para(n[1], 18, INK, 400, "margin-top:10px;max-width:360px") if len(n) > 1 else ""))
-    right = ""
-    if cmp_:
-        right = (f"<div style='border-left:3px solid {GREY};padding-left:18px'>"
-                 f"<div style='font-size:{44 if len(cmp_[0]) <= 12 else 22}px;font-weight:700;color:{MUTED};line-height:1.15'>{esc(cmp_[0])}</div>"
-                 + (para(cmp_[1], 14, MUTED, 400, "margin-top:8px") if len(cmp_) > 1 else "") + "</div>")
+    # each comparison keeps its own value and its own label: joining them risks pinning a label on the wrong number
+    right = "".join(
+        f"<div style='border-left:3px solid {GREY};padding-left:18px;{'margin-top:14px' if i else ''}'>"
+        f"<div style='font-size:{(44 if len(c[0]) <= 12 else 22) if i == 0 else 22}px;font-weight:700;color:{MUTED};line-height:1.15'>{esc(c[0])}</div>"
+        + (para(c[1], 14, MUTED, 400, "margin-top:6px") if len(c) > 1 else "") + "</div>" for i, c in enumerate(cmps[:3]))
     foot = para(line[0], 15, INK, 400, f"border-top:1px solid {LIGHT};padding-top:12px") if line else ""
     return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;justify-content:space-between'>"
             f"<div style='display:flex;align-items:center;gap:56px;margin-top:20px'><div>{left}</div><div>{right}</div></div>"
@@ -710,9 +707,9 @@ def _rows(rs, w):
         p, im = _split_img(p)
         cnt, lab, det = (p + ["", "", ""])[:3]
         out.append(f"<div style='display:flex;gap:8px;align-items:center;margin-bottom:8px'>"
-                   + (img_tag(im, 72, 46, lab or cnt, "flex:none") if im else "")
+                   + (img_tag(im, 72, 46, lab or cnt, "flex:none" + (f";outline:2px solid {ACCENT};outline-offset:2px" if f else "")) if im else "")
                    + f"<div style='min-width:0'><div style='font-size:14px;color:{INK}'>"
-                   f"<b style='font-size:18px;color:{ACCENT_TEXT if f else INK}'>{esc(cnt)}</b> <b>{esc(lab)}</b></div>"
+                   f"<b style='font-size:18px;color:{ACCENT_TEXT if f else INK}'>{hl(esc(cnt), f)}</b> <b>{esc(lab)}</b></div>"
                    + (para(det, 12, MUTED, 400, "line-height:1.3") if det else "") + "</div></div>")
     return "".join(out)
 
@@ -752,7 +749,8 @@ def panels(slide, w=CW, h=CH):
             body = _rows(parts, pw)
         else:
             p, f = parts[0]
-            body = img_tag(p[0], "100%", 140, p[1] if len(p) > 1 else "image") + (para(p[1], 11, MUTED, 400, "margin-top:4px") if len(p) > 1 else "")
+            body = (img_tag(p[0], "100%", 140, p[1] if len(p) > 1 else "image", f"outline:2px solid {ACCENT};outline-offset:2px" if f else "")
+                    + (para(p[1], 12, MUTED, 400, "margin-top:6px") if len(p) > 1 else ""))
         hd = g["head"]
         num_, txt = (hd[0], hd[1]) if len(hd) > 1 else ("", hd[0])
         badge = (f"<span style='flex:none;display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;"

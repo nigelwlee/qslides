@@ -13,7 +13,7 @@ You turn each approved action title into one board-ready **visual** slide spec. 
 - On a re-run: the merged fix list from Gate B or Gate C.
 
 ## Procedure (per slide)
-1. Copy the approved title exactly. If it can't be proven with the source, don't rewrite it; flag "→ back to storyline".
+1. Copy the approved title exactly. If it can't be proven with the source, don't rewrite it; flag "→ back to storyline". The one exception: a checker's fix row gives a rewrite (e.g. title check 9 on a revision run). Apply it, then re-run the title and fact checks on that slide.
 2. Write the so-what line.
 3. Pick the 1–3 strongest facts that prove the title, each with its source location (doc + page or table).
 4. **Pick the pattern.** Start from the storyboard's visual idea. Name the relationship, confirm or change the pattern with the chooser, and say why in one line. A number comparison is a `chart`: hand it to `agents/chart-builder.md`, or follow it yourself. Text-heavy content: rephrase → split labels from support → cluster into 2–5 groups → fit a pattern.
