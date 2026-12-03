@@ -1,5 +1,5 @@
 #!/bin/zsh
-S=/private/tmp/claude-501/-Users-nigellee-Desktop-Claude-Projects-Slide-deck-quartermaster/bf4e3bb7-b553-41b4-8a2e-3e4a616e2d3e/scratchpad/clean2
+S="${SCRATCH:?set SCRATCH to a working folder outside this repo}/clean2"
 TASK="Improve this deck so it is board-ready. Output one block per slide. Do not invent data: if something is missing, write [DATA NEEDED: ...]."
 for id in gao-08-941r zenodo-16633170 zenodo-18233847 zenodo-19205333 zenodo-24016445 zenodo-815889; do
   for arm in A C; do
