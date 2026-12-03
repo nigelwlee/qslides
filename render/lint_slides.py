@@ -84,6 +84,7 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
   const c = panel.querySelector('.c'), C = c ? c.getBoundingClientRect() : P;
   const src = panel.querySelector('.src'), S = src ? src.getBoundingClientRect() : null;
   const zoom = parseFloat(c && c.style.zoom || 1);
+  if (zoom < 0.99) add('fix','L4 overflow', 'content auto-shrunk to '+Math.round(zoom*100)+'%', 'the content does not fit: cut words or move detail to notes (shrinking hides it)');
   const lv = leaves(panel).filter(o => { const r=o.el.getBoundingClientRect(); return r.width>0 && r.height>0; });
   const sizes = new Set(); const rects = [];
   for (const o of lv) {

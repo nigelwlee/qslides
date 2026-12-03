@@ -60,7 +60,7 @@ def banner(txt, extra=""):
     lab, sep, rest = txt.partition(":")
     body = f"<b>{esc(lab)}:</b>{esc(rest)}" if sep and rest.strip() and len(lab.split()) <= 5 else esc(txt)
     return (f"<div style='background:{SOFT};border-left:3px solid {ACCENT};border-radius:{RADIUS}px;padding:8px 12px;"
-            f"font-size:14px;line-height:1.35;color:{INK};{extra}'>{body}</div>")
+            f"font-size:14px;line-height:1.3;color:{INK};{extra}'>{body}</div>")
 
 
 _NUM = re.compile(r"^[~≈<>+\-−]?\s*(A\$|US\$|\$|£|€)?[\d.,]+\s*(%|[KMB]|pp|x|×|bn)?(\s*[–-]\s*[\d.,]+\s*(%|[KMB])?)?$")
@@ -758,7 +758,7 @@ def panels(slide, w=CW, h=CH):
                  + (f"background:{INK};color:{ACCENT}'>" if PALE_ACCENT else f"border:1.5px solid {ACCENT};color:{ACCENT_TEXT}'>")
                  + f"{esc(num_)}</span>") if num_ else ""
         sep = f"border-left:1px solid {LIGHT};padding-left:{gap // 2}px;margin-left:-{gap // 2}px;" if cols else ""
-        cols.append(f"<div style='width:{pw}px;{sep}'><div style='display:flex;gap:8px;align-items:center;margin-bottom:12px;"
+        cols.append(f"<div style='width:{pw}px;{sep}'><div style='display:flex;gap:8px;align-items:center;margin-bottom:10px;"
                     f"font-size:14px;font-weight:700;color:{INK};line-height:1.3'>{badge}<span>{esc(txt)}</span></div>{body}</div>")
     foot = banner(how, "margin-top:10px") if how else ""
     return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;justify-content:space-between'>"
