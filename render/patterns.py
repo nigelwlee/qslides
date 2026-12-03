@@ -51,15 +51,20 @@ def para(s, size=13, color=INK, weight=400, extra=""):
 def big_number(slide, w=CW, h=CH):
     it = items(slide.get("visual"))
     get = lambda role: next((p for r, p, _ in it if r == role), None)
-    n, cmp_, line = get("number"), get("compare"), get("line")
+    n, line = get("number"), get("line")
+    cmps = [p for r, p, _ in it if r == "compare"]
+    cmp_ = cmps[0] if cmps else None
+    if len(cmps) > 1:  # several comparisons: stack them as one small block
+        cmp_ = [cmps[0][0], " · ".join(" ".join(c) for c in cmps[1:]) if len(cmps[0]) == 1 else cmps[0][1] + " · " + " · ".join(" ".join(c) for c in cmps[1:])]
     if not n:
         raise SpecError("big-number needs a 'number:' line")
-    left = (f"<div style='font-size:96px;font-weight:700;color:{ACCENT};line-height:1'>{esc(n[0])}</div>"
+    big = 96 if len(n[0]) <= 8 else 64 if len(n[0]) <= 14 else 36
+    left = (f"<div style='font-size:{big}px;font-weight:700;color:{ACCENT};line-height:1'>{esc(n[0])}</div>"
             + (para(n[1], 18, INK, 400, "margin-top:10px;max-width:360px") if len(n) > 1 else ""))
     right = ""
     if cmp_:
         right = (f"<div style='border-left:3px solid {GREY};padding-left:18px'>"
-                 f"<div style='font-size:44px;font-weight:700;color:{MUTED};line-height:1'>{esc(cmp_[0])}</div>"
+                 f"<div style='font-size:{44 if len(cmp_[0]) <= 12 else 22}px;font-weight:700;color:{MUTED};line-height:1.15'>{esc(cmp_[0])}</div>"
                  + (para(cmp_[1], 14, MUTED, 400, "margin-top:8px") if len(cmp_) > 1 else "") + "</div>")
     foot = para(line[0], 15, INK, 400, f"border-top:1px solid {LIGHT};padding-top:12px") if line else ""
     return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;justify-content:space-between'>"
@@ -69,7 +74,7 @@ def big_number(slide, w=CW, h=CH):
 
 def _proof(s, focal):
     """A number is set large (it is evidence); words stay at body size (they are a label)."""
-    if any(c.isdigit() for c in s):
+    if any(c.isdigit() for c in s) and len(s) <= 18:
         return f"<div style='font-size:26px;font-weight:700;color:{ACCENT if focal else INK};margin-top:6px'>{esc(s)}</div>"
     return para(s, 13, MUTED, 400, "margin-top:4px")
 
@@ -147,8 +152,10 @@ def options(slide, w=CW, h=CH):
 # ------------------------------------------------------------------ annotated charts
 def chart(slide, w=CW, h=CH):
     cd = chart_data(slide.get("chart_data"))
-    if not cd:
-        raise SpecError("chart pattern needs chart_data")
+    if not cd or not cd[1]:
+        note = (slide.get("chart_data") or "none").removeprefix("none").strip() or "[DATA NEEDED: chart values]"
+        return (f"<div style='width:{w}px;height:{min(h, 200)}px;border:2px dashed {GREY};display:flex;align-items:center;"
+                f"justify-content:center;text-align:center;padding:20px;color:{MUTED};font-size:14px'>Chart not drawn: no printed values.<br>{esc(note)}</div>")
     meta, data = cd
     t = meta.get("type", "column").lower()
     raw = [x for _, v in data for x in re.split(r"[,>]", v)]
@@ -238,19 +245,25 @@ def ann_columns(meta, data, w, h):
     out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
     out += [_ref_line(name, v, Y(v), w, unit) for name, v in lines]
     vals = dict(data)
+
+    def find(lbl):  # "CB2" matches "CB2 (2026–30)"
+        if lbl in vals:
+            return lbl
+        hits = [k for k in vals if k.split(" ")[0].split("(")[0] == lbl or k.startswith(lbl + " ")]
+        if len(hits) != 1:
+            raise SpecError(f"annotation refers to a missing label: {lbl}")
+        return hits[0]
     level = top - 22
     for d in meta["diff"]:  # diff=2018>2024:+450%
         pair, _, lab = d.partition(":")
-        a, b = [s.strip() for s in pair.split(">")]
-        if a not in vals or b not in vals:
-            raise SpecError(f"diff refers to a missing label: {pair}")
+        a, b = [find(s.strip()) for s in pair.split(">")]
         calc = (vals[b] / vals[a] - 1) * 100 if lab.strip().endswith("%") else vals[b] - vals[a]
         check(lab, calc, f"diff {pair}")
         out.append(_bracket(X(labels.index(a)), Y(vals[a]) - 16, X(labels.index(b)), Y(vals[b]) - 16, level, lab.strip()))
         level -= 34
     for c in meta["cagr"]:  # cagr=2018>2024:+33%  (labels must be years or the count of periods is the gap)
         pair, _, lab = c.partition(":")
-        a, b = [s.strip() for s in pair.split(">")]
+        a, b = [find(s.strip()) for s in pair.split(">")]
         ia, ib = labels.index(a), labels.index(b)
         calc = ((vals[b] / vals[a]) ** (1 / (ib - ia)) - 1) * 100
         check(lab, calc, f"CAGR {pair}")
@@ -321,7 +334,7 @@ def _wrap(s, width):
 
 # ------------------------------------------------------------------ side panel
 def side(slide, w=SIDE_W):
-    pts = items(slide.get("side"))
+    pts = [x for x in items(slide.get("side")) if " ".join(x[1]).strip().lower() not in ("none", "n/a", "")]
     rows = []
     for _, p, f in pts:
         head, rest = p[0], p[1] if len(p) > 1 else ""
@@ -336,6 +349,9 @@ def side(slide, w=SIDE_W):
 def ann_bars(meta, data, w, h):
     """Sorted horizontal bars; line=Target:15.8 draws a vertical reference line."""
     unit, hl = meta.get("unit", ""), meta.get("highlight", "")
+    if any(v < 0 for _, v in data):  # variance bars: zero line in the middle, negatives in red
+        rows = [(k, v, k == hl or v < 0) for k, v in data]
+        return hbar(rows, w, min(h, 46 * len(rows)), lambda v: signed(v, unit if unit in ("%", "pp") else ""), zero_line=True)
     lines = [(l.split(":")[0], num(l.split(":")[1])) for l in meta["line"]]
     n = len(data)
     lab_w, top = 140, 22 if lines else 4

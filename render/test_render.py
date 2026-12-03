@@ -38,7 +38,7 @@ ok(seen >= set(PATTERNS), f"every pattern has an example (missing: {sorted(set(P
 bad = {
     "diff": "type=column; diff=A>B:+50%; A=10; B=12",               # really +20%
     "cagr": "type=column; cagr=2020>2022:+30%; 2020=100; 2022=121",  # really +10%
-    "total": "type=waterfall; start=Start:50; X=+10; end=End; total=+15",
+    "total": "type=waterfall; start=Start:50; Step=+10; end=End; total=+15",
     "mekko": "type=mekko; x=P1:10; S1=60; S2=30",                    # sums to 90%
 }
 for name, cd in bad.items():

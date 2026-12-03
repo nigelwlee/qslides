@@ -19,9 +19,9 @@ from spec import SpecError, items, parse_specs, words  # noqa: E402
 
 
 def content(slide):
-    name = (slide.get("pattern") or "").strip().lower()
+    name = ((slide.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")  # "chart (column)" -> chart
     fn = PATTERNS.get(name, text_rows)
-    if slide.get("side"):
+    if slide.get("side") and slide["side"].strip().lower() not in ("none", "n/a", "-"):
         return (f"<div style='display:flex;gap:{GAP}px'>{fn(slide, CW - SIDE_W - GAP, CH)}"
                 f"<div style='border-left:1px solid #E5E7EB;padding-left:{GAP - 8}px'>{side(slide)}</div></div>")
     return fn(slide)
@@ -43,10 +43,21 @@ def slide_html(slide, page_no):
     src = (slide.get("source") or "").removeprefix("Source:").strip()
     return good(slide["title"], body, src, page_no, sub=sub_line(slide))
 
+FIT = """<script>
+// Auto-fit, like PowerPoint's 'shrink text on overflow': scale the content area down until it fits.
+document.querySelectorAll('.good .c').forEach(c => {
+  let s = 1;
+  while ((c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1) && s > 0.6) {
+    s -= 0.05; c.style.zoom = s;
+  }
+  if (s < 0.95) c.closest('.panel').dataset.shrunk = Math.round(s * 100);
+});
+</script>"""
+
 
 def page_html(panel):
     return (f"<!doctype html><html><head><meta charset='utf-8'><style>{CSS} body{{background:#fff}}"
-            f" .panel{{border:none}}</style></head><body style='margin:0'>{panel}</body></html>")
+            f" .panel{{border:none}}</style></head><body style='margin:0'>{panel}{FIT}</body></html>")
 
 
 def main():
@@ -61,12 +72,14 @@ def main():
     for i, s in enumerate(slides, 1):
         panel = slide_html(s, s["id"])
         panels.append(panel)
-        print(f"slide {s['id']:>3}  pattern={s.get('pattern', '-'):12}  words={words(s)}")
+        wc = words(s)
+        flag = "  ⚠ over the 30-word live budget" if wc > 30 and not str(s["id"]).startswith("A") else ""
+        print(f"slide {s['id']:>3}  pattern={s.get('pattern', '-'):12}  words={wc}{flag}")
         if "--html-only" not in sys.argv:
             screenshot(page_html(panel), str(out / f"slide-{s['id']}.png"), width=800, height=450)
     deck = (f"<!doctype html><html><head><meta charset='utf-8'><title>{esc(src.stem)}</title><style>{CSS}"
             " body{background:#E5E7EB} .panel{margin:24px auto} </style></head><body>"
-            + "".join(panels) + "</body></html>")
+            + "".join(panels) + FIT + "</body></html>")
     (out / "deck.html").write_text(deck, encoding="utf-8")
     print(f"wrote {len(slides)} slides to {out}")
 

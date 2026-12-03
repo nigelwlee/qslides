@@ -81,6 +81,8 @@ We ran Claude Haiku (the cheapest tier) on 6 real public decks (a GAO briefing t
 
 Scores are from the latest clean run (v5): Haiku alone, with no stronger-model helper, about $0.01 per deck. An earlier run where Haiku could consult a stronger model scored 8.7 vs 14.5. The pack does not yet make decks shorter, and once it wrote an ask the source didn't support; see the caveats. Each "after" chart is drawn from the model's own `chart_data` line, using only sourced values. The biggest gains were a governing thought up front, a storyline of action titles and an explicit decision. [Real-world gallery →](gallery/real-world/README.md) · [Method and caveats →](maintainer/bench/results.md)
 
+**Visual-first card (v6):** same decks, judged blind on rendered slides against the v5 card. Slides went from 32% to 74% visual and from 45 to 33 words; the glance score rose from 0.0 to 1.3 of 2, and the judge preferred v6 on 4 of 6 decks. But honesty slipped (2.0 → 1.5): shortening dropped qualifiers like "modelled". A fix is proposed, not yet applied. [Visual patterns →](gallery/visuals/README.md)
+
 ## Gallery preview
 | Chart: table → waterfall | Slide: inconsistent numbers → reconciled |
 |---|---|

@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "render"))
-from render_deck import slide_html  # noqa: E402
+from render_deck import FIT, slide_html  # noqa: E402
 from slidekit import page, screenshot  # noqa: E402
 from spec import parse_specs, words  # noqa: E402
 
@@ -30,7 +30,7 @@ def main():
             continue
         md = p.read_text(encoding="utf-8")
         before, after = block(md, "Before"), block(md, "After")
-        screenshot(page(slide_html(before, ""), slide_html(after, "")), str(p.with_suffix(".png")))
+        screenshot(page(slide_html(before, ""), slide_html(after, "")).replace("</body>", FIT + "</body>"), str(p.with_suffix(".png")))
         print(f"{p.name:28} before {words(before):3} words → after {words(after):3} words ({after.get('pattern')})")
 
 
