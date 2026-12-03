@@ -60,6 +60,7 @@
 - [gallery/visuals/12-columns-annotated.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/12-columns-annotated.md): Visual 12: Annotated columns: a difference arrow on the chart (Mexico)
 - [gallery/visuals/13-scatter.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/13-scatter.md): Visual 13: Scatter: two measures that disagree (Mexico)
 - [gallery/visuals/14-gantt.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/14-gantt.md): Visual 14: Gantt: periods on one time axis (Ireland)
+- [gallery/visuals/15-panels.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/15-panels.md): Visual 15: Panels: 2–3 linked points, each with its own picture (GAO)
 
 - [gallery/real-world/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/real-world/README.md): Real public decks before/after (Haiku), with bench results
 
