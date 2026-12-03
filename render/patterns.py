@@ -54,6 +54,24 @@ def hl(html, focal=True):
     return html
 
 
+def banner(txt, extra=""):
+    """The one takeaway/next-step strip, same on every pattern: 'Bold label: regular text' on the soft tint
+    with an accent rail. A full accent bar would blow the accent budget (board-style)."""
+    lab, sep, rest = txt.partition(":")
+    body = f"<b>{esc(lab)}:</b>{esc(rest)}" if sep and rest.strip() and len(lab.split()) <= 5 else esc(txt)
+    return (f"<div style='background:{SOFT};border-left:3px solid {ACCENT};border-radius:{RADIUS}px;padding:8px 12px;"
+            f"font-size:14px;line-height:1.35;color:{INK};{extra}'>{body}</div>")
+
+
+_NUM = re.compile(r"^[~≈<>+\-−]?\s*(A\$|US\$|\$|£|€)?[\d.,]+\s*(%|[KMB]|pp|x|×|bn)?(\s*[–-]\s*[\d.,]+\s*(%|[KMB])?)?$")
+
+
+def _numeric_col(rows, i):
+    """A column is numeric (right-aligned) only if every filled cell is a number; text columns stay left."""
+    cells = [p[i].strip() for p, _ in rows if i < len(p) and p[i].strip() not in ("", "—", "-")]
+    return bool(cells) and all(_NUM.match(c) for c in cells)
+
+
 def para(s, size=13, color=None, weight=400, extra=""):
     color = INK if color is None else (ACCENT_TEXT if color == ACCENT else color)
     return f"<div style='font-size:{size}px;line-height:1.35;color:{color};font-weight:{weight};{extra}'>{esc(s)}</div>"
@@ -114,8 +132,7 @@ def flow(slide, w=CW, h=CH):
         + (_proof(p[1], f) if len(p) > 1 else "")
         + (para(p[2], 13, MUTED, 400, "margin-top:4px") if len(p) > 2 else "") + "</div>"
         for p, f in steps)
-    foot = (f"<div style='background:{SOFT};border-left:4px solid {ACCENT};padding:10px 14px;font-size:15px;"
-            f"font-weight:700;color:{INK}'>{esc(take[0])}</div>") if take else ""
+    foot = banner(" | ".join(take)) if take else ""
     return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;gap:18px'>"
             f"<div style='margin-top:8px'>{chev}</div><div style='display:flex;gap:{tip + 8}px;padding-left:6px'>{cols}</div>"
             f"<div style='flex:1'></div>{foot}</div>")
@@ -584,10 +601,11 @@ def table(slide, w=CW, h=CH):
     it = items(slide.get("visual"))
     head = next((p for r, p, _ in it if r == "header"), None)
     rows = [(p, f) for r, p, f in it if r == "row"]
-    th = "".join(f"<th style='text-align:{'left' if i == 0 else 'right'};font-size:12px;color:{MUTED};padding:6px 10px'>{esc(c)}</th>"
+    al = lambda i: "right" if i > 0 and _numeric_col(rows, i) else "left"   # numbers right, text left (board-style)
+    th = "".join(f"<th style='text-align:{al(i)};font-size:12px;color:{MUTED};padding:6px 10px'>{esc(c)}</th>"
                  for i, c in enumerate(head or []))
     tr = "".join(f"<tr style='border-top:1px solid {LIGHT};{'background:' + SOFT if f else ''}'>"
-                 + "".join(f"<td style='text-align:{'left' if i == 0 else 'right'};padding:8px 10px;font-size:14px;"
+                 + "".join(f"<td style='text-align:{al(i)};padding:8px 10px;font-size:14px;"
                            f"color:{ACCENT_TEXT if f else INK};font-weight:{700 if f or i == 0 else 400}'>{esc(c)}</td>" for i, c in enumerate(p))
                  + "</tr>" for p, f in rows)
     return f"<table style='border-collapse:collapse;width:{w}px'><tr>{th}</tr>{tr}</table>"
@@ -744,11 +762,7 @@ def panels(slide, w=CW, h=CH):
         sep = f"border-left:1px solid {LIGHT};padding-left:{gap // 2}px;margin-left:-{gap // 2}px;" if cols else ""
         cols.append(f"<div style='width:{pw}px;{sep}'><div style='display:flex;gap:8px;align-items:center;margin-bottom:12px;"
                     f"font-size:14px;font-weight:700;color:{INK};line-height:1.3'>{badge}<span>{esc(txt)}</span></div>{body}</div>")
-    hs = f"background:{SOFT};border-left:3px solid {ACCENT};color:{INK};"  # a full accent bar would blow the accent budget
-    lab, _, rest = how.partition(":") if how else ("", "", "")
-    how_html = (f"<b>{esc(lab)}:</b>{esc(rest)}" if rest else esc(how or ""))
-    foot = (f"<div style='margin-top:10px;{hs}border-radius:{RADIUS}px;padding:8px 12px;font-size:14px'>{how_html}</div>"
-            if how else "")
+    foot = banner(how, "margin-top:10px") if how else ""
     return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;justify-content:space-between'>"
             f"<div style='display:flex;gap:{gap}px'>{''.join(cols)}</div>{foot}</div>")
 

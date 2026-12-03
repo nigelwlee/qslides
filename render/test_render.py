@@ -116,5 +116,14 @@ ok("#F7F6F2" in slidekit.build_css(), "theme: the page background follows the th
 theme.apply(theme.resolve())
 ok("#1D4ED8" in PATTERNS["panels"]({"visual": good}), "theme: switching back restores the default accent")
 
+# ---- tables: numbers right, text left; one banner style
+from patterns import table, banner  # noqa: E402
+th = table({"visual": "  - header: Platform | Fee | Authentication\n  - row: A | 4% | Every pair over A$140\n  - row: B | 8% | None"})
+ok("text-align:right;padding:8px 10px;font-size:14px;color:#1F2937;font-weight:400'>4%" in th and
+   "text-align:left;padding:8px 10px;font-size:14px;color:#1F2937;font-weight:400'>Every pair" in th,
+   "table: numeric columns right-aligned, text columns left-aligned")
+ok("<b>How:</b>" in banner("How: DM then visit") and "<b>" not in banner("Decide the window on slide 10"),
+   "banner: 'Label: text' gets a bold label; plain text stays plain")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
