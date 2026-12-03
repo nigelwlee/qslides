@@ -49,8 +49,8 @@ Who decides? What decision do we want? What data do we have? **How many main-dec
 A slide is read in about 3 seconds. **Show the insight; don't write it.** For each title:
 1. **Relationship:** what does the title claim? Name it (table below).
 2. **Pattern:** pick the visual that shows that relationship. Text-heavy content works too: rephrase it to the essentials, split labels from support, cluster it into 2–5 groups, then pick the pattern that fits the groups (steps → flow, reasons → pillars, choices → options).
-3. **Focus:** one element, the one that proves the title, gets the accent colour. Everything else is grey.
-4. **Budget:** live deck **≤30 words** of running text per slide (labels, numbers, title and source don't count); pre-read ≤80. The rest goes in `notes` or the appendix. Bullets only in the appendix, or as a stated exception.
+3. **Focus:** one element, the one that proves the title, gets the accent colour. Everything else is grey. One focal means one emphasis, not one element: the slide still carries every point the storyline gives it, and keeps source screenshots or mock-ups that prove a point (`image=`).
+4. **Budget:** live deck **≤30 words** of running text per slide, **≤45 for `panels`** (labels and numbers inside visuals, title and source don't count); pre-read ≤80. The budget trims sentences, never points or visuals. The rest goes in `notes` or the appendix. Bullets only in the appendix, or as a stated exception.
 
 | Relationship | Pattern | Avoid |
 |---|---|---|
@@ -62,6 +62,7 @@ A slide is read in about 3 seconds. **Show the insight; don't write it.** For ea
 | Parts / drivers of a total | `chart` waterfall, or `mekko` for two dimensions | Pie with >3 slices |
 | Sequence or method | `flow` (3–6 chevrons) or `timeline` | Numbered bullets |
 | Reasons or actions under one claim | `pillars` | A bullet list |
+| 2–3 linked points, each needing its own picture | `panels` (numbered, one mini-visual each) | One big number that drops the other points |
 | Choices against criteria | `options` (Harvey balls 0–4 from stated scores) or `matrix` | Prose pros and cons |
 | A finding in the source's words | `evidence` (quote, key phrase marked) | Paraphrase in quotes |
 | Exact values must stay | `table` (one row highlighted), appendix by default | 10-column dumps |
@@ -76,7 +77,7 @@ Worked before/after examples of every pattern: `gallery/visuals/`. Copy the clos
 title:        <action title>
 so_what:      <what the audience should conclude or do>
 relationship: <from the table>
-pattern:      <big-number | before-after | progress | chart | flow | timeline | pillars | options | matrix | evidence | table | text-rows>
+pattern:      <big-number | before-after | progress | chart | flow | timeline | pillars | panels | options | matrix | evidence | table | text-rows>
 focal:        <the one element in the accent colour>
 visual:
   - <role>: <label> | <value or line> | … | focal
@@ -86,7 +87,7 @@ numbers:      <every number on the slide: value | unit | metric | period | calcu
 source:       <source, page or table, date>
 notes:        <what you would say out loud: the detail that didn't fit>
 ```
-Pattern roles: big-number `number`, `compare`, `line` · before-after `before`, `after`, `change` · progress `bar: label | actual | target | unit` · flow `step: label | line` + `takeaway` · timeline `milestone: date | label | note` · pillars `top` + `pillar: label | line` · options `criteria` + `option: name | scores… | verdict` + `scale` · matrix `axes`, `quadrant`, `item: name | x | y` · evidence `quote` (key phrase in *asterisks*), `by` · table `header`, `row` · text-rows `row: label | line`. Any slide may add `label:` (the subtitle).
+Pattern roles: big-number `number`, `compare`, `line` · before-after `before`, `after`, `change` · progress `bar: label | actual | target | unit` · flow `step: label | line` + `takeaway` · timeline `milestone: date | label | note` · pillars `top` + `pillar: label | line | image=path` · panels `panel: n | heading` then one of `stat: value | caption | lo-hi`, `tier: label | note | focal` (ordinal widths), `row: count | label | detail | image=path`, optional `how: line` · options `criteria` + `option: name | scores… | verdict` + `scale` · matrix `axes`, `quadrant`, `item: name | x | y` · evidence `quote` (key phrase in *asterisks*), `by` · table `header`, `row` · text-rows `row: label | line`. Any slide may add `label:` (the subtitle).
 
 **Chart data:** types `bar`, `column`, `line`, `waterfall`, `slope`, `mekko`, plus `scatter` (`axes=X,Y`; `A=x,y`), `bubble`, `stacked`, `stacked100`, `area`, `gantt` (`Task=2026-01>2026-06`), `heatmap`, `histogram`, `boxplot`, `pie`/`donut`. Anything else: a `vega:` block (a Vega-Lite spec with the values inline). Use only numbers printed in the source; if you can't read them, write `chart_data: none [DATA NEEDED: …]`. **Never draw a visual that implies data the source lacks** (icon counts, sized circles, Harvey balls or matrix positions without stated values).
 ```

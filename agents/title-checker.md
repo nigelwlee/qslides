@@ -21,11 +21,12 @@ The list of titles with, for each, the slide's evidence (body, chart, numbers). 
 6. **Evidence ceiling.** The title claims nothing the slide does not show. No "proves", "will", "doubles" or causal "because" unless the evidence supports it. A number in the title must appear on, or be derivable from, the slide.
 7. **Specific words.** No empty verbs or labels: "drives", "impacts", "key", "significant", "strategic", "overview", "update". Name the thing and the size.
 8. **Consistent voice.** Same tense, same terms and same number format as the other titles.
+9. **Action-led (plan and ask slides).** A slide that tells the audience what to do opens with the action and where to start, in plain words: "Focus on signing 8 anchor clinics: 5 already use our system" ✅; "Top 10 hold 86% of viewers, so we start with 10 anchors" ❌ (stat first, task buried).
 
 ## Severity
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
 - `blocking`: 6 fails (the title claims more than the slide shows, or its number isn't on the slide).
-- `fix`: 1, 2, 3, 4, 7 or 8 fails (no formula, too long, a topic title, two ideas, vague words, inconsistent voice).
+- `fix`: 1, 2, 3, 4, 7, 8 or 9 fails (no formula, too long, a topic title, two ideas, vague words, inconsistent voice, a plan slide that leads with a statistic).
 - `polish`: 5 (the title is correct but flat). Always offer a sharper version.
 
 ## Output (use exactly this format)
@@ -39,6 +40,6 @@ CHECK title: PASS | FAIL   ← FAIL only if at least one row is `blocking`
 ```
 
 ## Rules
-- Every failed title gets a full rewrite that passes all 8 checks, using only facts from its slide.
+- Every failed title gets a full rewrite that passes all 9 checks, using only facts from its slide.
 - Never add a number that is not on the slide. If the slide lacks the number the title needs, say so: "→ the builder needs <number> on this slide".
 - Don't judge the order or flow of titles; that is the editor's job.

@@ -13,6 +13,11 @@ An action title is the **conclusion** of the slide, written as a sentence. A top
 > Topic: "Q3 Revenue"
 > Action: "Q3 revenue grew 12%, driven by enterprise, putting the full-year target within reach"
 
+**Plan and ask slides lead with the action.** When the slide tells the audience what to do, open with the task and where to start, in plain words: **[Do X] + [: where to start / why that's easy]**. The supporting statistic goes in the body, not the opener.
+
+> Stat-led: "Top 10 sellers hold 86% of viewers, so we start with 10 anchors"
+> Action-led: "Focus on signing 10 anchor stores: 3 already sell online, 4 more run their own events"
+
 ## Rules
 1. **Full sentence with a verb.** Not a noun phrase or a label.
 2. **≤15 words, at most 2 lines.** Cut filler ("It is important to note that…").
@@ -22,7 +27,8 @@ An action title is the **conclusion** of the slide, written as a sentence. A top
 6. **Specific words.** Not "optimise", "leverage", "drive synergies" or "key learnings".
 7. **The body must prove it.** If the slide's evidence doesn't support the title, fix one or the other.
 8. **Same tense and style across the deck.** Sentence case, no full stop at the end.
-9. **No placeholders in titles.** Never put `[DATA NEEDED]` in a title. Write it from what you know and flag the gap in the body.
+9. **Action first on plan and ask slides.** Start with the verb the audience should act on ("Focus on…", "Sign…", "Approve…"), then where to start. Don't open with a percentage.
+10. **No placeholders in titles.** Never put `[DATA NEEDED]` in a title. Write it from what you know and flag the gap in the body.
 
 ## Procedure
 1. Ask yourself: "If the audience remembers one thing from this slide, what is it?" Write that down.
@@ -42,6 +48,7 @@ An action title is the **conclusion** of the slide, written as a sentence. A top
 | Opportunities in digital | Moving 30% of orders online would save $8M a year in branch costs |
 | Key risks | Supplier concentration is our largest risk: one vendor supplies 60% of critical parts |
 | Competitive landscape | Two low-cost entrants have taken 6 points of share in 18 months |
+| Clinic recruitment plan | Focus on signing 8 anchor clinics first: 5 already use our booking system |
 
 More pairs: `gallery/titles.md`.
 
@@ -49,5 +56,6 @@ More pairs: `gallery/titles.md`.
 - [ ] Is every title a full sentence with a verb, ≤15 words?
 - [ ] Does every title state a conclusion, not a topic?
 - [ ] Is it quantified where data exists?
+- [ ] Do plan and ask slides open with the action and where to start, not a statistic?
 - [ ] Are there no titles with two messages?
 - [ ] Do the titles alone read as the full argument?

@@ -17,7 +17,9 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 ## Per slide
 1. **Title block:** ≤2 lines, sentence case, in the same position and size as other slides.
 2. **Glance test (3 seconds):** from the visual alone (cover the title), can you state the insight? List the noise elements that slow it down.
-2b. **Word budget:** live ≤30 words of running text, pre-read ≤80; no bullet lists on main slides; ≤1 visual; ≤2 meaning colours. Over → move detail to `notes` or the appendix.
+2b. **Word budget:** live ≤30 words of running text (`panels` ≤45), pre-read ≤80; labels and numbers inside visuals don't count; no bullet lists on main slides; one visual system (one chart or pattern, or `panels` with ≤3 linked mini-visuals); ≤2 meaning colours. Over → move detail to `notes` or the appendix.
+2c. **Fill:** the visual uses about 60% or more of the content area, and the slide carries every point its storyline line gives it. A mostly empty slide, or one that dropped a point to hit the budget, is `fix`: restore the point (often as `panels`).
+2d. **Source visuals kept:** if the source slide had a screenshot, mock-up or photo that proves the point, the rebuilt slide keeps it (`image:`). Replaced by a word or number → `fix`.
 3. **Typography:** one font family, sizes on the hierarchy, nothing under 12 pt except source and footnotes, ≤2 weights.
 4. **Colour:** brand neutrals plus one accent; the accent is used only on the so-what; red only for negatives; no red/green-only contrasts.
 5. **Focal point:** where do your eyes land first? It must be `focal`, the one thing that proves the title. Competing focal points fail.
@@ -38,7 +40,7 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 ## Severity
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
 - `blocking`: formatting that misleads: an accent on the wrong item, a visual whose sizes or counts don't match the data, a colour that means different things on different slides, or a number format that changes the value's meaning ($K vs $M).
-- `fix`: density breaches, fonts, sizes, off-brand colours, a missing source line, format inconsistencies, focal point, hierarchy, alignment, rhythm.
+- `fix`: density breaches, empty slides (2c), dropped source visuals (2d), fonts, sizes, off-brand colours, a missing source line, format inconsistencies, focal point, hierarchy, alignment, rhythm.
 - `polish`: taste preferences beyond the style guide.
 
 ## Output (use exactly this format)

@@ -28,7 +28,7 @@ Run all 8 checks in order and record each as ✅ or ❌:
 
 ## Mode 2: built deck (Gate C)
 **Input:** all final slide specs. Read them once, start to finish, as the board will.
-9. **Still the same story.** Do the built slides still prove the governing thought, or did the build drift (a new claim, a dropped key point)?
+9. **Still the same story.** Do the built slides still prove the governing thought, or did the build drift (a new claim, a dropped key point)? Check each slide against its storyline line: a point the storyline gives a slide but the slide no longer shows, or a source screenshot or mock-up replaced by a word or number, is `fix`.
 10. **Streamlined.** The main deck is only: the exec summary, one slide per key point and the ask (the length the user chose in the brief; 5–7 if they didn't say). Would the decision change if this slide were cut? If not, move it to the appendix. Detail, method, backup data and caveats go in the appendix.
 11. **Flow and stand-alone.** Does each slide answer the question the previous one raised? And does each main slide make sense on its own (title + visual, without the previous slide or a presenter)? Flag jumps, missing bridges and slides that only work in sequence.
 12. **Contradictions.** Does any slide say something that conflicts with another slide, or with the conclusion? (Example: the conclusion favours option X while the recommended plan allocates 0% to X.)
