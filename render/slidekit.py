@@ -14,19 +14,23 @@ GALLERY = ROOT / "gallery"
 
 INK, MUTED, GREY, LIGHT = "#1F2937", "#6B7280", "#C7CCD4", "#E5E7EB"
 ACCENT, RED = "#1D4ED8", "#B91C1C"
+# Theme tokens (render/theme.py rebinds all of these; defaults = board style)
+SOFT, ON_ACCENT, ACCENT_TEXT, PAPER, BG = "#EEF2FF", "#FFFFFF", "#1D4ED8", "#FFFFFF", "#FFFFFF"
+FONT, RADIUS, PALE_ACCENT = "Arial, Helvetica, sans-serif", 0, False
 RAINBOW = ["#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#911eb4", "#42d4f4"]
 
 W, H = 800, 450  # slide panel, 16:9
 
-CSS = f"""
+def build_css():
+    return f"""
 * {{ box-sizing: border-box; }}
-body {{ margin: 0; background: #F3F4F6; font-family: Arial, Helvetica, sans-serif; }}
+body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .wrap {{ display: flex; gap: 40px; padding: 22px 40px 26px; }}
-.lab {{ font: 700 13px Arial; letter-spacing: .08em; margin-bottom: 8px; }}
+.lab {{ font-weight: 700; font-size: 13px; letter-spacing: .08em; margin-bottom: 8px; }}
 .lab.b {{ color: {MUTED}; }} .lab.a {{ color: {ACCENT}; }}
-.panel {{ width: {W}px; height: {H}px; position: relative; background: #fff;
+.panel {{ width: {W}px; height: {H}px; position: relative; background: {BG};
           overflow: hidden; border: 1px solid #D1D5DB; }}
-.good {{ font-family: Arial, Helvetica, sans-serif; color: {INK}; }}
+.good {{ font-family: {FONT}; color: {INK}; font-variant-numeric: tabular-nums; }}
 .good .t {{ position: absolute; left: 36px; right: 36px; top: 26px;
             font-size: 22px; font-weight: 700; line-height: 1.25; }}
 .good .sub {{ display: block; font-size: 13px; font-weight: 400; color: {MUTED}; margin-top: 6px; }}
@@ -36,9 +40,12 @@ body {{ margin: 0; background: #F3F4F6; font-family: Arial, Helvetica, sans-seri
 .box {{ border-top: 3px solid {GREY}; padding-top: 10px; }}
 .box.hl {{ border-top-color: {ACCENT}; }}
 .big {{ font-size: 34px; font-weight: 700; line-height: 1.1; }}
-.big.hl {{ color: {ACCENT}; }}
+.big.hl {{ color: {ACCENT_TEXT}; }}
 .small {{ font-size: 13px; line-height: 1.4; color: {INK}; margin-top: 6px; }}
 """
+
+
+CSS = build_css()
 
 
 # ---------------------------------------------------------------- helpers
@@ -60,10 +67,11 @@ def bad(inner, style=""):
 
 
 def svg(w, h, body):
-    return f"<svg width='{w}' height='{h}' viewBox='0 0 {w} {h}' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>{body}</svg>"
+    return f"<svg width='{w}' height='{h}' viewBox='0 0 {w} {h}' xmlns='http://www.w3.org/2000/svg' font-family=\"{FONT}\">{body}</svg>"
 
 
-def text(x, y, s, size=12, fill=INK, anchor="start", weight="normal", extra=""):
+def text(x, y, s, size=12, fill=None, anchor="start", weight="normal", extra=""):
+    fill = INK if fill is None else (ACCENT_TEXT if fill == ACCENT else fill)
     return (f"<text x='{x:.1f}' y='{y:.1f}' font-size='{size}' fill='{fill}' "
             f"text-anchor='{anchor}' font-weight='{weight}' {extra}>{esc(str(s))}</text>")
 
@@ -92,7 +100,7 @@ def hbar(items, w, h, fmt, label_w=130, colors=None, zero_line=False):
             out.append(text(x0 + v * scale + 6, y + bh / 2 + 4, fmt(v), 13, col if hl else INK,
                             "start", "bold" if hl else "normal"))
         else:  # inside the bar, so it can't collide with the category label
-            out.append(text(x + 8, y + bh / 2 + 5, fmt(v), 14, "#fff", "start", "bold"))
+            out.append(text(x + 8, y + bh / 2 + 5, fmt(v), 14, ON_ACCENT, "start", "bold"))
     if zero_line:
         out.append(f"<line x1='{x0:.1f}' x2='{x0:.1f}' y1='0' y2='{h}' stroke='{MUTED}' stroke-width='1'/>")
     return svg(w, h, "".join(out))
@@ -120,7 +128,7 @@ def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=No
         out.append(f"<polyline points='{pts}' fill='none' stroke='{col}' stroke-width='{sw}' stroke-linejoin='round'/>")
         if markers:
             for i, v in enumerate(vals):
-                out.append(f"<circle cx='{X(i):.1f}' cy='{Y(v):.1f}' r='4' fill='{col}' stroke='#fff'/>")
+                out.append(f"<circle cx='{X(i):.1f}' cy='{Y(v):.1f}' r='4' fill='{col}' stroke='{PAPER}'/>")
         if point_labels:
             for i, v in enumerate(vals):
                 out.append(text(X(i), Y(v) - 9, fmt(v), 10, INK, "middle"))
@@ -208,7 +216,7 @@ def pie3d(items, w, h):
         p0 = (cx + r * math.cos(a0), cy + r * math.sin(a0))
         p1 = (cx + r * math.cos(a1), cy + r * math.sin(a1))
         out.append(f"<path d='M{cx},{cy} L{p0[0]:.1f},{p0[1]:.1f} A{r},{r} 0 {large} 1 {p1[0]:.1f},{p1[1]:.1f} Z' "
-                   f"fill='{RAINBOW[i % len(RAINBOW)]}' stroke='#fff' stroke-width='2'/>")
+                   f"fill='{RAINBOW[i % len(RAINBOW)]}' stroke='{PAPER}' stroke-width='2'/>")
         mid = (a0 + a1) / 2
         out.append(text(cx + r * 0.62 * math.cos(mid), cy + r * 0.62 * math.sin(mid) + 5, f"{v}%", 15, "#000", "middle", "bold"))
         a0 = a1

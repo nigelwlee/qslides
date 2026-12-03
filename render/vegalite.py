@@ -33,6 +33,7 @@ VENDOR = Path(__file__).resolve().parent / "vendor"
 TYPES = ("stacked100", "stacked", "area", "scatter", "bubble", "gantt", "heatmap", "histogram", "boxplot", "donut", "pie")
 SHADES = ["#9CA3AF", "#C7CCD4", "#6B7280", "#D9DDE3", "#4B5563", "#E5E7EB"]
 FONT = "Helvetica Neue, Helvetica, Arial, sans-serif"
+ACCENT_TEXT, BG = ACCENT, "white"  # theme.apply rebinds these and refreshes THEME
 
 THEME = {
     "background": "white", "font": FONT,
@@ -133,7 +134,7 @@ def build(meta, data, t, w, h):
                  "mark": {"type": "text", "align": al, "dx": dx, "dy": dy, "baseline": "middle", "fontSize": 12},
                  "encoding": {**enc, "text": {"field": "name"},
                               "fontWeight": {"condition": {"test": "datum.hl", "value": "bold"}, "value": "normal"},
-                              "color": {"condition": {"test": "datum.hl", "value": ACCENT}, "value": INK}}}
+                              "color": {"condition": {"test": "datum.hl", "value": ACCENT_TEXT}, "value": INK}}}
                 for k, (al, dx, dy) in offs.items()]
         return {**base, "data": {"values": rows}, "layer": [pt] + labs + _ref_layers(meta, "y")}
 

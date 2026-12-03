@@ -9,12 +9,13 @@ import re
 from pathlib import Path
 from html import escape as esc
 
-from slidekit import ACCENT, GREY, INK, LIGHT, MUTED, RED, hbar, line_chart, slope, svg, text
+from slidekit import ACCENT, GREY, INK, LIGHT, MUTED, RED, hbar, line_chart, slope, svg, text  # noqa: F401
+from slidekit import ACCENT_TEXT, BG, FONT, ON_ACCENT, PAPER, PALE_ACCENT, RADIUS  # noqa: F401  (theme.apply rebinds)
 from spec import SpecError, chart_data, items, num
 
 CW, CH = 728, 290      # content area of an 800x450 slide
 SIDE_W, GAP = 232, 28  # optional side panel (chart left, short points right)
-SOFT = "#EEF2FF"       # light tint of the accent, for focal fills
+SOFT = "#EEF2FF"       # light tint of the accent, for focal fills (theme token)
 
 
 IMG_BASE = [Path.cwd()]  # folder that relative image paths resolve from; render_deck sets it to the deck's folder
@@ -46,7 +47,15 @@ def check(stated, calc, what):
         raise SpecError(f"{what}: stated {s} but the data gives {calc:.2f}")
 
 
-def para(s, size=13, color=INK, weight=400, extra=""):
+def hl(html, focal=True):
+    """Mark a key number. A pale brand accent can't be text colour (contrast), so it underlines instead."""
+    if focal and PALE_ACCENT:
+        return f"<span style='background:linear-gradient(transparent 62%,{ACCENT} 62%)'>{html}</span>"
+    return html
+
+
+def para(s, size=13, color=None, weight=400, extra=""):
+    color = INK if color is None else (ACCENT_TEXT if color == ACCENT else color)
     return f"<div style='font-size:{size}px;line-height:1.35;color:{color};font-weight:{weight};{extra}'>{esc(s)}</div>"
 
 
@@ -62,7 +71,7 @@ def big_number(slide, w=CW, h=CH):
     if not n:
         raise SpecError("big-number needs a 'number:' line")
     big = 96 if len(n[0]) <= 8 else 64 if len(n[0]) <= 14 else 36
-    left = (f"<div style='font-size:{big}px;font-weight:700;color:{ACCENT};line-height:1'>{esc(n[0])}</div>"
+    left = (f"<div style='font-size:{big}px;font-weight:700;color:{ACCENT_TEXT};line-height:1'>{hl(esc(n[0]))}</div>"
             + (para(n[1], 18, INK, 400, "margin-top:10px;max-width:360px") if len(n) > 1 else ""))
     right = ""
     if cmp_:
@@ -78,7 +87,7 @@ def big_number(slide, w=CW, h=CH):
 def _proof(s, focal):
     """A number is set large (it is evidence); words stay at body size (they are a label)."""
     if any(c.isdigit() for c in s) and len(s) <= 18:
-        return f"<div style='font-size:26px;font-weight:700;color:{ACCENT if focal else INK};margin-top:6px'>{esc(s)}</div>"
+        return f"<div style='font-size:26px;font-weight:700;color:{ACCENT_TEXT if focal else INK};margin-top:6px'>{esc(s)}</div>"
     return para(s, 13, MUTED, 400, "margin-top:4px")
 
 
@@ -96,9 +105,9 @@ def flow(slide, w=CW, h=CH):
         x = i * (sw - tip)
         pts = (f"{x},0 {x + sw - tip},0 {x + sw},{ch / 2} {x + sw - tip},{ch} {x},{ch}"
                + ("" if i == 0 else f" {x + tip},{ch / 2}"))
-        out.append(f"<polygon points='{pts}' fill='{ACCENT if f else LIGHT}' stroke='#fff' stroke-width='3'/>")
+        out.append(f"<polygon points='{pts}' fill='{ACCENT if f else LIGHT}' stroke='{PAPER}' stroke-width='3'/>")
         cx = x + (sw + (tip if i else 0)) / 2 - tip / 2
-        out.append(text(cx, ch / 2 + 5, p[0], 15, "#fff" if f else INK, "middle", "bold"))
+        out.append(text(cx, ch / 2 + 5, p[0], 15, ON_ACCENT if f else INK, "middle", "bold"))
     chev = svg(w, ch, "".join(out))
     cols = "".join(
         f"<div style='width:{sw - tip - 8:.0f}px'>"
@@ -113,9 +122,10 @@ def flow(slide, w=CW, h=CH):
 
 
 # ------------------------------------------------------------------ options (Harvey balls)
-def harvey(score, size=20, color=INK):
+def harvey(score, size=20, color=None):
+    color = INK if color is None else color
     s, r, c = max(0, min(4, int(score))), size / 2 - 1.5, size / 2
-    body = f"<circle cx='{c}' cy='{c}' r='{r}' fill='#fff' stroke='{color}' stroke-width='1.5'/>"
+    body = f"<circle cx='{c}' cy='{c}' r='{r}' fill='{PAPER}' stroke='{color}' stroke-width='1.5'/>"
     if s == 4:
         body += f"<circle cx='{c}' cy='{c}' r='{r}' fill='{color}'/>"
     elif s:
@@ -142,9 +152,9 @@ def options(slide, w=CW, h=CH):
         col = ACCENT if f else INK
         cells = "".join(f"<td style='text-align:center;padding:10px 8px'>{harvey(num(s), 22, col)}</td>" for s in p[1:-1])
         rows.append(f"<tr style='border-top:1px solid {LIGHT};{'background:' + SOFT if f else ''}'>"
-                    f"<td style='padding:10px 10px;font-size:15px;font-weight:700;color:{col};"
+                    f"<td style='padding:10px 10px;font-size:15px;font-weight:700;color:{ACCENT_TEXT if f else INK};"
                     f"border-left:4px solid {ACCENT if f else 'transparent'}'>{esc(p[0])}</td>{cells}"
-                    f"<td style='padding:10px 10px;font-size:13px;color:{col};font-weight:{700 if f else 400}'>{esc(p[-1])}</td></tr>")
+                    f"<td style='padding:10px 10px;font-size:13px;color:{ACCENT_TEXT if f else INK};font-weight:{700 if f else 400}'>{esc(p[-1])}</td></tr>")
     legend = (f"<div style='font-size:11px;color:{MUTED};margin-top:10px'>{harvey(0, 12, MUTED)} {esc(scale[0])} "
               f"&nbsp;→&nbsp; {harvey(4, 12, MUTED)} {esc(scale[1] if len(scale) > 1 else '')}</div>") if scale else ""
     return (f"<div style='width:{w}px'><table style='border-collapse:collapse;width:100%'>"
@@ -224,13 +234,14 @@ def _chart(meta, data, t, w, h):
     raise SpecError(f"chart type '{t}' not supported yet")
 
 
-def _bracket(x1, y1, x2, y2, top, label, color=INK):
+def _bracket(x1, y1, x2, y2, top, label, color=None):
+    color = INK if color is None else color
     """Difference arrow: up from two bar tops to a common level, joined, with the label in an oval."""
     mid = (x1 + x2) / 2
     lw = 7.5 * len(label) + 16
     return (f"<path d='M{x1:.1f},{y1 - 4:.1f} V{top:.1f} H{x2:.1f} V{y2 - 4:.1f}' fill='none' stroke='{color}' stroke-width='1.2'/>"
             f"<path d='M{x2 - 4:.1f},{y2 - 10:.1f} L{x2:.1f},{y2 - 3:.1f} L{x2 + 4:.1f},{y2 - 10:.1f}' fill='none' stroke='{color}' stroke-width='1.2'/>"
-            f"<rect x='{mid - lw / 2:.1f}' y='{top - 11:.1f}' width='{lw:.1f}' height='22' rx='11' fill='#fff' stroke='{color}'/>"
+            f"<rect x='{mid - lw / 2:.1f}' y='{top - 11:.1f}' width='{lw:.1f}' height='22' rx='11' fill='{PAPER}' stroke='{color}'/>"
             + text(mid, top + 4.5, label, 12, color, "middle", "bold"))
 
 
@@ -239,7 +250,7 @@ def _ref_line(name, v, y, w, unit):
     lab = f"{name}: {fmt_num(v, unit)}"
     lw = 6.6 * len(lab) + 10
     return (f"<line x1='0' x2='{w}' y1='{y:.1f}' y2='{y:.1f}' stroke='{INK}' stroke-dasharray='5,4'/>"
-            f"<rect x='{w - lw:.1f}' y='{y - 20:.1f}' width='{lw:.1f}' height='16' fill='#fff'/>"
+            f"<rect x='{w - lw:.1f}' y='{y - 20:.1f}' width='{lw:.1f}' height='16' fill='{PAPER}'/>"
             + text(w - 4, y - 7, lab, 11, INK, "end", "bold"))
 
 
@@ -268,7 +279,7 @@ def ann_columns(meta, data, w, h):
         focal = _is_hl(k, hl)
         col = ACCENT if focal else GREY
         if k in fc:
-            out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='#fff' stroke='{MUTED}' stroke-dasharray='4,3'/>")
+            out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='{PAPER}' stroke='{MUTED}' stroke-dasharray='4,3'/>")
         else:
             out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='{col}'/>")
         out.append(text(X(i), y - 6, fmt_num(v, unit), 12, ACCENT if focal else INK, "middle", "bold" if focal else "normal"))
@@ -425,9 +436,9 @@ def mekko(meta, data, w, h):
         for i, (k, sv) in enumerate(segs):
             hh = sv[j] / 100 * ph
             focal = _is_hl(k, hl)
-            out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{ww:.1f}' height='{hh:.1f}' fill='{ACCENT if focal else shades[i % 5]}' stroke='#fff' stroke-width='2'/>")
+            out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{ww:.1f}' height='{hh:.1f}' fill='{ACCENT if focal else shades[i % 5]}' stroke='{PAPER}' stroke-width='2'/>")
             if hh > 14:
-                out.append(text(x + ww / 2, y + hh / 2 + 4, f"{sv[j]:g}%", 11, "#fff" if focal else INK, "middle", "bold" if focal else "normal"))
+                out.append(text(x + ww / 2, y + hh / 2 + 4, f"{sv[j]:g}%", 11, ON_ACCENT if focal else INK, "middle", "bold" if focal else "normal"))
             if j == 0:
                 out.append(text(lab_w - 8, y + hh / 2 + 4, k, 11, ACCENT if focal else INK, "end", "bold" if focal else "normal"))
             y += hh
@@ -445,10 +456,10 @@ def before_after(slide, w=CW, h=CH):
     if not b or not a:
         raise SpecError("before-after needs 'before:' and 'after:' lines (label | value | note)")
     def block(p, focal):
-        col = ACCENT if focal else MUTED
+        col = ACCENT_TEXT if focal else MUTED
         return (f"<div style='flex:1;border-top:4px solid {ACCENT if focal else GREY};padding-top:12px'>"
                 f"<div style='font-size:14px;font-weight:700;color:{INK}'>{esc(p[0])}</div>"
-                + (f"<div style='font-size:64px;font-weight:700;color:{col};line-height:1.1;margin-top:6px'>{esc(p[1])}</div>" if len(p) > 1 else "")
+                + (f"<div style='font-size:64px;font-weight:700;color:{col};line-height:1.1;margin-top:6px'>{hl(esc(p[1]), focal)}</div>" if len(p) > 1 else "")
                 + (para(p[2], 14, MUTED, 400, "margin-top:6px") if len(p) > 2 else "") + "</div>")
     arrow = (f"<div style='width:120px;text-align:center;padding-top:40px'>{svg(100, 30, f'<path d=\'M4,15 H86 M76,5 L90,15 L76,25\' stroke=\'{INK}\' stroke-width=\'2.5\' fill=\'none\'/>')}"
              + (f"<div style='font-size:18px;font-weight:700;color:{INK};margin-top:4px'>{esc(d[0])}</div>" if d else "") + "</div>")
@@ -476,7 +487,7 @@ def progress(slide, w=CW, h=CH):
         out.append(text(lab_w - 10, y + 18, p[0], 14, INK, "end", "bold"))
         inside = a > t * 0.85
         out.append(text(min(X(a), X(t)) - 8 if inside else X(a) + 6, y + 18, fmt_num(a, unit), 14,
-                        ("#fff" if (f or len(rows) == 1) else INK) if inside else INK, "end" if inside else "start", "bold"))
+                        (ON_ACCENT if (f or len(rows) == 1) else INK) if inside else INK, "end" if inside else "start", "bold"))
         gap_unit = " pp" if unit == "%" else unit  # a gap between two percentages is in points
         out.append(text(lab_w + pw + 10, y + 18, f"gap {signed(a - t, '')}{gap_unit}", 13, RED if a < t else INK, "start", "bold"))
     return svg(w, 30 + len(rows) * 70, "".join(out))
@@ -489,7 +500,7 @@ def pillars(slide, w=CW, h=CH):
     cols = [(p, f) for r, p, f in it if r == "pillar"]
     if not 2 <= len(cols) <= 5:
         raise SpecError("pillars needs 2-5 'pillar: label | proof | detail' lines")
-    head = (f"<div style='background:{INK};color:#fff;font-size:16px;font-weight:700;padding:12px 16px;margin-bottom:16px'>"
+    head = (f"<div style='background:{INK};color:{PAPER};font-size:16px;font-weight:700;padding:12px 16px;margin-bottom:16px'>"
             f"{esc(top[0])}</div>") if top else ""
     cols = [(_split_img(p), f) for p, f in cols]
     body = "".join(
@@ -511,7 +522,7 @@ def matrix(slide, w=CW, h=CH):
     pts = [(p, f) for r, p, f in it if r == "item"]
     pos = {"low": 2, "mid": 5, "high": 8}
     L, T, S = 60, 4, min(h - 30, w - 260)
-    out = [f"<rect x='{L}' y='{T}' width='{S}' height='{S}' fill='#fff' stroke='{GREY}'/>",
+    out = [f"<rect x='{L}' y='{T}' width='{S}' height='{S}' fill='{PAPER}' stroke='{GREY}'/>",
            f"<line x1='{L + S / 2}' x2='{L + S / 2}' y1='{T}' y2='{T + S}' stroke='{GREY}'/>",
            f"<line x1='{L}' x2='{L + S}' y1='{T + S / 2}' y2='{T + S / 2}' stroke='{GREY}'/>"]
     for i, (qx, qy) in enumerate([(0, 0), (1, 0), (0, 1), (1, 1)]):
@@ -543,7 +554,7 @@ def timeline(slide, w=CW, h=CH):
     out = [f"<line x1='20' x2='{w - 20}' y1='{y}' y2='{y}' stroke='{GREY}' stroke-width='3'/>"]
     for i, (p, f) in enumerate(ms):
         col = ACCENT if f else INK
-        out.append(f"<circle cx='{X(i):.1f}' cy='{y}' r='{9 if f else 6}' fill='{col if f else '#fff'}' stroke='{col}' stroke-width='2.5'/>")
+        out.append(f"<circle cx='{X(i):.1f}' cy='{y}' r='{9 if f else 6}' fill='{col if f else PAPER}' stroke='{col}' stroke-width='2.5'/>")
         out.append(text(X(i), y - 22, p[0], 13, col, "middle", "bold"))
         for j, ln in enumerate(_wrap(p[1], 18)[:3] if len(p) > 1 else []):
             out.append(text(X(i), y + 34 + j * 16, ln, 13, col, "middle", "bold" if f else "normal"))
@@ -561,7 +572,7 @@ def evidence(slide, w=CW, h=CH):
     if not q:
         raise SpecError("evidence needs a 'quote:' line")
     parts = esc(" | ".join(q)).split("*")
-    html = "".join(f"<span style='color:{ACCENT};font-weight:700'>{x}</span>" if i % 2 else x for i, x in enumerate(parts))
+    html = "".join(f"<span style='color:{ACCENT_TEXT};font-weight:700'>{x}</span>" if i % 2 else x for i, x in enumerate(parts))
     return (f"<div style='width:{w}px;border-left:5px solid {ACCENT};padding:10px 0 10px 24px;margin-top:20px'>"
             f"<div style='font-size:26px;line-height:1.35;color:{INK}'>“{html}”</div>"
             + (para("— " + " · ".join(by), 14, MUTED, 400, "margin-top:16px") if by else "") + "</div>")
@@ -577,7 +588,7 @@ def table(slide, w=CW, h=CH):
                  for i, c in enumerate(head or []))
     tr = "".join(f"<tr style='border-top:1px solid {LIGHT};{'background:' + SOFT if f else ''}'>"
                  + "".join(f"<td style='text-align:{'left' if i == 0 else 'right'};padding:8px 10px;font-size:14px;"
-                           f"color:{ACCENT if f else INK};font-weight:{700 if f or i == 0 else 400}'>{esc(c)}</td>" for i, c in enumerate(p))
+                           f"color:{ACCENT_TEXT if f else INK};font-weight:{700 if f or i == 0 else 400}'>{esc(c)}</td>" for i, c in enumerate(p))
                  + "</tr>" for p, f in rows)
     return f"<table style='border-collapse:collapse;width:{w}px'><tr>{th}</tr>{tr}</table>"
 
@@ -594,7 +605,7 @@ def text_rows(slide, w=CW, h=CH):
             continue
         label, rest = (p[0], " · ".join(p[1:])) if role in ("row",) else ("", " · ".join(p)) if role == "text" else (p[0], " · ".join(p[1:]))
         out.append(f"<div style='display:flex;gap:16px;border-top:1px solid {LIGHT};padding:10px 0'>"
-                   + (f"<div style='width:170px;font-weight:700;font-size:14px;color:{ACCENT if f else INK}'>{esc(label)}</div>" if label else "")
+                   + (f"<div style='width:170px;font-weight:700;font-size:14px;color:{ACCENT_TEXT if f else INK}'>{esc(label)}</div>" if label else "")
                    + f"<div style='flex:1'>{para(rest, 14)}</div></div>")
     return f"<div style='width:{w}px'>{''.join(out)}</div>"
 
@@ -622,22 +633,24 @@ def img_tag(path, w, h, alt, extra=""):
     uri = f"data:{MIME[f.suffix.lower()]};base64," + base64.b64encode(f.read_bytes()).decode()
     ww = w if isinstance(w, str) else f"{w}px"
     return (f"<img src='{uri}' alt='{esc(alt)}' style='display:block;width:{ww};height:{h}px;object-fit:cover;"
-            f"object-position:top;border:1px solid {LIGHT};{extra}'>")
+            f"object-position:top;border:1px solid {LIGHT};border-radius:{max(RADIUS - 2, 0)}px;{extra}'>")
 
 
 # ------------------------------------------------------------------ panels (2-3 linked points, one mini-visual each)
 def _stat(p, f, w):
     """stat: value | caption | lo-hi. A % value gets a 0-100% bar ('a of b' a bar of b); a range draws as a whisker and must contain the value."""
     val = p[0]
-    out = (f"<div style='font-size:44px;font-weight:700;line-height:1;color:{ACCENT if f else INK}'>{esc(val)}</div>"
-           + (para(p[1], 12.5, INK, 400, "margin:6px 0 8px") if len(p) > 1 else ""))
+    out = (f"<div style='font-size:44px;font-weight:700;line-height:1;letter-spacing:-.02em;color:{ACCENT_TEXT if f else INK}'>{hl(esc(val), f)}</div>"
+           + (f"<div style='font-size:12px;line-height:1.35;color:{INK};margin:6px 0 10px'>{esc(p[1])}"
+              + (f" <span style='color:{MUTED}'>(range {esc(p[2].strip())})</span>" if len(p) > 2 and p[2].strip() else "")
+              + "</div>" if len(p) > 1 else ""))
     frac = re.fullmatch(r"\s*([\d.,]+)\s+of\s+([\d.,]+)\s*", val)
     if frac:  # "22 of 54": a bar of the stated whole
         a, b = num(frac.group(1)), num(frac.group(2))
         if not 0 <= a <= b:
             raise SpecError(f"stat {val}: the part must be between 0 and the whole")
-        bar = (f"<rect x='0' y='6' width='{w}' height='14' fill='{LIGHT}'/>"
-               f"<rect x='0' y='6' width='{a / b * w:.1f}' height='14' fill='{ACCENT if f else GREY}'/>"
+        bar = (f"<rect x='0' y='6' width='{w}' height='14' rx='{min(RADIUS, 7)}' fill='{LIGHT}'/>"
+               f"<rect x='0' y='6' width='{a / b * w:.1f}' height='14' rx='{min(RADIUS, 7)}' fill='{ACCENT if f else MUTED}'/>"
                + text(0, 32, "0", 10, MUTED) + text(w, 32, frac.group(2), 10, MUTED, "end"))
         return out + svg(w, 36, bar)
     if "%" in val:
@@ -645,8 +658,8 @@ def _stat(p, f, w):
         if not 0 <= v <= 100:
             raise SpecError(f"stat {val}: a share must be 0-100%")
         x = lambda t: t / 100 * w
-        bar = (f"<rect x='0' y='6' width='{w}' height='14' fill='{LIGHT}'/>"
-               f"<rect x='0' y='6' width='{x(v):.1f}' height='14' fill='{ACCENT if f else GREY}'/>")
+        bar = (f"<rect x='0' y='6' width='{w}' height='14' rx='{min(RADIUS, 7)}' fill='{LIGHT}'/>"
+               f"<rect x='0' y='6' width='{x(v):.1f}' height='14' rx='{min(RADIUS, 7)}' fill='{ACCENT if f else MUTED}'/>")
         if len(p) > 2 and p[2]:
             lo, hi = [num(t) for t in re.split(r"\s*[-–]\s*", p[2].replace("%", ""), maxsplit=1)]
             if not lo <= v <= hi:
@@ -664,10 +677,11 @@ def _tiers(ts, w):
     rows = []
     for i, (p, f) in enumerate(ts):
         frac = 0.45 + 0.55 * (i / (n - 1) if n > 1 else 1)
-        bg, fg = (ACCENT, "#fff") if f else ((GREY, INK) if i % 2 == 0 else (LIGHT, INK))
-        rows.append(f"<div style='width:{int(w * frac)}px;margin:0 auto 4px;padding:9px 6px;background:{bg};color:{fg};text-align:center'>"
+        bg, fg = (ACCENT, ON_ACCENT) if f else ((GREY, INK) if i % 2 == 0 else (LIGHT, INK))
+        rows.append(f"<div style='width:{int(w * frac)}px;margin:0 auto 4px;padding:9px 6px;background:{bg};color:{fg};"
+                    f"border-radius:{RADIUS}px;text-align:center'>"
                     f"<div style='font-size:14px;font-weight:700'>{esc(p[0])}</div>"
-                    + (f"<div style='font-size:11px;opacity:.85'>{esc(p[1])}</div>" if len(p) > 1 else "") + "</div>")
+                    + (f"<div style='font-size:12px;opacity:.85'>{esc(p[1])}</div>" if len(p) > 1 else "") + "</div>")
     return "".join(rows) + para("Widths show order, not size", 10, MUTED, 400, "text-align:center;margin-top:2px")
 
 
@@ -679,9 +693,9 @@ def _rows(rs, w):
         cnt, lab, det = (p + ["", "", ""])[:3]
         out.append(f"<div style='display:flex;gap:8px;align-items:center;margin-bottom:8px'>"
                    + (img_tag(im, 72, 46, lab or cnt, "flex:none") if im else "")
-                   + f"<div style='min-width:0'><div style='font-size:12.5px;color:{INK}'>"
-                   f"<b style='font-size:17px;color:{ACCENT if f else INK}'>{esc(cnt)}</b> <b>{esc(lab)}</b></div>"
-                   + (para(det, 11, MUTED, 400, "line-height:1.3") if det else "") + "</div></div>")
+                   + f"<div style='min-width:0'><div style='font-size:14px;color:{INK}'>"
+                   f"<b style='font-size:18px;color:{ACCENT_TEXT if f else INK}'>{esc(cnt)}</b> <b>{esc(lab)}</b></div>"
+                   + (para(det, 12, MUTED, 400, "line-height:1.3") if det else "") + "</div></div>")
     return "".join(out)
 
 
@@ -723,10 +737,17 @@ def panels(slide, w=CW, h=CH):
             body = img_tag(p[0], "100%", 140, p[1] if len(p) > 1 else "image") + (para(p[1], 11, MUTED, 400, "margin-top:4px") if len(p) > 1 else "")
         hd = g["head"]
         num_, txt = (hd[0], hd[1]) if len(hd) > 1 else ("", hd[0])
-        cols.append(f"<div style='width:{pw}px'><div style='border-top:3px solid {INK};padding-top:6px;margin-bottom:10px;"
-                    f"font-size:13px;font-weight:700;color:{INK};line-height:1.3'>"
-                    + (f"<span style='color:{ACCENT}'>{esc(num_)}</span>&nbsp; " if num_ else "") + f"{esc(txt)}</div>{body}</div>")
-    foot = (f"<div style='margin-top:10px;background:{SOFT};padding:7px 10px;font-size:12.5px;color:{INK}'>{esc(how)}</div>"
+        badge = (f"<span style='flex:none;display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;"
+                 f"border-radius:{min(RADIUS, 5) if PALE_ACCENT else 10}px;font-size:12px;font-weight:700;"
+                 + (f"background:{INK};color:{ACCENT}'>" if PALE_ACCENT else f"border:1.5px solid {ACCENT};color:{ACCENT_TEXT}'>")
+                 + f"{esc(num_)}</span>") if num_ else ""
+        sep = f"border-left:1px solid {LIGHT};padding-left:{gap // 2}px;margin-left:-{gap // 2}px;" if cols else ""
+        cols.append(f"<div style='width:{pw}px;{sep}'><div style='display:flex;gap:8px;align-items:center;margin-bottom:12px;"
+                    f"font-size:14px;font-weight:700;color:{INK};line-height:1.3'>{badge}<span>{esc(txt)}</span></div>{body}</div>")
+    hs = f"background:{SOFT};border-left:3px solid {ACCENT};color:{INK};"  # a full accent bar would blow the accent budget
+    lab, _, rest = how.partition(":") if how else ("", "", "")
+    how_html = (f"<b>{esc(lab)}:</b>{esc(rest)}" if rest else esc(how or ""))
+    foot = (f"<div style='margin-top:10px;{hs}border-radius:{RADIUS}px;padding:8px 12px;font-size:14px'>{how_html}</div>"
             if how else "")
     return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;justify-content:space-between'>"
             f"<div style='display:flex;gap:{gap}px'>{''.join(cols)}</div>{foot}</div>")

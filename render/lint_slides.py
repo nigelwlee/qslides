@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Measure rendered slides against the board-style rules: the formatter's eyes, made repeatable.
+
+    python3 render/lint_slides.py deck.md [--theme=theme.json] [--json]
+
+Renders every slide in headless Chrome (same theme logic as render_deck.py), measures the DOM, and prints
+checker rows: | id | lint | slide | severity | rule | quote | fix |. Exit code 1 if any `fix` finding.
+
+Checks (thresholds from board-style; contrast and tell detection adapted from the Hallmark lint, MIT):
+  L1 contrast    text vs what is actually behind it: 4.5:1, or 3:1 for large text (>=24px, or >=18.7px bold)
+  L2 type        <=5 font sizes per slide (title/source not counted); nothing under 10px (source/page >=9px); 10-11px is polish
+  L3 accent      accent fills + large accent text <=8% of the slide (warn at 5%)
+  L4 collisions  text boxes overlap, or content runs into the source line or off the slide
+  L5 fill        the content area is mostly empty (<40% carries content = fix; 40-50% polish; cover exempt)
+  L6 tells       small all-caps labels, a coloured word inside the title, em dashes, "A · B · C" chains
+  L7 tokens      colours that are not in the theme (polish: list them)
+"""
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from html import unescape
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import render_deck  # noqa: E402
+import slidekit  # noqa: E402
+import theme  # noqa: E402
+from patterns import IMG_BASE  # noqa: E402
+from spec import parse_specs  # noqa: E402
+
+JS = r"""
+<script>
+(function(){
+const T = __THEME__;
+const out = {};
+const rgb = s => { const m = (s||'').match(/rgba?\(([^)]+)\)/); if(!m) return null;
+  const p = m[1].split(',').map(x=>parseFloat(x)); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; };
+const hex = h => { h=h.replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join('');
+  return {r:parseInt(h.slice(0,2),16),g:parseInt(h.slice(2,4),16),b:parseInt(h.slice(4,6),16),a:1}; };
+const lin = c => { c/=255; return c<=0.03928? c/12.92 : Math.pow((c+0.055)/1.055,2.4); };
+const L = c => 0.2126*lin(c.r)+0.7152*lin(c.g)+0.0722*lin(c.b);
+const ratio = (a,b) => { const x=L(a), y=L(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); };
+const same = (a,b,t=6) => a && b && Math.abs(a.r-b.r)<=t && Math.abs(a.g-b.g)<=t && Math.abs(a.b-b.b)<=t;
+const toHex = c => '#'+[c.r,c.g,c.b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
+const ACC = hex(T.accent), BG = hex(T.bg);
+const tokens = ['bg','ink','muted','grey','light','accent','on_accent','red','soft','paper','accent_text'].map(k=>hex(T[k]));
+const SHAPES = 'rect,path,polygon,circle,ellipse,line,polyline';
+function fillOf(el){
+  if (el.matches && el.matches('line,polyline')) return null;
+  if (el.matches && el.matches(SHAPES)) { const f = rgb(getComputedStyle(el).fill); return f && f.a>0.5 ? f : null; }
+  const b = rgb(getComputedStyle(el).backgroundColor); return b && b.a>0.5 ? b : null;
+}
+function leaves(root){
+  const res = [];
+  root.querySelectorAll('*').forEach(el => {
+    if (el.tagName==='SCRIPT' || el.tagName==='STYLE') return;
+    const own = [...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
+    if (own) res.push({el, text: own});
+  });
+  return res;
+}
+function behind(el, x, y){
+  for (let a = el; a && a.nodeType === 1; a = a.parentElement) {   // own box first, then its ancestors
+    if (a.tagName === 'text' || a.tagName === 'tspan') continue;
+    if (a.tagName === 'svg') break;
+    const f = fillOf(a); if (f) return f;
+    if (a.classList && a.classList.contains('panel')) break;
+  }
+  for (const e of document.elementsFromPoint(x, y)) {
+    if (e===el || el.contains(e)) continue;
+    if (e.tagName==='text' || e.tagName==='tspan') continue;
+    const f = fillOf(e); if (f) return f;
+  }
+  return BG;
+}
+document.querySelectorAll('[data-slide]').forEach(wrap => {
+  const id = wrap.dataset.slide, F = [];
+  const add = (sev, rule, quote, fix) => F.push({sev, rule, quote: (quote||'').slice(0,70), fix});
+  wrap.scrollIntoView(); window.scrollTo(0, wrap.offsetTop);
+  const panel = wrap.querySelector('.panel'), P = panel.getBoundingClientRect();
+  const c = panel.querySelector('.c'), C = c ? c.getBoundingClientRect() : P;
+  const src = panel.querySelector('.src'), S = src ? src.getBoundingClientRect() : null;
+  const zoom = parseFloat(c && c.style.zoom || 1);
+  const lv = leaves(panel).filter(o => { const r=o.el.getBoundingClientRect(); return r.width>0 && r.height>0; });
+  const sizes = new Set(); const rects = [];
+  for (const o of lv) {
+    const cs = getComputedStyle(o.el), r = o.el.getBoundingClientRect();
+    const inMeta = o.el.closest('.src,.pg');
+    let px = parseFloat(cs.fontSize) * (o.el.closest('.c') ? zoom : 1);
+    const svg = o.el.closest('svg');
+    if (svg && svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) px *= svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    const bold = parseInt(cs.fontWeight)>=700;
+    if (!inMeta && !o.el.closest('.t')) sizes.add(Math.round(px));
+    // L1 contrast
+    const fg = rgb(o.el.tagName==='text'||o.el.tagName==='tspan' ? cs.fill : cs.color);
+    if (fg) {
+      const bgc = behind(o.el, r.left + Math.min(r.width/2, 6), r.top + r.height/2);
+      const need = (px>=24 || (px>=18.66 && bold)) ? 3 : 4.5, have = ratio(fg, bgc);
+      if (have + 0.05 < need) add('fix','L1 contrast', o.text, `text ${toHex(fg)} on ${toHex(bgc)} is ${have.toFixed(1)}:1, needs ${need}:1: use ink, or the fill's on_* colour`);
+    }
+    // L2 type floor
+    const floor = inMeta ? 9 : 10;
+    if (px < floor - 0.2) add('fix','L2 type size', o.text, `${px.toFixed(1)}px is under ${floor}px`);
+    else if (!inMeta && px < 11.8 && o.text.split(/\s+/).length > 5) add('polish','L2 type size', o.text, `${px.toFixed(1)}px running text; 12px+ reads better`);
+    // L6 tells
+    if (px <= 15 && /[A-Z]{2}/.test(o.text) && o.text === o.text.toUpperCase() && /[A-Z]{3,}/.test(o.text) && o.text.split(/\s+/).length >= 2 && !/\d/.test(o.text))
+      add('fix','L6 all-caps label', o.text, 'sentence case; drop the label if the title already says it');
+    if (o.text.includes('—')) add('polish','L6 em dash', o.text, 'use a colon, comma or full stop; en dash only in ranges');
+    if (/\S\s·\s\S.*\s·\s\S/.test(o.text)) add('polish','L6 dot chain', o.text, 'write it as a phrase or a short list');
+    // L4 overflow
+    if (!inMeta && o.el.closest('.c') && S && r.bottom > S.top + 1) add('fix','L4 collision', o.text, 'content runs into the source line: cut words or move detail to notes');
+    if (r.right > P.right + 1 || r.left < P.left - 1) add('fix','L4 collision', o.text, 'text runs off the slide');
+    if (!inMeta) rects.push({o, r});
+  }
+  if (sizes.size > 5) add('fix','L2 type sizes', [...sizes].sort((a,b)=>a-b).join(', ')+'px', `${sizes.size} sizes; keep to 5 steps of the scale (title and source not counted)`);
+  // L4 text overlaps
+  const lines = el => [...el.getClientRects()];   // inline text that wraps has one box per line
+  outer: for (let i=0;i<rects.length;i++) for (let j=i+1;j<rects.length;j++) {
+    const a=rects[i], b=rects[j];
+    if (a.o.el.contains(b.o.el) || b.o.el.contains(a.o.el)) continue;
+    for (const ra of lines(a.o.el)) for (const rb of lines(b.o.el)) {
+      const w = Math.min(ra.right,rb.right)-Math.max(ra.left,rb.left), h = Math.min(ra.bottom,rb.bottom)-Math.max(ra.top,rb.top);
+      if (w>3 && h>3) { add('fix','L4 collision', a.o.text+' / '+b.o.text, 'two text boxes overlap'); continue outer; }
+    }
+  }
+  // L6 coloured word in the title
+  const t = panel.querySelector('.t');
+  if (t) { const tc = getComputedStyle(t).color; t.querySelectorAll('span,b,em,strong,mark').forEach(s => {
+    if (s.classList.contains('sub')) return;
+    if (getComputedStyle(s).color !== tc) add('fix','L6 coloured title word', s.textContent, 'one colour for the whole title'); }); }
+  // L3 accent footprint + L7 tokens
+  let acc = 0; const counted = []; const off = new Set();
+  panel.querySelectorAll('*').forEach(el => {
+    const f = fillOf(el), r = el.getBoundingClientRect();
+    if (f && !same(f, BG) && !tokens.some(k=>same(k,f))) off.add(toHex(f) + ' (' + el.tagName.toLowerCase() + ' fill)');
+    const cs = getComputedStyle(el), col = rgb(cs.color);
+    if (col && [...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim()) && !tokens.some(k=>same(k,col)) && !same(col,{r:255,g:255,b:255})) off.add(toHex(col) + ' (' + el.tagName.toLowerCase() + ' text)');
+    const big = parseFloat(cs.fontSize) >= 32 && same(col, ACC);
+    if ((f && same(f, ACC)) || big) {
+      if (counted.some(p => p.contains(el))) return;
+      counted.push(el); acc += Math.max(0, r.width) * Math.max(0, r.height);
+    }
+  });
+  const share = acc / (P.width * P.height);
+  if (share > 0.08) add('fix','L3 accent footprint', (share*100).toFixed(1)+'% of the slide', 'accent only on the one focal element: grey the rest');
+  else if (share > 0.05) add('polish','L3 accent footprint', (share*100).toFixed(1)+'% of the slide', 'close to the 8% ceiling');
+  if (off.size) add('polish','L7 off-theme colour', [...off].slice(0,6).join(' '), 'use a theme token');
+  // L5 fill: share of 16px cells in the content area touched by content
+  if (c) {
+    const boxes = [];
+    c.querySelectorAll('*').forEach(el => { const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+      const leaf = [...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim());
+      if (leaf || el.tagName==='IMG' || el.matches(SHAPES) || fillOf(el)) boxes.push(r); });
+    let hit = 0, all = 0;
+    for (let y=C.top; y<C.bottom; y+=16) for (let x=C.left; x<C.right; x+=16) { all++;
+      if (boxes.some(r => r.left < x+16 && r.right > x && r.top < y+16 && r.bottom > y)) hit++; }
+    const cov = all ? hit/all : 1;
+    out['__cov_'+id] = cov;
+    const cover = wrap.dataset.cover === '1';
+    if (!cover && cov < 0.4) add(id.startsWith('A') ? 'polish' : 'fix','L5 fill', Math.round(cov*100)+'% of the content area used', 'carry every point the storyline gives this slide; use panels, or bring back the source visual');
+    else if (!cover && cov < 0.5) add('polish','L5 fill', Math.round(cov*100)+'% of the content area used', 'room to carry more evidence or a larger visual');
+  }
+  out[id] = F;
+});
+const pre = document.createElement('pre'); pre.id = 'lint'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+})();
+</script>"""
+
+
+def lint(deck, argv=()):
+    deck = Path(deck)
+    t = theme.apply(theme.find_for_deck(deck, list(argv)))
+    IMG_BASE[0] = deck.resolve().parent
+    slides = parse_specs(deck.read_text(encoding="utf-8"))
+    from spec import words
+    cover = lambda i, s: i == 0 and words(s) <= 8  # a title slide is meant to be sparse
+    body = "".join(f"<div data-slide='{s['id']}' data-cover='{int(cover(i, s))}' style='width:800px;height:450px'>"
+                   f"{render_deck.slide_html(s, s['id'])}</div>" for i, s in enumerate(slides))
+    js = JS.replace("__THEME__", json.dumps({k: v for k, v in t.items() if isinstance(v, str) and v.startswith("#")}))
+    html = (f"<!doctype html><html><head><meta charset='utf-8'><style>{slidekit.CSS} body{{margin:0;background:{t['bg']}}}"
+            f" .panel{{border:none}}</style></head><body>{body}{render_deck.FIT}{js}</body></html>")
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
+        f.write(html)
+    dom = subprocess.run([slidekit.find_chrome(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                          "--window-size=800,450", "--virtual-time-budget=4000", "--dump-dom", Path(f.name).as_uri()],
+                         capture_output=True, text=True, check=True).stdout
+    m = re.search(r"<pre id=\"lint\">(.*?)</pre>", dom, re.S)
+    if not m:
+        sys.exit("lint: Chrome returned no measurements")
+    return json.loads(unescape(m.group(1)))
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not args:
+        sys.exit(__doc__)
+    res = lint(args[0], sys.argv[1:])
+    if "--json" in sys.argv:
+        print(json.dumps(res, indent=1, ensure_ascii=False))
+        return
+    rows, n_fix, k = [], 0, 0
+    for sid, fs in res.items():
+        if sid.startswith("__cov_"):
+            continue
+        for f in fs:
+            k += 1
+            n_fix += f["sev"] == "fix"
+            rows.append(f"| L{k} | lint | {sid} | {f['sev']} | {f['rule']} | {f['quote']} | {f['fix']} |")
+    cov = " ".join(f"{s[6:]}:{round(v * 100)}%" for s, v in res.items() if s.startswith("__cov_"))
+    print(f"CHECK lint: {'FAIL' if n_fix else 'PASS'}  ({n_fix} fix, {k - n_fix} polish)")
+    print("| id | checker | slide | severity | rule | quote | fix |\n|---|---|---|---|---|---|---|")
+    print("\n".join(rows))
+    print(f"content-area fill: {cov}")
+    sys.exit(1 if n_fix else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Render a deck of slide specs to one PNG per slide plus an HTML deck.
 
-    python3 render/render_deck.py deck.md [out_dir] [--html-only]
+    python3 render/render_deck.py deck.md [out_dir] [--html-only] [--theme=theme.json]
+
+A theme.json next to the deck (or --theme=) swaps colours, font and corner radius; see render/theme.py.
 
 Stdlib + headless Chrome (set CHROME=/path if it isn't found). The spec is the source of truth:
 any tool (PowerPoint, Google Slides, Canva, Copilot) can build the same slide from it by hand.
@@ -16,6 +18,8 @@ sys.path.insert(0, str(HERE))
 from patterns import CH, CW, GAP, IMG_BASE, PATTERNS, SIDE_W, side, text_rows  # noqa: E402
 from slidekit import CSS, INK, MUTED, RED, good, screenshot  # noqa: E402
 from spec import SpecError, items, parse_specs, words  # noqa: E402
+import slidekit  # noqa: E402
+import theme  # noqa: E402
 
 
 def _none(v):
@@ -81,7 +85,7 @@ document.querySelectorAll('.good .c').forEach(c => {
 
 
 def page_html(panel):
-    return (f"<!doctype html><html><head><meta charset='utf-8'><style>{CSS} body{{background:#fff}}"
+    return (f"<!doctype html><html><head><meta charset='utf-8'><style>{slidekit.CSS} body{{background:{slidekit.BG}}}"
             f" .panel{{border:none}}</style></head><body style='margin:0'>{panel}{FIT}</body></html>")
 
 
@@ -92,6 +96,9 @@ def main():
     src = Path(args[0])
     out = Path(args[1]) if len(args) > 1 else src.with_suffix("")
     out.mkdir(parents=True, exist_ok=True)
+    t = theme.apply(theme.find_for_deck(src, sys.argv))
+    if t["name"] != theme.DEFAULT["name"]:
+        print(f"theme: {t['name']}" + ("  (pale accent: focal text in ink, accent as fill/underline)" if t["pale_accent"] else ""))
     slides = parse_specs(src.read_text(encoding="utf-8"))
     IMG_BASE[0] = src.resolve().parent  # image paths in the spec are relative to the deck file
     panels = []
@@ -104,7 +111,7 @@ def main():
         print(f"slide {s['id']:>3}  pattern={s.get('pattern', '-'):12}  words={wc}{flag}")
         if "--html-only" not in sys.argv:
             screenshot(page_html(panel), str(out / f"slide-{s['id']}.png"), width=800, height=450)
-    deck = (f"<!doctype html><html><head><meta charset='utf-8'><title>{esc(src.stem)}</title><style>{CSS}"
+    deck = (f"<!doctype html><html><head><meta charset='utf-8'><title>{esc(src.stem)}</title><style>{slidekit.CSS}"
             " body{background:#E5E7EB} .panel{margin:24px auto} </style></head><body>"
             + "".join(panels) + FIT + "</body></html>")
     (out / "deck.html").write_text(deck, encoding="utf-8")

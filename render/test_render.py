@@ -100,5 +100,21 @@ from render_deck import slide_html  # noqa: E402
 ok("Not rendered" in slide_html({"id": "x", "title": "t", "pattern": "panels", "visual": good.replace("shot.png", "nope.png")}, 1),
    "panels: a missing image shows 'Not rendered', never a blank box")
 
+# ---- themes: tokens swap, and contrast is enforced rather than trusted
+import theme  # noqa: E402
+import slidekit  # noqa: E402
+pale = theme.resolve({"name": "pale", "bg": "#F7F6F2", "ink": "#18181B", "accent": "#F5D43B", "on_accent": "#FFFFFF"})
+ok(pale["pale_accent"] and pale["accent_text"] == "#18181B", "theme: a pale accent never becomes text colour")
+ok(theme.contrast(pale["on_accent"], pale["accent"]) >= 4.5, "theme: text on the accent fill is forced to pass 4.5:1")
+ok(not theme.resolve()["pale_accent"], "theme: the default accent passes as text colour")
+theme.apply(pale)
+html = PATTERNS["panels"]({"visual": good})
+ok("color:#FFFFFF" not in html.replace(" ", "") and "background:#F5D43B;color:#18181B" in html,
+   "theme: pale accent panels put ink text on the yellow fill, never white")
+ok("linear-gradient" in PATTERNS["big-number"]({"visual": "  - number: 42%"}), "theme: a pale accent marks the key number with an underline")
+ok("#F7F6F2" in slidekit.build_css(), "theme: the page background follows the theme")
+theme.apply(theme.resolve())
+ok("#1D4ED8" in PATTERNS["panels"]({"visual": good}), "theme: switching back restores the default accent")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
