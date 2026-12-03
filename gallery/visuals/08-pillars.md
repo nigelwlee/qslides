@@ -20,12 +20,12 @@ source: Khamis, Cost vs Benefit: The Case of Kenya Clean Cooking, 2025, p.8
 ## After
 ```
 ### Slide 1
-title: Four policy moves would widen access to LPG, e-cooking and ethanol
+title: The study proposes four policy moves to widen clean-cooking access
 relationship: structure
 pattern: pillars
 focal: Subsidies
 visual:
-  - top: LPG, e-cooking and ethanol bring the biggest health, climate and time gains
+  - top: Clean cooking needs action on cost, supply, planning and awareness
   - pillar: Subsidies | for clean stoves and fuels | focal
   - pillar: Infrastructure | LPG and power, rural first
   - pillar: Planning | one integrated energy plan
@@ -35,4 +35,4 @@ source: Khamis, Cost vs Benefit: The Case of Kenya Clean Cooking, 2025, p.8 (CC 
 
 **Build it anywhere.** PowerPoint: a dark full-width rectangle for the claim, then 4 text boxes with a top border (distribute horizontally). Canva: a 4-column grid. Prompt: *"Top banner with the claim; four equal columns below, each a bold label and one short line; the first column's rule in blue."*
 
-**Why it works:** the reader sees the structure (one claim, four supports) before reading any words. The source's six mixed bullets hid that.
+**Why it works:** the reader sees the structure (one claim, four supports) before reading any words. The source's six mixed bullets hid that. The first bullet ("LPG, e-cooking and ethanol have the highest … benefits") was dropped, not shortened: the study's own net-benefit mix gives ethanol 1% of stoves and does not select e-cooking, so the claim would mislead. Shortening must never harden a claim.

@@ -1,6 +1,6 @@
 # Bench results: real-world decks, Haiku, with vs without the Quartermaster
 
-> Latest: **v6 (visual-first card, clean Haiku): preferred on 4 of 6 decks over v5, 13.7 vs 12.7 /18 on rendered slides; glance 1.3 vs 0.0; but honesty fell 2.0 → 1.5** (see v6 below). v5 (clean Haiku, no advisor): 13.5/16 vs 9.3 for no pack. Earlier sections are kept for history.
+> Latest: **v6 (visual-first card, clean Haiku) vs v5, judged blind on rendered slides: 14.5 vs 13.2 /18, preferred on 4 of 6, glance 1.5 vs 0.7; but honesty fell 2.0 → 1.7 and numbers 1.8 → 1.3** (see v6 below; owner decision pending). v5 (clean Haiku, no advisor): 13.5/16 vs 9.3 for no pack. Earlier sections are kept for history.
 >
 > **Setup caveat (applies to every run, v1–v3, all arms):** the Haiku runs were Claude Code subagents, and the harness gave each one an `advisor` tool backed by a stronger model, which every run called 2–3 times. All arms had the same access, so the A-vs-B comparison is fair. But the absolute results are "Haiku plus a few reviews by a stronger model", not Haiku alone. A clean Haiku-only re-run (e.g. via the API) is still to do.
 
@@ -237,26 +237,37 @@ See [README.md](README.md). Raw inputs, outputs and blinded judge files are in `
 ## v6: visual-first builder, judged on rendered slides (2026-12-03)
 **Question:** does the visual-first card (spec v2: relationship → pattern → focal, a 30-word live budget, chart annotations) make slides land faster, without losing what v5 got right?
 
-**Method:** same 6 decks and the same clean method as v5: Haiku, run from a folder outside the repo, advisor disabled, Read tool only. Transcripts confirm each run read only `QUARTERMASTER.md`, `input.md` and the 5 slide images (about $0.02 per deck). Both v5 (the v5 card's outputs, unchanged) and v6 specs were **drawn by `render/render_deck.py`**. A blind Sonnet judge saw the original deck, both specs and both sets of rendered PNGs, in random X/Y order, and scored them with [judge-rubric-v6.md](judge-rubric-v6.md): the v5 rubric plus **criterion 9, "3-second glance"**, scored on the rendered slides (max 18). Outputs: `runs/<deck>/C6-clean.md`; judge outputs: `runs/judge6-r1.md`, `runs/judge6-r2.md`; mapping: `runs/judge6-mapping.json`.
+**Method:** the same 6 decks and the same clean method as v5:
+- **Builder runs:** Haiku, run from a folder outside the repo, advisor disabled, Read tool only. Transcripts confirm each run read only `QUARTERMASTER.md`, `input.md` and the 5 slide images (about $0.02 per deck).
+- **Rendering:** both arms' specs were drawn by `render/render_deck.py`. For v5, that is the v5 card's outputs, unchanged.
+- **Judging:** a blind Sonnet judge saw the original deck, both specs and both sets of rendered PNGs, in random X/Y order. It scored them with [judge-rubric-v6.md](judge-rubric-v6.md): the v5 rubric plus **criterion 9, "3-second glance"**, scored on the rendered slides (max 18).
+- **Files:** outputs in `runs/<deck>/C6-clean.md`; judge outputs in `runs/judge6-r1.md`, `-r2.md` and `-r3.md`; the X/Y mapping in `runs/judge6-mapping.json`.
 
-**Two judge runs.** Run 1 exposed renderer bugs: long sentences set at proof size, a literal "none" box from `side: none`, short names like `CB2` not matching "CB2 (2026–30)", and a "no data" chart drawn as an error. The judges marked v6 down for broken-looking slides. We fixed the renderer (not the specs) and re-ran the same judge on the same specs. Both runs are reported.
+**Three judge runs. Only run 3 is a fair comparison.** All three runs judged the same specs.
+- **Run 1** exposed renderer bugs that made v6 slides look broken:
+  - long sentences set at proof size;
+  - a literal "none" box;
+  - short labels not matching the data;
+  - a "no data" chart drawn as an error.
+- **Run 2** fixed those, but v5 specs (v1 format: `layout`/`body`, no `pattern:`) were still drawn as text, even where they carried `chart_data`. **That handicapped v5.**
+- **Run 3** draws v1 specs that have chart values as charts, with their callout beside them. It also fixes three `chart_data` key collisions (`Total=` and `ref=` in v1 charts, `metric=`) and a rounding bug that showed a 15.8 target line as "16". In run 3, 14 v5 slides render as charts.
 
-| Deck | Run 1 v5 | Run 1 v6 | Run 2 v5 | Run 2 v6 | Run 2 preferred |
+| Deck | Run 1 v5 / v6 | Run 2 v5 / v6 | **Run 3 v5** | **Run 3 v6** | Run 3 preferred |
 |---|---|---|---|---|---|
-| GAO ADA briefing | 11 | **14** | 13 | **17** | v6 |
-| Kenya clean cooking | **12** | 11 | **13** | 11 | v5 |
-| Bioplastic sorting | 14 | 14 | **14** | 13 | v5 |
-| Ireland carbon budgets | **13** | 9 | 11 | **13** | v6 |
-| Mexico auto market | **14** | 12 | 13 | **14** | v6 |
-| PV circular economy | 10 | **14** | 12 | **14** | v6 |
-| **Mean (/18)** | 12.3 | 12.3 | 12.7 | **13.7** | **v6 4/6** |
+| GAO ADA briefing | 11 / 14 | 13 / 17 | 14 | **17** | v6 |
+| Kenya clean cooking | 12 / 11 | 13 / 11 | 13 | 13 | v5 |
+| Bioplastic sorting | 14 / 14 | 14 / 13 | **15** | 12 | v5 |
+| Ireland carbon budgets | 13 / 9 | 11 / 13 | 12 | **14** | v6 |
+| Mexico auto market | 14 / 12 | 13 / 14 | 14 | **16** | v6 |
+| PV circular economy | 10 / 14 | 12 / 14 | 11 | **15** | v6 |
+| **Mean (/18)** | 12.3 / 12.3 | 12.7 / 13.7 | **13.2** | **14.5** | **v6 4/6** |
 
-Run 2 criterion means (/2):
+Run 3 criterion means (/2):
 
 | | So-what | Logic | Titles | Evidence | Numbers | Honesty | Ask | Usability | **Glance** |
 |---|---|---|---|---|---|---|---|---|---|
-| v5 | 2.0 | 1.7 | 1.8 | 1.0 | 1.8 | **2.0** | 1.3 | 1.0 | **0.0** |
-| v6 | 1.7 | 1.7 | 1.7 | 1.2 | 1.7 | **1.5** | 1.7 | 1.5 | **1.3** |
+| v5 | 2.0 | 1.7 | 1.5 | 1.0 | **1.8** | **2.0** | 1.5 | 1.0 | 0.7 |
+| v6 | 2.0 | 1.7 | 1.7 | 1.3 | **1.3** | **1.7** | 1.7 | 1.7 | **1.5** |
 
 Spec-level measures (main-deck slides, no judge involved):
 
@@ -269,11 +280,20 @@ Spec-level measures (main-deck slides, no judge involved):
 | Slides with a drawable chart | 12 | 6 |
 | Invented numbers (judge) | 0 | 0 |
 
-**What improved:** slides got visual (32% → 74%), shorter (45 → 33 words) and faster to read (glance 0.0 → 1.3; usability 1.0 → 1.5). Judges' reasons name the target line, big numbers and pillars "landing at a glance". Decks also got shorter (37 → 31 main slides), and the ask improved (1.3 → 1.7).
+**What improved:**
+- Slides became more visual (32% → 74%) and shorter (45 → 33 words).
+- They were faster to read: glance rose 0.7 → 1.5 and usability 1.0 → 1.7.
+- Decks got shorter (37 → 31 main slides).
 
-**What got worse (must fix before claiming a win):**
-1. **Honesty 2.0 → 1.5.** On Kenya, v6 kept the source's "e-cooking and ethanol are best" claim in a title although the model's own mix contradicts it, and put the unquantified "poor households" claim in a title. On Ireland, v6 was judged less careful about "modelled" versus "will". On PV, it stated a 2017 EU-only rule in the present tense. The pattern: compressing to short labels drops the qualifiers (modelled, the source claims, as of 2017). Logged as **L10** (proposed, needs owner approval).
-2. **Fewer real charts (12 → 6).** Some number comparisons became pillars or big numbers instead of charts. Evidence still edged up (1.0 → 1.2), but pillars are being over-used as the default exec-summary pattern (11 of 31 slides).
-3. **Still over budget.** 19 of 31 v6 main slides exceed 30 words; pillars and text rows are the worst. The renderer now warns, and shrinks to fit like PowerPoint's autofit.
+The judges' reasons name the target line, big numbers and one-accent pillars.
 
-**Caveats:** one judge model, two runs; scores for the *same* v5 specs moved by up to ±2 between runs (e.g. GAO 11 → 13), so per-deck differences of 1–2 points are noise. Blinding is imperfect: v6 specs carry `pattern:` lines, so a judge can tell the versions apart. The rendered images come from our own renderer, which still has limits (for example, no scatter); a v6 slide judged in PowerPoint could look better or worse. The run 2 gain partly reflects renderer fixes made after run 1, though no spec was changed.
+**What got worse. These must be fixed before calling v6 a win; the owner decides whether to keep it:**
+1. **Honesty fell 2.0 → 1.7.** It dropped on Kenya in all three runs. On Kenya, v6 kept the source's "e-cooking and ethanol are best" claim in a title, though the model's own mix contradicts it, and put the unquantified "poor households" claim in another title. It also dropped on Ireland in runs 2 and 3 ("modelled" vs "will"). The pattern is that compressing a slide to short labels drops the qualifier. Logged as **L10** (proposed).
+2. **Numbers fell 1.8 → 1.3.** There was one arithmetic slip in Mexico's ledger (€27,389 should be €27,383) and one off-by-one in Bioplastic's. Bioplastic's headline also quoted €36.9M before contingency, while the ask uses €40.5M.
+3. **Fewer real charts (12 → 6).** Some number comparisons became pillars or big numbers. Pillars are over-used as the exec-summary default (11 of 31 slides). Logged as **L11** (proposed).
+4. **Still over budget.** 19 of 31 v6 main slides exceed 30 words, with pillars and text rows the worst. The renderer now warns, and shrinks to fit like PowerPoint's autofit.
+
+**Caveats:**
+- One judge model. Scores for the *same* v5 specs moved by up to ±2 between runs, so per-deck differences of 1–2 points are noise.
+- Blinding is imperfect: v6 specs carry `pattern:` lines.
+- Our renderer still lacks some forms (scatter, Gantt), and v1 specs drawn by it may look worse than a human would build them in PowerPoint.

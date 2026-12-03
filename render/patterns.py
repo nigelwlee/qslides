@@ -150,6 +150,11 @@ def options(slide, w=CW, h=CH):
 
 
 # ------------------------------------------------------------------ annotated charts
+def _is_hl(k, hl):
+    """highlight=Army,Air Force marks both."""
+    return bool(hl) and k in [x.strip() for x in hl.split(",")]
+
+
 def chart(slide, w=CW, h=CH):
     cd = chart_data(slide.get("chart_data"))
     if not cd or not cd[1]:
@@ -158,7 +163,8 @@ def chart(slide, w=CW, h=CH):
                 f"justify-content:center;text-align:center;padding:20px;color:{MUTED};font-size:14px'>Chart not drawn: no printed values.<br>{esc(note)}</div>")
     meta, data = cd
     t = meta.get("type", "column").lower()
-    raw = [x for _, v in data for x in re.split(r"[,>]", v)]
+    t = next((n for n in ("waterfall", "mekko", "slope", "line", "column", "bar") if n in t), t)  # "horizontal bar" -> bar
+    raw = [x for _, v in data for x in re.split(r"[,>]", v)] + [l.split(":")[-1] for l in meta["line"]]
     DP["n"] = max([len(x.strip().split(".")[1].rstrip("%")) if "." in x else 0 for x in raw] + [0]) if t != "mekko" else None
     try:
         return _chart(meta, data, t, w, h)
@@ -168,16 +174,31 @@ def chart(slide, w=CW, h=CH):
 
 def _chart(meta, data, t, w, h):
     unit, hl = meta.get("unit", ""), meta.get("highlight", "")
+    if t in ("column", "bar") and meta.get("x") and len(data) == 1 and "," in data[0][1]:
+        xs = [x.strip() for x in meta["x"].split(",")]  # one series over x: 'x=Q1,Q2,Q3; Share=15.00,15.91,15.34'
+        vs = [v.strip() for v in data[0][1].split(",")]
+        if len(xs) != len(vs):
+            raise SpecError("x labels and values differ in count")
+        data = list(zip(xs, vs))
     if t == "column":
         return ann_columns(meta, [(k, num(v)) for k, v in data], w, h)
     if t == "waterfall":
+        data = list(data)
+        if not meta.get("start") and data and not data[0][1].lstrip().startswith(("+", "-", "−")):
+            meta["start"] = f"{data[0][0]}:{data[0][1]}"  # v1: first unsigned value is the base
+            data = data[1:]
+        if data and data[-1][0].lower() in ("total", "end", "final") and not data[-1][1].lstrip().startswith(("+", "-", "−")):
+            e_lab, e_val = data.pop()  # v1: a closing 'Total=40.5' bar; check it against the steps
+            calc = num(meta["start"].split(":")[1]) + sum(num(v) for _, v in data)
+            check(e_val, calc, f"waterfall end '{e_lab}'")
+            meta.setdefault("end", e_lab)
         return ann_waterfall(meta, [(k, num(v)) for k, v in data], w, h)
     if t == "bar":
         return ann_bars(meta, [(k, num(v)) for k, v in data], w, h)
     if t == "mekko":
         return mekko(meta, data, w, h)
     if t == "slope":
-        rows = [(k, num(v.split(">")[0]), num(v.split(">")[1]), k == hl) for k, v in data]
+        rows = [(k, num(v.split(">")[0]), num(v.split(">")[1]), _is_hl(k, hl)) for k, v in data]
         vals = [x for _, a, b, _ in rows for x in (a, b)]
         lo, hi = min(vals), max(vals)
         pad = (hi - lo) * 0.1 or 1
@@ -188,7 +209,7 @@ def _chart(meta, data, t, w, h):
         series = [(k, [num(x) for x in v.split(",")]) for k, v in data]
         vals = [x for _, s in series for x in s]
         lo, hi = min(0, min(vals)), max(vals) * 1.1
-        ser = [(k, s, ACCENT if k == hl else GREY, 3.5 if k == hl else 2, k == hl) for k, s in series]
+        ser = [(k, s, ACCENT if _is_hl(k, hl) else GREY, 3.5 if _is_hl(k, hl) else 2, _is_hl(k, hl)) for k, s in series]
         return line_chart(ser, xs, w, h, lo, hi, point_labels=len(series) == 1, fmt=lambda v: fmt_num(v, unit))[0]
     raise SpecError(f"chart type '{t}' not supported yet")
 
@@ -234,7 +255,7 @@ def ann_columns(meta, data, w, h):
         out.append(text((x0 + x1) / 2, top - ann_space - 4, "Forecast", 11, MUTED, "middle", "bold"))
     for i, (k, v) in enumerate(data):
         x, y = X(i) - bw / 2, Y(v)
-        focal = k == hl
+        focal = _is_hl(k, hl)
         col = ACCENT if focal else GREY
         if k in fc:
             out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='#fff' stroke='{MUTED}' stroke-dasharray='4,3'/>")
@@ -296,7 +317,7 @@ def ann_waterfall(meta, steps, w, h):
     out = []
     for i, (k, a, b, kind) in enumerate(bars):
         x = X(i) - bw / 2
-        focal = k == hl
+        focal = _is_hl(k, hl)
         if kind == "base":
             col = INK if not focal else ACCENT
             label = fmt_num(b, unit)
@@ -350,7 +371,7 @@ def ann_bars(meta, data, w, h):
     """Sorted horizontal bars; line=Target:15.8 draws a vertical reference line."""
     unit, hl = meta.get("unit", ""), meta.get("highlight", "")
     if any(v < 0 for _, v in data):  # variance bars: zero line in the middle, negatives in red
-        rows = [(k, v, k == hl or v < 0) for k, v in data]
+        rows = [(k, v, _is_hl(k, hl) or v < 0) for k, v in data]
         return hbar(rows, w, min(h, 46 * len(rows)), lambda v: signed(v, unit if unit in ("%", "pp") else ""), zero_line=True)
     lines = [(l.split(":")[0], num(l.split(":")[1])) for l in meta["line"]]
     n = len(data)
@@ -362,7 +383,7 @@ def ann_bars(meta, data, w, h):
     out = []
     for i, (k, v) in enumerate(data):
         y, bh = top + i * row + row * 0.2, row * 0.6
-        focal = k == hl
+        focal = _is_hl(k, hl)
         col = ACCENT if focal else GREY
         out.append(f"<rect x='{X(0):.1f}' y='{y:.1f}' width='{X(v) - X(0):.1f}' height='{bh:.1f}' fill='{col}'/>")
         out.append(text(lab_w, y + bh / 2 + 4, k, 13, INK, "end", "bold" if focal else "normal"))
@@ -393,7 +414,7 @@ def mekko(meta, data, w, h):
         y = top
         for i, (k, sv) in enumerate(segs):
             hh = sv[j] / 100 * ph
-            focal = k == hl
+            focal = _is_hl(k, hl)
             out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{ww:.1f}' height='{hh:.1f}' fill='{ACCENT if focal else shades[i % 5]}' stroke='#fff' stroke-width='2'/>")
             if hh > 14:
                 out.append(text(x + ww / 2, y + hh / 2 + 4, f"{sv[j]:g}%", 11, "#fff" if focal else INK, "middle", "bold" if focal else "normal"))

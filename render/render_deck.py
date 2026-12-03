@@ -18,7 +18,27 @@ from slidekit import CSS, INK, MUTED, RED, good, screenshot  # noqa: E402
 from spec import SpecError, items, parse_specs, words  # noqa: E402
 
 
+def _none(v):
+    return not v or v.strip().lower().strip("`") in ("none", "n/a", "-", "")
+
+
+def v1_upgrade(slide):
+    """A v1 spec (layout/body, no pattern) that has chart values is drawn as a chart, with its callout
+    and up to two body lines beside it, so v1 decks are not shown as text when they planned a chart."""
+    from spec import chart_data
+    cd = chart_data(slide.get("chart_data"))
+    if slide.get("pattern") or not (cd and cd[1]):
+        return slide
+    s = dict(slide, pattern="chart")
+    pts = ([] if _none(slide.get("callout")) else [slide["callout"]]) + \
+          [b.strip().lstrip("-").strip() for b in (slide.get("body") or "").splitlines() if b.strip()]
+    if pts:
+        s["side"] = "\n".join("- " + p for p in pts[:3])
+    return s
+
+
 def content(slide):
+    slide = v1_upgrade(slide)
     name = ((slide.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")  # "chart (column)" -> chart
     fn = PATTERNS.get(name, text_rows)
     if slide.get("side") and slide["side"].strip().lower() not in ("none", "n/a", "-"):

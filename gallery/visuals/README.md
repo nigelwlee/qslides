@@ -2,6 +2,8 @@
 
 One worked example per visual pattern, built from **real public decks** (GAO, public domain; Zenodo decks, CC BY 4.0). Each `.md` holds the text-wall "before" spec, the visual "after" spec, the rule it applies, and how to build it in PowerPoint, Google Slides, Canva or Copilot. Each image is drawn by `render/render_deck.py` from exactly those specs: run `python3 maintainer/render_visuals.py` to rebuild them.
 
+**Read these right:** a "before" is the source's own text or a typical text version of it, written for this gallery to show the problem; it is not a quote of a source slide. An "after" shows only the visual fields. A full spec also carries `so_what`, `numbers` (every derived value with its calculation) and `notes`; see [skills/slide-builder](../../skills/slide-builder/SKILL.md).
+
 The examples are our own work. They apply ideas from Zelazny, the FT Visual Vocabulary, Duarte, Knaflic and consulting chart practice (see [sources](../../references/sources.md)); no images or text from those works are reproduced.
 
 | | Pattern |

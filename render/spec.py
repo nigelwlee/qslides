@@ -77,6 +77,14 @@ def chart_data(line):
         kl = k.lower()
         if kl in ("line", "diff", "cagr"):
             meta[kl].append(v)
+        elif kl == "ref":  # v1 spelling of a reference line: ref=15.8 (note) -> line=Reference:15.8
+            m = re.match(r"^[-+]?[\d.,]+", v)
+            if m:
+                meta["line"].append("Reference:" + m.group(0))
+        elif kl == "metric":
+            meta[kl] = v
+        elif kl in ("total", "end") and k[0].isupper() and not v.lstrip().startswith(("+", "-", "−", "±")):
+            data.append((k, v))  # 'Total=40.5' is a bar, not the 'total=+n' annotation
         elif kl in ("type", "unit", "highlight", "x") + ANNOT:
             meta[kl] = v
         else:
