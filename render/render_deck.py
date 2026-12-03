@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from patterns import CH, CW, GAP, PATTERNS, SIDE_W, side, text_rows  # noqa: E402
+from patterns import CH, CW, GAP, IMG_BASE, PATTERNS, SIDE_W, side, text_rows  # noqa: E402
 from slidekit import CSS, INK, MUTED, RED, good, screenshot  # noqa: E402
 from spec import SpecError, items, parse_specs, words  # noqa: E402
 
@@ -45,6 +45,11 @@ def content(slide):
         return (f"<div style='display:flex;gap:{GAP}px'>{fn(slide, CW - SIDE_W - GAP, CH)}"
                 f"<div style='border-left:1px solid #E5E7EB;padding-left:{GAP - 8}px'>{side(slide)}</div></div>")
     return fn(slide)
+
+
+def budget(slide):
+    """Live word budget: 30 words of running text, 45 for panels (2-3 linked points)."""
+    return 45 if (slide.get("pattern") or "").strip().lower().startswith("panels") else 30
 
 
 def sub_line(slide):
@@ -88,12 +93,14 @@ def main():
     out = Path(args[1]) if len(args) > 1 else src.with_suffix("")
     out.mkdir(parents=True, exist_ok=True)
     slides = parse_specs(src.read_text(encoding="utf-8"))
+    IMG_BASE[0] = src.resolve().parent  # image paths in the spec are relative to the deck file
     panels = []
     for i, s in enumerate(slides, 1):
         panel = slide_html(s, s["id"])
         panels.append(panel)
         wc = words(s)
-        flag = "  ⚠ over the 30-word live budget" if wc > 30 and not str(s["id"]).startswith("A") else ""
+        cap = budget(s)
+        flag = f"  ⚠ over the {cap}-word live budget" if wc > cap and not str(s["id"]).startswith("A") else ""
         print(f"slide {s['id']:>3}  pattern={s.get('pattern', '-'):12}  words={wc}{flag}")
         if "--html-only" not in sys.argv:
             screenshot(page_html(panel), str(out / f"slide-{s['id']}.png"), width=800, height=450)

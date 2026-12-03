@@ -61,5 +61,44 @@ try:
 except SpecError:
     ok(True, "refuses vega with external data")
 
+# 4. Panels: 2-3 linked points, one mini-visual each; images must exist; ranges must contain their value.
+import base64, tempfile  # noqa: E402
+from patterns import IMG_BASE  # noqa: E402
+from spec import words  # noqa: E402
+tmp = Path(tempfile.mkdtemp())
+(tmp / "shot.png").write_bytes(base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="))
+IMG_BASE[0] = tmp
+good = """  - panel: 1 | Viewers go to a few shows
+  - stat: ~86% | of viewers watch the top 10 | 78-94
+  - panel: 2 | Start with anchors
+  - tier: 10 anchors | big shows | focal
+  - tier: 20-30 regulars | weekly shows
+  - tier: ~60 self-serve | long tail
+  - panel: 3 | Where we find them
+  - row: 1 | already on our platform | one named store | image=shot.png
+  - row: 4 | live elsewhere | four named stores
+  - how: Message the owner, then visit the store"""
+html = PATTERNS["panels"]({"visual": good})
+ok("data:image/png;base64" in html and "Widths show order" in html, "panels: renders stat, tiers, rows and an embedded image")
+ok(words({"pattern": "panels", "visual": good}) <= 45 and "shot" not in " ".join(
+    good.split("image=")[0:1]), "panels: image paths don't count as words")
+for name, vis in {
+    "missing image": good.replace("shot.png", "nope.png"),
+    "value outside range": good.replace("78-94", "88-94"),
+    "part over whole": good.replace("~86% | of viewers watch the top 10 | 78-94", "60 of 54 | cases"),
+    "one panel": "  - panel: 1 | Only\n  - stat: 5 | things",
+    "two focal": good.replace("long tail", "long tail | focal").replace("big shows | focal", "big shows | focal"),
+    "mixed visuals": good.replace("  - panel: 2 | Start with anchors\n", ""),
+}.items():
+    try:
+        PATTERNS["panels"]({"visual": vis.replace("\\n", "\n")})
+        ok(False, f"panels: refuses {name}")
+    except SpecError:
+        ok(True, f"panels: refuses {name}")
+from render_deck import slide_html  # noqa: E402
+ok("Not rendered" in slide_html({"id": "x", "title": "t", "pattern": "panels", "visual": good.replace("shot.png", "nope.png")}, 1),
+   "panels: a missing image shows 'Not rendered', never a blank box")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

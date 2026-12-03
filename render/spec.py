@@ -48,7 +48,9 @@ def words(slide):
     """Words of running text on the slide, for the word budget. Not counted: title, source, notes, numbers,
     and labels (the first part of a multi-part line, e.g. a step, pillar or axis name)."""
     parts = [p[1:] if len(p) > 1 else p for r, p, _ in items(slide.get("visual", "")) + items(slide.get("side", ""))
-             if r not in ("label", "header", "criteria", "axes", "quadrant", "scale")]
+             if r not in ("label", "header", "criteria", "axes", "quadrant", "scale", "image")]
+    parts = [[x for x in p if not x.lower().startswith("image=")] for p in parts]  # image paths aren't words
+    parts += [p[1:] for r, p, _ in items(slide.get("visual", "")) if r == "image" and len(p) > 1]  # captions only
     text = " ".join(" ".join(p) for p in parts)
     if not slide.get("visual"):
         text += " " + slide.get("body", "")

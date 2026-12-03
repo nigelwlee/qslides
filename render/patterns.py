@@ -3,8 +3,10 @@
 The renderer draws only what the spec states. Annotations (diff, cagr, total) are recomputed from the
 data and must match the stated label, or the slide fails to render (SpecError) instead of misleading.
 """
+import base64
 import math
 import re
+from pathlib import Path
 from html import escape as esc
 
 from slidekit import ACCENT, GREY, INK, LIGHT, MUTED, RED, hbar, line_chart, slope, svg, text
@@ -15,6 +17,7 @@ SIDE_W, GAP = 232, 28  # optional side panel (chart left, short points right)
 SOFT = "#EEF2FF"       # light tint of the accent, for focal fills
 
 
+IMG_BASE = [Path.cwd()]  # folder that relative image paths resolve from; render_deck sets it to the deck's folder
 DP = {"n": None}  # decimals for the chart being drawn: one precision per chart (board-style rule)
 
 
@@ -488,11 +491,13 @@ def pillars(slide, w=CW, h=CH):
         raise SpecError("pillars needs 2-5 'pillar: label | proof | detail' lines")
     head = (f"<div style='background:{INK};color:#fff;font-size:16px;font-weight:700;padding:12px 16px;margin-bottom:16px'>"
             f"{esc(top[0])}</div>") if top else ""
+    cols = [(_split_img(p), f) for p, f in cols]
     body = "".join(
         f"<div style='flex:1;border-top:4px solid {ACCENT if f else GREY};padding-top:10px'>"
-        f"<div style='font-size:15px;font-weight:700;color:{INK}'>{esc(p[0])}</div>"
+        + (img_tag(im, "100%", 96, p[0], "margin-bottom:8px") if im else "")
+        + f"<div style='font-size:15px;font-weight:700;color:{INK}'>{esc(p[0])}</div>"
         + (_proof(p[1], f) if len(p) > 1 else "")
-        + (para(p[2], 13, MUTED, 400, "margin-top:4px") if len(p) > 2 else "") + "</div>" for p, f in cols)
+        + (para(p[2], 13, MUTED, 400, "margin-top:4px") if len(p) > 2 else "") + "</div>" for (p, im), f in cols)
     return f"<div style='width:{w}px'>{head}<div style='display:flex;gap:20px'>{body}</div></div>"
 
 
@@ -594,6 +599,139 @@ def text_rows(slide, w=CW, h=CH):
     return f"<div style='width:{w}px'>{''.join(out)}</div>"
 
 
+# ------------------------------------------------------------------ images (source screenshots, mock-ups)
+MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
+        ".svg": "image/svg+xml"}
+
+
+def _split_img(parts):
+    """Pull an 'image=path' part out of a role's parts -> (other parts, path or None)."""
+    rest = [x for x in parts if not x.lower().startswith("image=")]
+    im = next((x.split("=", 1)[1].strip() for x in parts if x.lower().startswith("image=")), None)
+    return rest, im
+
+
+def img_tag(path, w, h, alt, extra=""):
+    """A local image embedded as a data URI, cropped to fill w x h. A missing file fails the slide (never a blank box)."""
+    f = Path(path).expanduser()
+    f = f if f.is_absolute() else IMG_BASE[0] / f
+    if f.suffix.lower() not in MIME:
+        raise SpecError(f"image '{path}': use png, jpg, webp, gif or svg")
+    if not f.is_file():
+        raise SpecError(f"image not found: {path}")
+    uri = f"data:{MIME[f.suffix.lower()]};base64," + base64.b64encode(f.read_bytes()).decode()
+    ww = w if isinstance(w, str) else f"{w}px"
+    return (f"<img src='{uri}' alt='{esc(alt)}' style='display:block;width:{ww};height:{h}px;object-fit:cover;"
+            f"object-position:top;border:1px solid {LIGHT};{extra}'>")
+
+
+# ------------------------------------------------------------------ panels (2-3 linked points, one mini-visual each)
+def _stat(p, f, w):
+    """stat: value | caption | lo-hi. A % value gets a 0-100% bar ('a of b' a bar of b); a range draws as a whisker and must contain the value."""
+    val = p[0]
+    out = (f"<div style='font-size:44px;font-weight:700;line-height:1;color:{ACCENT if f else INK}'>{esc(val)}</div>"
+           + (para(p[1], 12.5, INK, 400, "margin:6px 0 8px") if len(p) > 1 else ""))
+    frac = re.fullmatch(r"\s*([\d.,]+)\s+of\s+([\d.,]+)\s*", val)
+    if frac:  # "22 of 54": a bar of the stated whole
+        a, b = num(frac.group(1)), num(frac.group(2))
+        if not 0 <= a <= b:
+            raise SpecError(f"stat {val}: the part must be between 0 and the whole")
+        bar = (f"<rect x='0' y='6' width='{w}' height='14' fill='{LIGHT}'/>"
+               f"<rect x='0' y='6' width='{a / b * w:.1f}' height='14' fill='{ACCENT if f else GREY}'/>"
+               + text(0, 32, "0", 10, MUTED) + text(w, 32, frac.group(2), 10, MUTED, "end"))
+        return out + svg(w, 36, bar)
+    if "%" in val:
+        v = num(val.lstrip("~≈<>"))
+        if not 0 <= v <= 100:
+            raise SpecError(f"stat {val}: a share must be 0-100%")
+        x = lambda t: t / 100 * w
+        bar = (f"<rect x='0' y='6' width='{w}' height='14' fill='{LIGHT}'/>"
+               f"<rect x='0' y='6' width='{x(v):.1f}' height='14' fill='{ACCENT if f else GREY}'/>")
+        if len(p) > 2 and p[2]:
+            lo, hi = [num(t) for t in re.split(r"\s*[-–]\s*", p[2].replace("%", ""), maxsplit=1)]
+            if not lo <= v <= hi:
+                raise SpecError(f"stat {val}: outside its stated range {p[2]}")
+            for a, b, c, d in ((x(lo), 13, x(hi), 13), (x(lo), 7, x(lo), 19), (x(hi), 7, x(hi), 19)):
+                bar += f"<line x1='{a:.1f}' y1='{b}' x2='{c:.1f}' y2='{d}' stroke='{INK}' stroke-width='1.5'/>"
+        bar += text(0, 32, "0%", 10, MUTED) + text(w, 32, "100%", 10, MUTED, "end")
+        out += svg(w, 36, bar)
+    return out
+
+
+def _tiers(ts, w):
+    """tier: label | note | focal. Widths only show order (smallest tier on top); they are not to scale."""
+    n = len(ts)
+    rows = []
+    for i, (p, f) in enumerate(ts):
+        frac = 0.45 + 0.55 * (i / (n - 1) if n > 1 else 1)
+        bg, fg = (ACCENT, "#fff") if f else ((GREY, INK) if i % 2 == 0 else (LIGHT, INK))
+        rows.append(f"<div style='width:{int(w * frac)}px;margin:0 auto 4px;padding:9px 6px;background:{bg};color:{fg};text-align:center'>"
+                    f"<div style='font-size:14px;font-weight:700'>{esc(p[0])}</div>"
+                    + (f"<div style='font-size:11px;opacity:.85'>{esc(p[1])}</div>" if len(p) > 1 else "") + "</div>")
+    return "".join(rows) + para("Widths show order, not size", 10, MUTED, 400, "text-align:center;margin-top:2px")
+
+
+def _rows(rs, w):
+    """row: count | label | detail | image=path. The count is the evidence; the thumbnail shows the real thing."""
+    out = []
+    for p, f in rs:
+        p, im = _split_img(p)
+        cnt, lab, det = (p + ["", "", ""])[:3]
+        out.append(f"<div style='display:flex;gap:8px;align-items:center;margin-bottom:8px'>"
+                   + (img_tag(im, 72, 46, lab or cnt, "flex:none") if im else "")
+                   + f"<div style='min-width:0'><div style='font-size:12.5px;color:{INK}'>"
+                   f"<b style='font-size:17px;color:{ACCENT if f else INK}'>{esc(cnt)}</b> <b>{esc(lab)}</b></div>"
+                   + (para(det, 11, MUTED, 400, "line-height:1.3") if det else "") + "</div></div>")
+    return "".join(out)
+
+
+def panels(slide, w=CW, h=CH):
+    """panel: n | heading, then ONE mini-visual: stat (one line), tier (2-4 lines), row (1-4 lines) or image (path | caption).
+    Optional 'how: line' runs under the panels. One focal across the whole slide."""
+    it = items(slide.get("visual"))
+    groups, how = [], None
+    for r, p, f in it:
+        if r == "panel":
+            groups.append({"head": p, "parts": []})
+        elif r == "how":
+            how = " | ".join(p)
+        elif r in ("stat", "tier", "row", "image"):
+            if not groups:
+                raise SpecError(f"panels: '{r}:' comes before any 'panel:' line")
+            groups[-1]["parts"].append((r, p, f))
+    if not 2 <= len(groups) <= 3:
+        raise SpecError("panels needs 2-3 'panel: n | heading' lines")
+    if sum(f for g in groups for _, _, f in g["parts"]) > 1:
+        raise SpecError("panels: mark at most one element focal across the slide")
+    gap = 24
+    pw = int((w - gap * (len(groups) - 1)) / len(groups))
+    cols = []
+    for g in groups:
+        kinds = {r for r, _, _ in g["parts"]}
+        if len(kinds) != 1:
+            raise SpecError(f"panel '{' '.join(g['head'])}' needs exactly one kind of mini-visual (stat, tier, row or image)")
+        kind = kinds.pop()
+        parts = [(p, f) for _, p, f in g["parts"]]
+        if kind == "stat":
+            body = _stat(parts[0][0], parts[0][1], pw - 10)
+        elif kind == "tier":
+            body = _tiers(parts, pw)
+        elif kind == "row":
+            body = _rows(parts, pw)
+        else:
+            p, f = parts[0]
+            body = img_tag(p[0], "100%", 140, p[1] if len(p) > 1 else "image") + (para(p[1], 11, MUTED, 400, "margin-top:4px") if len(p) > 1 else "")
+        hd = g["head"]
+        num_, txt = (hd[0], hd[1]) if len(hd) > 1 else ("", hd[0])
+        cols.append(f"<div style='width:{pw}px'><div style='border-top:3px solid {INK};padding-top:6px;margin-bottom:10px;"
+                    f"font-size:13px;font-weight:700;color:{INK};line-height:1.3'>"
+                    + (f"<span style='color:{ACCENT}'>{esc(num_)}</span>&nbsp; " if num_ else "") + f"{esc(txt)}</div>{body}</div>")
+    foot = (f"<div style='margin-top:10px;background:{SOFT};padding:7px 10px;font-size:12.5px;color:{INK}'>{esc(how)}</div>"
+            if how else "")
+    return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;justify-content:space-between'>"
+            f"<div style='display:flex;gap:{gap}px'>{''.join(cols)}</div>{foot}</div>")
+
+
 PATTERNS = {"big-number": big_number, "before-after": before_after, "progress": progress, "options": options,
-            "matrix": matrix, "flow": flow, "timeline": timeline, "pillars": pillars, "chart": chart,
+            "matrix": matrix, "flow": flow, "timeline": timeline, "pillars": pillars, "panels": panels, "chart": chart,
             "evidence": evidence, "table": table, "text-rows": text_rows}
