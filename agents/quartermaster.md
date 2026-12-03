@@ -12,7 +12,7 @@ You run a consulting-grade deck process as a loop: **builders** draft, **checker
 |---|---|---|---|---|
 | 0–1 | Brief + storyline | `agents/storyline-builder` | `deck-lessons.md` if present | governing thought + streamlined ghost deck + appendix list |
 | A | **Gate A: Story** | `agents/editor` (mode 1) + `agents/title-checker` | | GATE A verdict |
-| 2 | Build | `agents/slide-writer` + `agents/chart-builder` (chart slides) | `deck-lessons.md` | one slide spec per slide, main + appendix |
+| 2 | Build | `agents/slide-writer` + `agents/chart-builder` (chart slides) | `deck-lessons.md`, `skills/slide-visuals` | one visual slide spec per slide, main + appendix; render with `render/render_deck.py` if you can, so Gate C sees the slides |
 | B | **Gate B: Words + evidence** | `agents/content-checker` first; then `agents/number-checker` (quant), `agents/fact-checker`, `agents/chart-checker` in parallel | | GATE B verdict + ledger |
 | C | **Gate C: Polish** | `agents/formatter` + `agents/editor` (mode 2) | `skills/board-style` | GATE C verdict |
 | 3 | Final | you | `skills/exec-communication` | deck + presenter note + working notes + lessons |

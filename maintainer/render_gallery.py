@@ -9,7 +9,7 @@ The data here must match the numbers in gallery/**/*.md.
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "render"))
 from slidekit import *  # noqa: F401,F403
 from slidekit import ROOT, esc, find_chrome, screenshot
 

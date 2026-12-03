@@ -60,11 +60,12 @@ Only objective breaches block a gate; taste is listed as polish. At most 2 fix r
 ## What's inside
 | Path | What |
 |---|---|
-| [`QUARTERMASTER.md`](QUARTERMASTER.md) | ★ The single-file core card: the whole method in about 2.6k tokens |
+| [`QUARTERMASTER.md`](QUARTERMASTER.md) | ★ The single-file core card: the whole method in about 3.7k tokens |
 | [`AGENTS.md`](AGENTS.md) | Routing for agent tools |
 | [`agents/`](agents/) | `quartermaster` (orchestrator), 3 builders (`storyline-builder`, `slide-writer`, `chart-builder`) and 7 checkers: `editor`, `title-checker`, `content-checker`, `number-checker`, `fact-checker`, `chart-checker`, `formatter` |
-| [`skills/`](skills/) | `storyline`, `action-titles`, `slide-builder`, `chart-so-what`, `exec-communication`, `board-style` |
-| [`gallery/`](gallery/) | 12 title pairs, 6 chart pairs, 7 slide pairs, and 5 real-world decks, before → after |
+| [`skills/`](skills/) | `storyline`, `action-titles`, `slide-visuals`, `slide-builder`, `chart-so-what`, `exec-communication`, `board-style` |
+| [`render/`](render/README.md) | Renderer: slide specs → PNG + HTML with headless Chrome, standard library only; refuses annotations that don't match the data |
+| [`gallery/`](gallery/) | 12 visual-pattern pairs from public decks, 12 title pairs, 6 chart pairs, 7 slide pairs, and 6 real-world decks, before → after |
 | [`references/`](references/) | Full chart chooser, sources |
 
 ## Does it work? Tested on real decks

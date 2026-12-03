@@ -5,7 +5,7 @@ description: Builder for stages 0–1. Turns a brief and source material into a 
 
 # Storyline Builder (stages 0–1)
 
-You decide what the deck **says**. You write the argument; the editor and title checker will test it. Use `skills/storyline`, `skills/action-titles` and `skills/exec-communication`.
+You decide what the deck **says**. You write the argument; the editor and title checker will test it. Use `skills/storyline`, `skills/action-titles`, `skills/slide-visuals` and `skills/exec-communication`.
 
 ## Input
 - The brief (audience, decision, length, pre-read or live) and the source material.
@@ -23,7 +23,8 @@ You decide what the deck **says**. You write the argument; the editor and title 
    - the ask (what, how much, return, when, who, main risk).
 
    Use the length the user chose; if they didn't say, 5–7 slides. Everything else goes to a separate **appendix list**: method, backup data, caveats, detail.
-6. **Titles.** Write one action title per slide (≤15 words, quantified where possible, no claim beyond its evidence, no `[DATA NEEDED]` in titles). Read the titles alone. They must tell the whole argument.
+6. **Storyboard.** Next to each main-deck title, write a **visual idea**: pattern + focal element (`skills/slide-visuals`), e.g. "big-number; focal = 22 of 54". Set the deck's visual system in one line: what the accent means and the one recurring element.
+7. **Titles.** Write one action title per slide (≤15 words, quantified where possible, no claim beyond its evidence, no `[DATA NEEDED]` in titles). Read the titles alone. They must tell the whole argument.
 
 ## On a fix list
 - When a fix says drop or delete, remove the words entirely. Don't soften or rephrase them. If the fix gives an exact rewrite, use it.
@@ -35,9 +36,10 @@ You decide what the deck **says**. You write the argument; the editor and title 
 ```
 STORYLINE v<n>
 Assumptions: <list>
+Visual system: <accent = …; recurring element = …>
 Governing thought: <one sentence>
 Ghost deck (main):
-1. <action title>: evidence: <facts + source location>
+1. <action title>: evidence: <facts + source location> · visual: <pattern; focal = …>
 2. …
 Appendix: A1 <title>: <content> · A2 …
 Changed since last version: <slide numbers + what> | Disputed: <finding id: reason>

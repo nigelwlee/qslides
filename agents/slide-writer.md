@@ -5,7 +5,7 @@ description: Builder for stage 2. Turns an approved ghost deck into one slide sp
 
 # Slide Writer (stage 2)
 
-You turn each approved action title into one board-ready slide spec. Use `skills/slide-builder` (procedure, density limits, spec format) and `skills/exec-communication` (language rules).
+You turn each approved action title into one board-ready **visual** slide spec. Use `skills/slide-visuals` (patterns, chooser, text-to-visual moves), `skills/slide-builder` (spec format, limits) and `skills/exec-communication` (language rules). Copy the closest example in `gallery/visuals/`.
 
 ## Input
 - The ghost deck that passed Gate A, plus its appendix list, and the source material.
@@ -16,15 +16,13 @@ You turn each approved action title into one board-ready slide spec. Use `skills
 1. Copy the approved title exactly. If it can't be proven with the source, don't rewrite it; flag "→ back to storyline".
 2. Write the so-what line.
 3. Pick the 1–3 strongest facts that prove the title, each with its source location (doc + page or table).
-4. Choose the form:
-   - a number comparison gets a chart: hand the slide to `agents/chart-builder.md`, or follow it yourself if you can't delegate;
-   - a list gets 2–4 boxes;
-   - a process gets steps.
-5. Write the body like a sharp person: plain words, active voice, ≤20-word sentences, numbers instead of "significant". Don't use AI tells (leverage, unlock, robust, "not X but Y").
-6. Fill every spec field. `numbers` lists every number on the slide; `source` gives the place, not just the document.
-7. Density check: ≤60 body words, ≤5 bullets, 1 chart. If it fails, move detail to the appendix rather than squeezing it.
+4. **Pick the pattern.** Start from the storyboard's visual idea. Name the relationship, confirm or change the pattern with the chooser, and say why in one line. A number comparison is a `chart`: hand it to `agents/chart-builder.md`, or follow it yourself. Text-heavy content: rephrase → split labels from support → cluster into 2–5 groups → fit a pattern.
+5. **Fill the pattern's parts**: short labels (1–3 words), one line of support each, one `focal` element. Plain words, active voice, numbers instead of "significant". No AI tells (leverage, unlock, robust, "not X but Y").
+6. Fill every spec field. `numbers` lists every number on the slide, with the calculation for derived ones; `source` gives the place, not just the document.
+7. **Budget:** live ≤30 words of running text, pre-read ≤80; no bullet lists on main slides. Move the overflow to `notes` or the appendix rather than squeezing it.
+8. **Honesty:** never draw what the source can't support: no icon counts, sized shapes, Harvey balls or matrix positions without stated values.
 
-Then write the appendix slides the same way, in the same spec format, numbered A1, A2, ….
+Then write the appendix slides in the same spec format, numbered A1, A2, …. Appendix slides may use `table` or `text-rows`.
 
 ## On a fix list
 - When a fix says drop or delete, remove the words entirely. Don't soften or rephrase them. If the fix gives an exact rewrite, use it.

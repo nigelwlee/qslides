@@ -1,4 +1,4 @@
-"""Shared slide-rendering helpers (HTML/SVG) for the gallery and the bench. Maintainer-only, stdlib only."""
+"""Shared slide-rendering helpers (HTML/SVG) for the renderer, the gallery and the bench. Stdlib only."""
 
 import math
 import os

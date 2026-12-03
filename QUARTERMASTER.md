@@ -20,7 +20,7 @@ Who decides? What decision do we want? What data do we have? **How many main-dec
 1. **Governing thought:** one sentence (≤25 words) answering the audience's main question with a decision or belief. Keep asking "so what?" about the facts until you reach an implication for the audience.
 2. **SCR:** Situation (agreed context) → Complication (what changed, quantified) → Resolution (the governing thought).
 3. **3–5 key points** that prove it. They must be MECE (no overlaps, no gaps) and use one logic type: all reasons, all steps or all options.
-4. **Ghost deck:** one action title per slide. The exec summary goes first and the recommendation on slide 1 or 2, never only at the end.
+4. **Ghost deck (storyboard):** one action title per slide, plus a **visual idea**: the pattern and the one element the eye should land on (e.g. "waterfall; focal = logistics step"). The exec summary goes first and the recommendation on slide 1 or 2, never only at the end. Set the deck's visual system once: what the accent colour means, and one recurring element (e.g. a section tracker).
 5. **Streamlined:** the main deck is only the exec summary, one slide per key point and the ask (the length the user chose; 5–7 if they didn't say). Detail, method, backup data and caveats go in an **appendix**.
 
 ### Action-title formula (every slide)
@@ -45,44 +45,55 @@ Who decides? What decision do we want? What data do we have? **How many main-dec
 
 **Blocking:** editor item 5 or 6, or a title that overclaims. Everything else here is `fix`: apply it before building.
 
-### 2. Build: one slide = one message
-For each title: pick the 1–3 strongest facts → choose the form (a number claim gets a chart, a list gets 2–4 boxes, a process gets steps) → write the slide spec.
+### 2. Build: one slide = one message, shown as a picture
+A slide is read in about 3 seconds. **Show the insight; don't write it.** For each title:
+1. **Relationship:** what does the title claim? Name it (table below).
+2. **Pattern:** pick the visual that shows that relationship. Text-heavy content works too: rephrase it to the essentials, split labels from support, cluster it into 2–5 groups, then pick the pattern that fits the groups (steps → flow, reasons → pillars, choices → options).
+3. **Focus:** one element, the one that proves the title, gets the accent colour. Everything else is grey.
+4. **Budget:** live deck **≤30 words** of running text per slide (labels, numbers, title and source don't count); pre-read ≤80. The rest goes in `notes` or the appendix. Bullets only in the appendix, or as a stated exception.
 
-**Limits per slide:** ≤60 body words, ≤5 bullets, 1 chart, neutral + 1 accent colour.
-
-**Chart chooser** (start from the message):
-| Message is about | Use | Avoid |
+| Relationship | Pattern | Avoid |
 |---|---|---|
-| Ranking | Sorted horizontal bar | Pie, unsorted bars |
-| Change over time | Column (≤8 periods) or line | 3D, dual axes |
-| Parts of a whole | Sorted bar or 100% stacked bar | Pie with >3 slices |
-| Drivers of a change | Waterfall | Stacked columns |
-| Vs plan / target | Variance bars (misses in red) | Clustered bars + legend |
-| Share shift | Slope chart | Two pies |
-| Relationship | Scatter, outliers labelled | Dual-axis line |
+| One number that matters | `big-number` (number + grey comparison) | A chart of 2 points |
+| Change between two points | `before-after` | Two bullets |
+| Gap to a target | `chart` bar + `line=Target:x`, or `progress` | Variance in words |
+| Ranking | `chart` bar, sorted | Pie, unsorted bars |
+| Change over time | `chart` column (≤8 periods) or line | Dual axes, 3D |
+| Parts / drivers of a total | `chart` waterfall, or `mekko` for two dimensions | Pie with >3 slices |
+| Sequence or method | `flow` (3–6 chevrons) or `timeline` | Numbered bullets |
+| Reasons or actions under one claim | `pillars` | A bullet list |
+| Choices against criteria | `options` (Harvey balls 0–4 from stated scores) or `matrix` | Prose pros and cons |
+| A finding in the source's words | `evidence` (quote, key phrase marked) | Paraphrase in quotes |
+| Exact values must stay | `table` (one row highlighted), appendix by default | 10-column dumps |
 
-**Chart rules:** highlight only the thing the title is about (accent colour; everything else grey); label directly with no legend; bars start at zero; no 3D, gradients or heavy gridlines; units in the subtitle; source line on every slide.
+Worked before/after examples of every pattern: `gallery/visuals/`. Copy the closest one.
+
+**Chart rules:** highlight only the title's subject; label directly with no legend; bars start at zero; no 3D, gradients or heavy gridlines; units in the subtitle (`label:`); source line on every slide. **Put the insight on the chart** as an annotation, not in a bullet: `line=Target:15.8` (target or mean), `diff=2020>2024:+38%` (difference arrow), `cagr=2018>2024:+12%`, `total=-20` (waterfall net change). Every annotation is a calculation: show it in `numbers`.
 
 **Slide spec** (output this for every slide):
 ```
 ### Slide <n>
-title:   <action title>
-so_what: <what the audience should conclude or do>
-layout:  <chart | chart+callout | 2-4 boxes | steps | table | text>
-body:    - <evidence>
-chart:   <type; x; y; highlight; labels>  or none
-chart_data: <type=…; unit=…; label=value; …>  or none
-callout: <one key number/takeaway>  or none
-numbers: <every number on the slide: value | unit | metric | period>
-source:  <source, date>
-notes:   <1–2 sentences to say out loud>
+title:        <action title>
+so_what:      <what the audience should conclude or do>
+relationship: <from the table>
+pattern:      <big-number | before-after | progress | chart | flow | timeline | pillars | options | matrix | evidence | table | text-rows>
+focal:        <the one element in the accent colour>
+visual:
+  - <role>: <label> | <value or line> | … | focal
+side:         <optional: up to 3 short points beside a chart, "- point: head | line">
+chart_data:   <type=…; unit=…; highlight=…; annotations; label=value; …>  or none
+numbers:      <every number on the slide: value | unit | metric | period | calculation if derived>
+source:       <source, page or table, date>
+notes:        <what you would say out loud: the detail that didn't fit>
 ```
+Pattern roles: big-number `number`, `compare`, `line` · before-after `before`, `after`, `change` · progress `bar: label | actual | target | unit` · flow `step: label | line` + `takeaway` · timeline `milestone: date | label | note` · pillars `top` + `pillar: label | line` · options `criteria` + `option: name | scores… | verdict` + `scale` · matrix `axes`, `quadrant`, `item: name | x | y` · evidence `quote` (key phrase in *asterisks*), `by` · table `header`, `row` · text-rows `row: label | line`. Any slide may add `label:` (the subtitle).
 
-**Chart data:** every chart slide also gets one `chart_data:` line, so anyone can draw it. Types: `bar`, `column`, `line`, `waterfall`, `slope`. Use only numbers from the source; if you can't read them, write `chart_data: none [DATA NEEDED: …]`.
+**Chart data:** types `bar`, `column`, `line`, `waterfall`, `slope`, `mekko`. Use only numbers printed in the source; if you can't read them, write `chart_data: none [DATA NEEDED: …]`. **Never draw a visual that implies data the source lacks** (icon counts, sized circles, Harvey balls or matrix positions without stated values).
 ```
-chart_data: type=bar; unit=months; highlight=Army; Army=33; Air Force=31; Navy=17; ref=15.8
-chart_data: type=line; unit=K orders; x=Jan,Feb,Mar; Online=31.0,32.5,33.8; Store=20,19,18
-chart_data: type=waterfall; unit=$M; Logistics=+4.0; Labour=+2.5; Other=+1.0
+chart_data: type=bar; unit=months; highlight=Army; line=Standard:15.8; Army=33; Air Force=31; Navy=17
+chart_data: type=column; unit=€bn; highlight=Jul; diff=Feb>Jul:+12%; Jan=3.70; Feb=3.48; Jul=3.90
+chart_data: type=waterfall; highlight=Confirmed; start=Cases closed:54; No violation=-20; end=Confirmed; total=-20
+chart_data: type=line; unit=K; x=Jan,Feb,Mar; Online=31.0,32.5,33.8; Store=20,19,18
 chart_data: type=slope; unit=%; x=2023,2024; Us=34>31; Entrants=2>8
 ```
 
@@ -90,7 +101,7 @@ chart_data: type=slope; unit=%; x=2023,2024; Us=34>31; Entrants=2>8
 **Content hat** (body, callouts, notes; never change a number or meaning): cut AI tells, such as delve, leverage, unlock, robust, seamless, "not X but Y", reflexive triplets, hedge stacks, "it's important to note", and vague words like "significant" where a number belongs. Use plain words, active voice with a named actor, and sentences of ≤20 words. These are `fix`; only wording that changes what the evidence says is blocking.
 
 **Quant hat** (mechanical; never skip):
-1. Build a **ledger**: every number on every slide, including titles and `chart_data`, with its unit, metric, period and source.
+1. Build a **ledger**: every number on every slide, including titles, `visual` lines, `chart_data` and its annotations (`diff`, `cagr`, `total`, `line`), with its unit, metric, period and source.
 2. Check that **parts sum to totals**, shares sum to ~100%, growth % = (end − start) ÷ start, waterfall steps add up, and rounding is consistent.
 3. **Across slides,** the same metric must have the same value, unit, period and definition everywhere, especially the exec summary vs the body.
 4. Words must match numbers ("doubled" ≈ 2×; "peaks in 2040" while the data keeps rising fails), and magnitudes must be sane ($K vs $M).
@@ -98,7 +109,7 @@ chart_data: type=slope; unit=%; x=2023,2024; Us=34>31; Entrants=2>8
 
 **Fact hat:** trace every number and claim to a **place** in the source (doc + page or table; "Finance" fails). Check that the source says the same thing: unit, year, scope, forecast vs actual. Values must be **printed** in the source; a value read off a chart image is ESTIMATED and blocks, even if labelled "approx.". "X drove Y" needs evidence of cause. Check outside facts on the web if you can; otherwise mark them UNVERIFIED and flag them. Never confirm from memory.
 
-**Chart hat:** the type fits the message (chooser above), the highlight is the title's subject, the chart alone proves the title, and `chart_data` is complete and drawable. The same metric looks the same on every slide. A slide that compares numbers in bullets gets a chart.
+**Chart hat:** the type fits the message (chooser above), the highlight is the title's subject, the chart alone proves the title, and `chart_data` is complete and drawable. The same metric looks the same on every slide. A slide that compares numbers in bullets gets a chart. A visual whose sizes, counts, balls or positions don't match stated values is blocking.
 
 **Blocking:** any arithmetic error, cross-slide mismatch, unsupported title number, untraceable, mismatched or estimated value, unbacked causal title, wording that changes what the evidence says, a truncated axis or the wrong highlight. Chart type, AI tells and `chart_data` syntax are `fix`.
 
@@ -109,9 +120,10 @@ chart_data: type=slope; unit=%; x=2023,2024; Us=34>31; Entrants=2>8
 - **Layout:** the title, source line (bottom-left) and page number (bottom-right) sit in the same position on every slide, with equal margins and aligned elements.
 - **Deck-wide:** the same number formats ($4.2M, 12%, +3 pp), dates and terms everywhere. No clip-art, shadows, gradients or 3D.
 
-- **Taste:** one focal point per slide (the thing that proves the title), clear hierarchy, generous whitespace, and the same layout for the same kind of slide.
+- **Glance test:** cover the title. Can you say the insight in 3 seconds from the visual alone? Where do your eyes land first? It must be `focal`. Is the pattern right for the relationship (a pie for a ranking, or a flow for options, is `fix`)? Is it within the word budget, with no bullet walls on main slides?
+- **Slide AI tells** (`fix`): small all-caps labels above titles, a coloured word inside the title, icon rows that add no meaning, the same card grid on every slide, decorative gradients or blobs.
 
-**Editor hat, full deck:** read the built deck start to finish. Does it still prove the governing thought? Is the main deck as short as it can be (every slide that doesn't change the decision goes to the appendix)? Does each slide answer the question the last one raised? Does any slide contradict another? Does it end on a decision?
+**Editor hat, full deck:** read the built deck start to finish. Does each main slide **stand on its own** (title + visual make sense without the previous slide or a presenter)? Are patterns varied where the content varies (no 3 identical patterns in a row)? Does it still prove the governing thought? Is the main deck as short as it can be (every slide that doesn't change the decision goes to the appendix)? Does each slide answer the question the last one raised? Does any slide contradict another? Does it end on a decision?
 
 **Blocking:** an accent or format that misleads, story drift, or a contradiction. Density, fonts, missing source lines, inconsistency, length and a weak ending are `fix`.
 
@@ -127,7 +139,7 @@ Output, in this order. **Part 1 is what the board sees, so keep it clean:**
 
 ## Ten non-negotiables
 1. Answer first.
-2. One message per slide.
+2. One message per slide, shown as a visual.
 3. Every title is an action title.
 4. Titles alone tell the story.
 5. Every number is sourced and reconciled.

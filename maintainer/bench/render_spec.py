@@ -15,7 +15,7 @@ from html import escape as esc
 from pathlib import Path
 
 BENCH = Path(__file__).resolve().parent
-sys.path.insert(0, str(BENCH.parent))
+sys.path.insert(0, str(BENCH.parent.parent / "render"))
 from slidekit import ACCENT, INK, MUTED, ROOT, columns, good, hbar, line_chart, page, screenshot, slope, svg, text, waterfall  # noqa: E402
 
 FIELDS = ("title", "so_what", "layout", "body", "chart_data", "chart", "callout", "numbers", "source", "notes")

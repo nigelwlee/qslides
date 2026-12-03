@@ -17,13 +17,13 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
    - ranking → sorted bar;
    - change over time → column or line;
    - drivers → waterfall;
-   - vs target → variance bars;
+   - vs target → bars + target line (`line=`) or variance bars;
    - share shift → slope;
    - relationship → scatter.
 
    A pie with more than 3 slices, dual axes, 3D or a clustered bar with a legend fails.
 2. **Highlight = title.** The highlighted item is the thing the title is about; everything else is grey. No highlight, or the wrong one, fails.
-3. **Proves the title.** Looking only at the chart, could a reader confirm the title's claim? If the title says "doubled", both values are on the chart.
+3. **Proves the title.** Looking only at the chart, could a reader confirm the title's claim? If the title says "doubled", both values are on the chart. The comparison the title makes should be drawn on the chart (`diff=`, `cagr=`, `line=`, `total=`) rather than left to a bullet.
 4. **One message.** One chart and one point. Two stories on one chart (e.g. bars plus a line on a second axis) should be split or cut.
 5. **`chart_data` is drawable.**
    - The line exists and has a type: `bar`, `column`, `line`, `waterfall` or `slope`.
@@ -36,11 +36,12 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
 7. **Labels.** Labelled directly, no legend, units stated, and no more labels than the point needs.
 
 ## Missing charts
-8. **A quantitative claim with no chart.** A slide whose title compares numbers but has only bullets should get a chart. Propose the type and the `chart_data` from numbers already on the slide.
+8. **Concept visuals honest.** Harvey balls, matrix positions, sizes and counts must come from stated values. If not, it is `blocking`.
+9. **A quantitative claim with no chart.** A slide whose title compares numbers but has only bullets should get a chart. Propose the type and the `chart_data` from numbers already on the slide.
 
 ## Whole deck
-9. **Consistency.** The same metric uses the same chart type, unit, scale and category order on every slide. The same entity has the same highlight colour throughout.
-10. **Variety with purpose.** Don't use a new chart type just for variety. Do flag 5 identical bar charts in a row that could be one small-multiple.
+10. **Consistency.** The same metric uses the same chart type, unit, scale and category order on every slide. The same entity has the same highlight colour throughout.
+11. **Variety with purpose.** Don't use a new chart type just for variety. Do flag 5 identical bar charts in a row that could be one small-multiple.
 
 ## Severity
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.

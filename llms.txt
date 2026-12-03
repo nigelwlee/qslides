@@ -23,6 +23,7 @@
 - [skills/storyline/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/storyline/SKILL.md): Find the so-what; governing thought, SCR, pyramid, ghost deck
 - [skills/action-titles/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/action-titles/SKILL.md): Write action titles; formula and horizontal-read test
 - [skills/slide-builder/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/slide-builder/SKILL.md): One message per slide; density limits; slide spec format
+- [skills/slide-visuals/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/slide-visuals/SKILL.md): Message → relationship → pattern → focus; 12 visual patterns; text-to-visual; word budget
 - [skills/chart-so-what/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/chart-so-what/SKILL.md): Message → comparison → chart; highlight and label rules
 - [skills/exec-communication/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/exec-communication/SKILL.md): Board framing, exec summary, the ask, Duarte techniques, Q&A
 - [skills/board-style/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/board-style/SKILL.md): Default visual style guide
@@ -44,9 +45,25 @@
 - [gallery/slides/06-inconsistent-numbers-fixed.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/06-inconsistent-numbers-fixed.md): Slide 06: inconsistent numbers → reconciled (Gate B)
 - [gallery/slides/07-messy-format-to-board-style.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/07-messy-format-to-board-style.md): Slide 07: messy formatting → board style (Gate C)
 
+- [gallery/visuals/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/README.md): Visual patterns: 12 before/after pairs from public decks, with build notes for any tool
+- [gallery/visuals/01-big-number.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/01-big-number.md): Visual 01: Big number: one figure carries the slide (GAO)
+- [gallery/visuals/02-bars-vs-target.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/02-bars-vs-target.md): Visual 02: Bars vs target with a reference line (GAO)
+- [gallery/visuals/03-waterfall.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/03-waterfall.md): Visual 03: Waterfall with net-change bracket (GAO)
+- [gallery/visuals/04-ranked-bars.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/04-ranked-bars.md): Visual 04: Ranked bars: the leader (Mexico auto market)
+- [gallery/visuals/05-highlight-table.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/05-highlight-table.md): Visual 05: Highlight table: exact values with one row marked (Mexico)
+- [gallery/visuals/06-trend-line.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/06-trend-line.md): Visual 06: Trend line: dual axis → one series (Mexico)
+- [gallery/visuals/07-flow.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/07-flow.md): Visual 07: Flow: method bullets → chevrons with the key step (Mexico)
+- [gallery/visuals/08-pillars.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/08-pillars.md): Visual 08: Pillars: one claim, four supports (Kenya)
+- [gallery/visuals/09-timeline.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/09-timeline.md): Visual 09: Timeline: dated milestones (Ireland carbon budgets)
+- [gallery/visuals/10-evidence.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/10-evidence.md): Visual 10: Evidence card: the source's own words (Kenya)
+- [gallery/visuals/11-before-after.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/11-before-after.md): Visual 11: Before → after: two states and the change (Mexico)
+- [gallery/visuals/12-columns-annotated.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/12-columns-annotated.md): Visual 12: Annotated columns: a difference arrow on the chart (Mexico)
+
 - [gallery/real-world/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/real-world/README.md): Real public decks before/after (Haiku), with bench results
 
 ## Optional
+- [render/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/render/README.md): Renderer: slide specs → PNG + HTML (stdlib + headless Chrome), annotation checks
+- [render/format-examples.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/render/format-examples.md): Every pattern with placeholder values (renderer self-test)
 - [references/chart-chooser.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/chart-chooser.md): Full chart decision table and fix-it table
 - [references/sources.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/sources.md): Sources and further reading
 - [README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/README.md): Project overview

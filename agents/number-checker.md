@@ -24,6 +24,7 @@ One row per number occurrence, including every number in titles.
 - **Sums:** do the parts add up to the stated total? Do shares add up to 100% (±1% for rounding)?
 - **Growth:** is (end − start) ÷ start = the stated %? Are % and percentage points (pp) used correctly?
 - **CAGR:** (end ÷ start)^(1 ÷ years) − 1 = the stated CAGR?
+- **Annotations:** every `diff=`, `cagr=`, `total=` and `line=` in `chart_data`, and every number in a `visual:` line, is in the ledger and recomputes from the data.
 - **Waterfalls and bridges:** does start + each step = end?
 - **Rounding:** is precision consistent ($4.2M next to $3.85M ❌)?
 

@@ -16,26 +16,28 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 
 ## Per slide
 1. **Title block:** ≤2 lines, sentence case, in the same position and size as other slides.
-2. **Density:** within the limits (≤60 body words, ≤5 bullets, ≤1 chart, ≤2 meaning colours). Too dense for a board → split or move detail to the appendix.
+2. **Glance test (3 seconds):** from the visual alone (cover the title), can you state the insight? List the noise elements that slow it down.
+2b. **Word budget:** live ≤30 words of running text, pre-read ≤80; no bullet lists on main slides; ≤1 visual; ≤2 meaning colours. Over → move detail to `notes` or the appendix.
 3. **Typography:** one font family, sizes on the hierarchy, nothing under 12 pt except source and footnotes, ≤2 weights.
 4. **Colour:** brand neutrals plus one accent; the accent is used only on the so-what; red only for negatives; no red/green-only contrasts.
-5. **Focal point:** the eye lands first on the one thing that proves the title (the highlighted bar, the callout number). Competing focal points fail.
+5. **Focal point:** where do your eyes land first? It must be `focal`, the one thing that proves the title. Competing focal points fail.
+5b. **Form fits message:** the `pattern` matches the `relationship` (`skills/slide-visuals` chooser). A flow for options or a pie for a ranking is `fix`.
 6. **Hierarchy and whitespace:** title → main visual → supporting text, in that order of size and weight. At least ~20% empty space. Related items grouped; unrelated items separated.
 7. **Grid and alignment:** elements on the grid, equal gaps, identical margins, nothing touching the edges.
 8. **Chart styling:** chart fonts, colours, gridlines and label sizes follow the style (chart *choice* belongs to the chart checker).
 9. **Footer:** a source line (bottom-left) and a page number (bottom-right) present.
-10. **Noise:** no clip-art, stock photos, decorative icons, shadows, gradients, borders around everything, or slide transitions.
+10. **Noise and slide AI tells:** no clip-art, stock photos, decorative icons, shadows, gradients, borders around everything or transitions; no small all-caps labels over titles, coloured words inside titles, or the same card grid on every slide.
 
 ## Whole deck (consistency sweep)
 11. **Brand:** logo, colours and fonts match the template on every slide; no off-palette colours.
 12. **Formats:** currency, %, pp, dates and fiscal-year notation identical throughout.
 13. **Capitalisation and punctuation:** sentence case everywhere, no title full stops, and bullet punctuation consistent.
 14. **Colour meaning:** the same colour means the same thing on every slide.
-15. **Rhythm:** similar slides use the same layout; layouts change only when the content type changes.
+15. **Rhythm:** similar content uses the same pattern; the pattern changes when the content does. Three identical patterns in a row with different content is `fix`.
 
 ## Severity
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
-- `blocking`: formatting that misleads: an accent on the wrong item, a colour that means different things on different slides, or a number format that changes the value's meaning ($K vs $M).
+- `blocking`: formatting that misleads: an accent on the wrong item, a visual whose sizes or counts don't match the data, a colour that means different things on different slides, or a number format that changes the value's meaning ($K vs $M).
 - `fix`: density breaches, fonts, sizes, off-brand colours, a missing source line, format inconsistencies, focal point, hierarchy, alignment, rhythm.
 - `polish`: taste preferences beyond the style guide.
 

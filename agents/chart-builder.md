@@ -26,22 +26,23 @@ You make the chart that makes one title obviously true. Use `skills/chart-so-wha
 3. **Highlight the title's subject** (`highlight=`). Everything else is grey.
 4. **Collect values.** Use only values **printed** in the source: data labels, table cells or text. **Never read values off a chart image**, even approximately.
    - If the values aren't printed, write `chart_data: none [DATA NEEDED: <which values>]` and suggest a text layout instead.
-5. **Write the two lines:**
+5. **Put the so-what on the chart** with one annotation where it helps: `line=Target:x`, `diff=A>B:+n%`, `cagr=A>B:+n%`, `total=±n` (waterfall from `start=Label:value` to `end=Label`), `forecast=…`. Then write the lines:
    ```
-   chart:      <type; x; y; highlight; labels; unit in subtitle>
-   chart_data: type=<bar|column|line|waterfall|slope>; unit=<…>; highlight=<…>; <label=value; …>
+   visual:     - label: <what is measured, unit, period>
+   chart_data: type=<bar|column|line|waterfall|slope|mekko>; unit=<…>; highlight=<…>; <annotations>; <label=value; …>
+   side:       <optional, ≤3 "- point: head | line" notes tied to bars>
    ```
 6. **Check before handing back:**
    - every label has a value;
    - line series match the length of `x`;
    - slope values are `start>end`;
-   - waterfall steps sum to any stated total;
+   - waterfall steps sum to any stated total, and every annotation recomputes from the data;
    - bars start at zero;
    - the chart alone proves the title (if the title says "doubled", both values are shown).
 7. **Write the derivation.** For any value you calculated (shares, growth), write the calculation in `numbers`, e.g. `26.5% = (10,871 − 7,988) ÷ 10,871`.
 
 ## Output
-The `chart:`, `chart_data:` and `numbers:` lines for the slide, plus one line on why this chart type fits the title.
+The `visual:` label, `chart_data:`, optional `side:` and `numbers:` lines for the slide (`pattern: chart`), plus one line on why this chart type fits the title.
 
 ## Rules
 - Never invent, estimate or smooth values.

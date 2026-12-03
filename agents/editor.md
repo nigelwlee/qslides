@@ -21,6 +21,7 @@ Run all 8 checks in order and record each as ✅ or ❌:
 6. **Evidence exists.** Is every claim backed by data we have? Flag claims with no evidence listed.
 7. **Horizontal read.** Read only the titles as one paragraph. Does it flow as a complete argument? Flag topic titles, repeats and jumps.
 8. **Board attack.** Write down the 3 hardest questions this board would ask. Is each one answered somewhere in the deck?
+8b. **Storyboard.** Does every main slide have a visual idea (pattern + focal element) that fits its title? Three identical patterns in a row with different content, or a slide nobody can picture, is `fix`.
 
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
 **Blocking:** check 5 or 6 fails (a point doesn't follow from its evidence, or a claim has no evidence). Checks 1–4, 7 and 8 are `fix`, and the builder applies them in the same round.
@@ -29,7 +30,7 @@ Run all 8 checks in order and record each as ✅ or ❌:
 **Input:** all final slide specs. Read them once, start to finish, as the board will.
 9. **Still the same story.** Do the built slides still prove the governing thought, or did the build drift (a new claim, a dropped key point)?
 10. **Streamlined.** The main deck is only: the exec summary, one slide per key point and the ask (the length the user chose in the brief; 5–7 if they didn't say). Would the decision change if this slide were cut? If not, move it to the appendix. Detail, method, backup data and caveats go in the appendix.
-11. **Flow.** Does each slide answer the question the previous one raised? Flag jumps and missing bridges.
+11. **Flow and stand-alone.** Does each slide answer the question the previous one raised? And does each main slide make sense on its own (title + visual, without the previous slide or a presenter)? Flag jumps, missing bridges and slides that only work in sequence.
 12. **Contradictions.** Does any slide say something that conflicts with another slide, or with the conclusion? (Example: the conclusion favours option X while the recommended plan allocates 0% to X.)
 13. **Arc.** Situation → complication → resolution is clear, and the tension (what is at stake) comes early.
 14. **Ending.** The last content slide asks for a decision: what, how much, return, when, who, main risk. "Next steps" or "Questions?" fails.

@@ -12,7 +12,7 @@ When asked to build, fix or review a slide deck or presentation, run [`agents/qu
 |---|---|---|
 | 0–1 Brief + storyline | `agents/storyline-builder.md` (uses `skills/storyline`, `skills/action-titles`) | ≤4 questions (always ask the main-deck length), then assumptions; main deck at the chosen length (default 5–7) + appendix |
 | **Gate A: Story** | `agents/editor.md` (mode 1) + `agents/title-checker.md` | No slides until it passes |
-| 2 Build | `agents/slide-writer.md` + `agents/chart-builder.md` (uses `skills/slide-builder`, `skills/chart-so-what`) | One slide spec per slide; chart values printed in the source only |
+| 2 Build | `agents/slide-writer.md` + `agents/chart-builder.md` (uses `skills/slide-visuals`, `skills/slide-builder`, `skills/chart-so-what`) | One visual slide spec per slide (pattern + focal element, ≤30 words live); chart values printed in the source only |
 | **Gate B: Words + evidence** | `agents/content-checker.md` **first**, then `agents/number-checker.md`, `agents/fact-checker.md`, `agents/chart-checker.md` in parallel | Zero blocking findings |
 | **Gate C: Polish** | `agents/formatter.md` + `skills/board-style`, then `agents/editor.md` (mode 2) | User template overrides the defaults |
 | 3 Final | `skills/exec-communication` | Gate summary + presenter note + lessons |
@@ -25,7 +25,8 @@ When asked to build, fix or review a slide deck or presentation, run [`agents/qu
 - **Lessons:** at the end, write up to 10 one-line rules from repeated failures to `deck-lessons.md` in the user's project (never in this pack). Builders read it before starting.
 - **Never invent data.** Use `[DATA NEEDED: …]`.
 - Use the **slide spec** format (`skills/slide-builder`) as the hand-off between all stages.
-- Use the examples in `gallery/` (`.md` versions) as references for what "good" looks like.
+- Use the examples in `gallery/` (`.md` versions) as references for what "good" looks like; `gallery/visuals/` has one before/after per visual pattern.
+- **Render to look:** `python3 render/render_deck.py deck.md` draws specs to PNG + HTML (stdlib + headless Chrome). Gate C should check rendered slides when it can.
 
 ## Installing (for agent tools)
 - Copy the `skills/` folders into your tool's skills directory (e.g. `.claude/skills/`, `.agents/skills/`, `~/.codex/skills/`). Each folder holds one `SKILL.md`.

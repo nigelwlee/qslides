@@ -13,20 +13,21 @@ A chart is evidence for the title, not decoration. **Start from the message, the
 3. **Pick the chart** from the same row.
 4. **Highlight the so-what:** colour only the bar, line or segment that proves the message in the accent colour. Everything else is grey.
 5. **Label directly:** put values on the bars or at the line ends, and drop the legend and gridlines where possible.
-6. **Add a takeaway:** an optional short callout next to the key data point ("+40%", "Gap: $6M").
+6. **Put the takeaway on the chart:** a difference arrow, CAGR, target line or net change (annotations below), next to the data it describes.
 7. **Run the checklist.**
 
-## Chart chooser (comparison → chart)
-| Message is about… | Signal words | Use | Avoid |
+## Chart chooser (relationship → chart; same names as `slide-visuals`)
+| Relationship | Signal words | Use | Avoid |
 |---|---|---|---|
-| **Ranking** of items | larger, smaller, ranks | Horizontal bar, sorted | Unsorted bars, pie |
-| **Change over time** | grew, fell, trend | Column (≤8 periods) or line (more) | 3D, dual axes |
-| **Parts of a whole** | share, % of, mix | 100% stacked bar, or a simple bar | Pie with >3 slices, donut |
-| **Bridge / drivers** of a change | from X to Y, drivers | Waterfall | Stacked columns |
-| **Plan vs actual / variance** | vs target, gap | Bar with variance labels, or bullet chart | Two pies |
-| **Distribution** | spread, range, concentration | Histogram or box plot | Average alone |
-| **Relationship** | linked to, correlates | Scatter (labelled outliers) | Dual-axis line |
-| **Few big numbers** | key stats | 1–3 large numbers with labels | A chart for 2 data points |
+| **Ranking** | larger, leads, ranks | Horizontal bar, sorted | Unsorted bars, pie |
+| **Change over time** | grew, fell, peak | Column (≤8 periods) or line | 3D, dual axes |
+| **Parts of a whole** | share, mix | Sorted bar or 100% stacked; two dimensions → Mekko | Pie >3 slices, donut |
+| **Drivers of a change** | from X to Y | Waterfall with start and end bars | Stacked columns |
+| **Gap to target** (deviation) | vs target, gap | Bars + target line, or variance bars | Two pies |
+| **Distribution** | spread, range | Histogram, dot or range plot | Average alone |
+| **Correlation** | linked to | Scatter, outliers labelled | Dual-axis line |
+| **Flow** | moves from, reallocates | Waterfall or Sankey (appendix) | Arrows in prose |
+| **One number** | key stat | `big-number` pattern, not a chart | A chart of 2 points |
 
 More detail: `references/chart-chooser.md`.
 
@@ -49,11 +50,11 @@ chart: waterfall; x = cost drivers (FY23 → FY24); y = cost, $M;
 ```
 
 ## Chart data (the `chart_data:` field: one line, so any tool can draw the chart)
-`type=` bar | column | line | waterfall | slope; `unit=`; `highlight=` the one label in accent; then the data:
-- bar / column / waterfall: `Label=value` pairs (waterfall steps are signed, e.g. `Logistics=+4.0`; the total is computed).
-- line: `x=Jan,Feb,Mar` then `Series=v1,v2,v3`.
-- slope: `x=2023,2024` then `Label=start>end`.
-- bar only: `ref=15.8` draws a reference line (target, benchmark).
+`type=` bar | column | line | waterfall | slope | mekko; `unit=`; `highlight=` the one label in accent; then the data:
+- bar / column / waterfall: `Label=value` pairs. Waterfall: `start=Label:value`, signed steps (`Logistics=+4.0`), `end=Label`.
+- line: `x=Jan,Feb,Mar` then `Series=v1,v2,v3`. slope: `x=2023,2024` then `Label=start>end`.
+- mekko: `x=Col A:width,Col B:width` then `Segment=%A,%B` (each column sums to 100).
+- **Annotations** (the so-what on the chart): `line=Target:15.8` · `diff=A>B:+38%` (or an absolute difference) · `cagr=2018>2024:+12%` · `total=-20` (waterfall net change) · `forecast=2025,2026` (hollow bars). Each is derived: write the calculation in `numbers`. A renderer recomputes them and refuses a mismatch.
 
 Use **only values that appear in the source**. Never estimate values from a picture of a chart. If you can't get them, write `chart_data: none [DATA NEEDED: underlying values]`.
 ```

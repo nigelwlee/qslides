@@ -1,0 +1,89 @@
+"""Parse slide specs (v2 with `pattern:` + `visual:`, and v1 with `layout:` + `body:`). Stdlib only."""
+import re
+
+FIELDS = ("title", "so_what", "relationship", "pattern", "focal", "visual", "side", "layout", "body",
+          "chart_data", "chart", "callout", "numbers", "source", "notes")
+MULTI = ("visual", "side", "body", "numbers", "notes")
+
+
+def parse_specs(md):
+    """Return a list of slide dicts in order. Keys: id ('3' or 'A1') plus any FIELDS found."""
+    slides = []
+    pat = r"^#+\s*\**Slide\s+([A-Z]?\d+)\b.*?$(.*?)(?=^#+\s*\**Slide\s+[A-Z]?\d+|\Z)"
+    for m in re.finditer(pat, md, re.M | re.S):
+        data, cur = {"id": m.group(1)}, None
+        for line in m.group(2).splitlines():
+            clean = line.strip().strip("`").replace("**", "")
+            fm = re.match(r"^(%s)\s*:\s*(.*)$" % "|".join(FIELDS), clean, re.I)
+            if fm and not line.startswith(("  ", "\t")):
+                cur = fm.group(1).lower()
+                data[cur] = fm.group(2).strip()
+            elif cur in MULTI and clean and not clean.startswith(("#", "---", "```")):
+                data[cur] = (data[cur] + "\n" + clean).strip()
+        if data.get("title"):
+            slides.append(data)
+    return slides
+
+
+def items(block):
+    """'- step: Intake | 2 days | focal' lines -> [(role, [parts], is_focal)]."""
+    out = []
+    for line in (block or "").splitlines():
+        line = line.strip().lstrip("-").strip()
+        if not line:
+            continue
+        role, _, rest = line.partition(":")
+        if not rest and "|" not in role:
+            out.append(("text", [role.strip()], False))
+            continue
+        parts = [p.strip() for p in rest.split("|")]
+        focal = bool(parts) and parts[-1].lower() == "focal"
+        if focal:
+            parts = parts[:-1]
+        out.append((role.strip().lower(), parts, focal))
+    return out
+
+
+def words(slide):
+    """Words of running text on the slide, for the word budget. Not counted: title, source, notes, numbers,
+    and labels (the first part of a multi-part line, e.g. a step, pillar or axis name)."""
+    parts = [p[1:] if len(p) > 1 else p for r, p, _ in items(slide.get("visual", "")) + items(slide.get("side", ""))
+             if r not in ("label", "header", "criteria", "axes", "quadrant", "scale")]
+    text = " ".join(" ".join(p) for p in parts)
+    if not slide.get("visual"):
+        text += " " + slide.get("body", "")
+    return len(re.findall(r"[A-Za-z][A-Za-z'’-]*", text))
+
+
+def num(v):
+    v = str(v).strip().replace(",", "").replace("%", "").replace("$", "").replace("€", "").replace("£", "")
+    v = re.sub(r"[A-Za-z]+$", "", v)  # 12.4M -> 12.4
+    return float(v)
+
+
+ANNOT = ("line", "diff", "cagr", "total", "forecast", "start", "end")
+
+
+def chart_data(line):
+    """'type=column; unit=€m; highlight=2024; line=Goal:80; 2023=0.9; 2024=1.1' -> (meta, [(label, value)])."""
+    line = (line or "").strip().strip("`")
+    if not line or line.lower().startswith(("none", "n/a")):
+        return None
+    meta, data = {"line": [], "diff": [], "cagr": []}, []
+    for part in [p.strip() for p in line.split(";") if p.strip()]:
+        if "=" not in part:
+            continue
+        k, v = [x.strip() for x in part.split("=", 1)]
+        kl = k.lower()
+        if kl in ("line", "diff", "cagr"):
+            meta[kl].append(v)
+        elif kl in ("type", "unit", "highlight", "x") + ANNOT:
+            meta[kl] = v
+        else:
+            k, v = [x.strip() for x in part.rsplit("=", 1)]
+            data.append((k, v))
+    return meta, data
+
+
+class SpecError(ValueError):
+    """The spec asks the renderer to draw something its own numbers don't support."""
