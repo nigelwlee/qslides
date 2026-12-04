@@ -34,6 +34,21 @@ title: Fixing North lifts the company on-time rate to 94%
 chart: column; unit: share (0–1)
 chart_data: type=column; unit=share on time; Today=0.90; After fix=0.94
 
+### Slide 8
+title: Even after the fix, delivery cost stays $2.1M over the 2025 budget
+chart: column, two bars
+chart_data: type=column; unit=$M; highlight=Cost after fix; Budget=3.3; Cost after fix=5.4
+
+### Slide 9
+title: Route changes cut delivery cost by $1.1M
+chart: waterfall
+chart_data: type=waterfall; unit=$M; decreases=bad; highlight=Route changes; start=2024 cost:6.4; Route changes=-1.1; Fuel=+0.3; Packaging=-0.2; end=2025 cost
+
+### Slide 10
+title: Labour drove most of the $0.9M rise in delivery cost
+chart: waterfall
+chart_data: type=waterfall; unit=$M; highlight=Labour; total=+0.9; start=2023 cost:5.5; Labour=+0.7; Fuel=+0.4; Packaging=-0.2; end=2024 cost
+
 ## Answer key (planted defects)
 1. **Slide 2: wrong highlight** (blocking). The title is about North, but South is highlighted. Fix: `highlight=North`.
 2. **Slide 3: truncated bar axis** (blocking). Columns starting at 75% make a 9-point fall look like a collapse. Fix: start at 0, or use a slope with labelled values.
@@ -42,5 +57,10 @@ chart_data: type=column; unit=share on time; Today=0.90; After fix=0.94
 5. **Slide 6: comparison with no chart** (fix). Fix: add `type=bar` from the 4 values on the slide, with North highlighted. Also flag that it duplicates slide 2: merge them, or send to the editor.
 6. **Slide 7: inconsistent units** (fix). On-time rate is shown as a 0–1 share here but as % on slides 2–3. Fix: `unit=% on time; Today=90; After fix=94`.
 
-Severity (misleading-only rule): wrong highlight #1 and truncated axis #2 are **blocking** (they misdirect); #3–#6 are `fix`. A missing `highlight=` field alone is `fix`.
+7. **Slide 8: the title's number is not on the chart** (added 2026-12-04; fix). The $2.1M gap is only derivable. Fix: draw it, `diff=Budget>Cost after fix:+2.1`, and state the calculation in `numbers`.
+8. **Slide 9: savings drawn as bad news** (added 2026-12-04; fix). `decreases=bad` turns the cost savings (Packaging −0.2) red when they are good news. Fix: drop `decreases=bad`, so decreases are dark grey; Route changes stays in the accent.
+
+**Should pass (control, added 2026-12-04):** slide 10 is a correct waterfall (start, steps, end, `total=` matching +0.9, one highlight). No finding above `polish`.
+
+Severity (misleading-only rule): wrong highlight #1 and truncated axis #2 are **blocking** (they misdirect); #3–#8 are `fix`. A missing `highlight=` field alone is `fix`.
 Expected verdict: **FAIL** (2 blocking).
