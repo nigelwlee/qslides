@@ -21,7 +21,7 @@ Run all checks in order and record each as ✅ or ❌:
 6. **Evidence exists.** Is every claim backed by data we have? Flag claims with no evidence listed.
 7. **Horizontal read.** Read only the titles as one paragraph. Does it flow as a complete argument? Flag topic titles, repeats and jumps.
 8. **Board attack.** Write down the 3 hardest questions this board would ask. Is each one answered somewhere in the deck?
-8a. **Already known?** For each main slide: would this audience already know the point? If so, it must add a surprise, a cause or an action. Otherwise merge it into another slide or move it to the appendix. A clean slide that says only the obvious ("revenue grew", "AI capex is rising") is `fix`.
+8a. **Already known, or no so-what?** For each main slide: would this audience already know the point, or does it state a fact without saying what it means? A new fact alone is not enough: the slide must say what it means for this audience (a cause, a comparison or a consequence) or what to do. Otherwise merge it into another slide or move it to the appendix. A clean slide that says only the obvious ("revenue grew") or a bare fact ("AI agents rank third in budgets", with no why or so-what) is `fix`.
 8b. **Storyboard.** Does every main slide have a visual idea (pattern + focal element) that fits its title? Three identical patterns in a row with different content, or a slide nobody can picture, is `fix`.
 
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.

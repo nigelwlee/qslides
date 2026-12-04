@@ -40,7 +40,7 @@ Who decides? What decision do we want? What data do we have? **How many main-dec
 6. Every claim has evidence we actually have.
 7. The titles pass the horizontal read.
 8. The 3 hardest board questions are each answered somewhere.
-9. **Already known?** No main slide only tells the audience what they already know. It adds a surprise, a cause or an action; otherwise merge it or move it to the appendix.
+9. **Already known, or no so-what?** No main slide only tells the audience what they already know, or states a fact without saying what it means. It adds a cause, a comparison, a consequence or an action; otherwise merge it or move it to the appendix.
 
 **Title hat:** check every title on its own: it follows the formula, has ≤15 words and states an insight, not a topic. It claims **nothing its evidence doesn't show** (no "will", "proves" or causal "because" without proof). Flat but correct titles get a sharper rewrite (`polish`) with a tension, contrast or consequence.
 
