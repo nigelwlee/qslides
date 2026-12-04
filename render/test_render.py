@@ -125,5 +125,18 @@ ok("text-align:right;padding:8px 10px;font-size:14px;color:#1F2937;font-weight:4
 ok("<b>How:</b>" in banner("How: DM then visit") and "<b>" not in banner("Decide the window on slide 10"),
    "banner: 'Label: text' gets a bold label; plain text stays plain")
 
+# ---- chart craft: waterfall roles, subtotals, no rotated text
+from patterns import RED, GREY as _G  # noqa: E402
+wf = chart({"chart_data": "type=waterfall; unit=$M; highlight=Logistics; start=FY23:100; Price=+8; Logistics=+4; Mix=-3; Gross=sub; Opex=-2; end=FY24"})
+ok(f"fill='{RED}'" in wf and f"fill='{_G}'" in wf, "waterfall: decreases red, increases grey (three roles)")
+ok(">Gross<" in wf.replace("</tspan>", "<") or "Gross" in wf, "waterfall: a 'sub' step draws a subtotal bar")
+try:
+    chart({"chart_data": "type=waterfall; start=A:10; Up=+5; Sub=sub; Down=-2; Total=13"})
+    ok(True, "waterfall: subtotals don't break the end-total check")
+except SpecError as e:
+    ok(False, f"waterfall: subtotals don't break the end-total check ({e})")
+mx = PATTERNS["matrix"]({"visual": "  - axes: Impact | Ease\n  - item: A | high | low"}) if "matrix" in PATTERNS else ""
+ok("rotate(" not in mx, "matrix: axis names stay horizontal")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

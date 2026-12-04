@@ -221,12 +221,13 @@ def _chart(meta, data, t, w, h):
         if not meta.get("start") and data and not data[0][1].lstrip().startswith(("+", "-", "−")):
             meta["start"] = f"{data[0][0]}:{data[0][1]}"  # v1: first unsigned value is the base
             data = data[1:]
+        is_sub = lambda v: v.strip().lower() == "sub"  # 'Gross margin=sub': a subtotal bar at the running total
         if data and data[-1][0].lower() in ("total", "end", "final") and not data[-1][1].lstrip().startswith(("+", "-", "−")):
             e_lab, e_val = data.pop()  # v1: a closing 'Total=40.5' bar; check it against the steps
-            calc = num(meta["start"].split(":")[1]) + sum(num(v) for _, v in data)
+            calc = num(meta["start"].split(":")[1]) + sum(num(v) for _, v in data if not is_sub(v))
             check(e_val, calc, f"waterfall end '{e_lab}'")
             meta.setdefault("end", e_lab)
-        return ann_waterfall(meta, [(k, num(v)) for k, v in data], w, h)
+        return ann_waterfall(meta, [(k, "sub" if is_sub(v) else num(v)) for k, v in data], w, h)
     if t == "bar":
         return ann_bars(meta, [(k, num(v)) for k, v in data], w, h)
     if t == "mekko":
@@ -333,12 +334,15 @@ def ann_waterfall(meta, steps, w, h):
     start = meta.get("start")
     s_lab, s_val = (start.split(":")[0], num(start.split(":")[1])) if start else ("", 0.0)
     e_lab = meta.get("end", "Total")
-    run, levels = s_val, []
-    for _, v in steps:
-        levels.append((run, run + v))
+    run, bars = s_val, ([(s_lab, 0, s_val, "base")] if start else [])
+    for k, v in steps:
+        if v == "sub":  # subtotal: a full bar at the running total, styled like the start and end totals
+            bars.append((k, 0, run, "base"))
+            continue
+        bars.append((k, run, run + v, "step"))
         run += v
     end = run
-    bars = ([(s_lab, 0, s_val, "base")] if start else []) + [(k, a, b, "step") for (k, _), (a, b) in zip(steps, levels)] + [(e_lab, 0, end, "base")]
+    bars.append((e_lab, 0, end, "base"))
     n = len(bars)
     top = 52 if meta.get("total") else 22
     bottom = 40
@@ -356,8 +360,8 @@ def ann_waterfall(meta, steps, w, h):
         if kind == "base":
             col = INK if not focal else ACCENT
             label = fmt_num(b, unit)
-        else:
-            col = ACCENT if focal else GREY
+        else:  # three roles, the same in every waterfall: totals ink, increases grey, decreases red; the named step accent
+            col = ACCENT if focal else (RED if b < a else GREY)
             label = signed(b - a, unit)
         y0, y1 = Y(max(a, b)), Y(min(a, b))
         out.append(f"<rect x='{x:.1f}' y='{y0:.1f}' width='{bw:.1f}' height='{max(1.5, y1 - y0):.1f}' fill='{col}'/>")
@@ -535,7 +539,7 @@ def matrix(slide, w=CW, h=CH):
     quad = next((p for r, p, _ in it if r == "quadrant"), ["", "", "", ""])
     pts = [(p, f) for r, p, f in it if r == "item"]
     pos = {"low": 2, "mid": 5, "high": 8}
-    L, T, S = 60, 4, min(h - 30, w - 260)
+    L, T, S = 60, 24, min(h - 50, w - 260)
     out = [f"<rect x='{L}' y='{T}' width='{S}' height='{S}' fill='{PAPER}' stroke='{GREY}'/>",
            f"<line x1='{L + S / 2}' x2='{L + S / 2}' y1='{T}' y2='{T + S}' stroke='{GREY}'/>",
            f"<line x1='{L}' x2='{L + S}' y1='{T + S / 2}' y2='{T + S / 2}' stroke='{GREY}'/>"]
@@ -543,8 +547,8 @@ def matrix(slide, w=CW, h=CH):
         if i < len(quad) and quad[i]:
             out.append(text(L + qx * S / 2 + 8, T + qy * S / 2 + 18, quad[i], 12, MUTED, "start", "bold"))
     out.append(text(L + S / 2, T + S + 22, axes[0] + " →", 12, INK, "middle", "bold"))
-    out.append(text(L - 14, T + S / 2, (axes[1] if len(axes) > 1 else "") + " →", 12, INK, "middle", "bold",
-                    f"transform='rotate(-90 {L - 14} {T + S / 2})'"))
+    if len(axes) > 1 and axes[1]:  # y-axis name stays horizontal (no rotated text): top-left, pointing up
+        out.append(text(L, T - 8, "↑ " + axes[1], 12, INK, "start", "bold"))
     for p, f in pts:
         xv = pos.get(p[1].lower(), None) if not p[1].replace(".", "").isdigit() else num(p[1])
         yv = pos.get(p[2].lower(), None) if not p[2].replace(".", "").isdigit() else num(p[2])

@@ -13,7 +13,8 @@ Checks (thresholds from board-style; contrast and tell detection adapted from th
   L4 collisions  text boxes overlap, or content runs into the source line or off the slide
   L5 fill        the content area is mostly empty (<40% carries content = fix; 40-50% polish; cover exempt)
   L6 tells       small all-caps labels, a coloured word inside the title, em dashes, "A · B · C" chains
-  L7 tokens      colours that are not in the theme (polish: list them)
+  L7 tokens      colours that are not in the theme (polish: list them); this also enforces one accent hue
+  L8 rotated     rotated text in a chart (use horizontal bars or put the axis name horizontally; chart-craft.md)
 """
 import json
 import re
@@ -132,6 +133,12 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
   if (t) { const tc = getComputedStyle(t).color; t.querySelectorAll('span,b,em,strong,mark').forEach(s => {
     if (s.classList.contains('sub')) return;
     if (getComputedStyle(s).color !== tc) add('fix','L6 coloured title word', s.textContent, 'one colour for the whole title'); }); }
+  // L8 rotated text (axis titles, labels): readers tilt their heads; chart-craft.md says keep text horizontal
+  panel.querySelectorAll('svg text').forEach(tx => {
+    for (let a = tx; a && a.tagName && a.tagName.toLowerCase() !== 'svg'; a = a.parentNode) {
+      const m = /rotate\(\s*(-?[\d.]+)/.exec(a.getAttribute('transform') || '');
+      if (m && Math.abs(parseFloat(m[1])) % 360 > 1) { add('fix','L8 rotated text', tx.textContent, 'keep text horizontal: horizontal bars, or the axis name above the axis'); break; }
+    } });
   // L3 accent footprint + L7 tokens
   let acc = 0; const counted = []; const off = new Set();
   panel.querySelectorAll('*').forEach(el => {

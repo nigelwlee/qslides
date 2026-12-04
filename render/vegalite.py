@@ -41,6 +41,8 @@ THEME = {
     "axis": {"grid": False, "domainColor": "#9CA3AF", "tickColor": "#9CA3AF", "labelColor": MUTED,
              "labelFontSize": 12, "titleColor": MUTED, "titleFontSize": 12, "titleFontWeight": "normal"},
     "axisQuantitative": {"tickCount": 6},
+    # no rotated text: the y-axis name sits horizontally above the axis
+    "axisY": {"titleAngle": 0, "titleAnchor": "end", "titleAlign": "left", "titleBaseline": "bottom", "titleX": 0, "titleY": -8},
     "legend": {"orient": "top", "labelColor": INK, "labelFontSize": 12, "title": None, "symbolType": "square"},
     "text": {"font": FONT, "fontSize": 12, "color": INK},
     "mark": {"color": GREY},
