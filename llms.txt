@@ -68,6 +68,7 @@
 - [render/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/render/README.md): Renderer: slide specs → PNG + HTML (stdlib + headless Chrome), annotation checks
 - [render/format-examples.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/render/format-examples.md): Every pattern with placeholder values (renderer self-test)
 - [references/chart-chooser.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/chart-chooser.md): Full chart decision table and fix-it table
+- [references/chart-craft.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/chart-craft.md): How to draw each chart type well (from public chart guides), and where each rule lives (build, check, lint, renderer)
 - [references/design-taste.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/design-taste.md): Design rules translated from Hallmark and shadcn/ui, and where each lives (theme, build rule, lint)
 - [references/sources.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/sources.md): Sources and further reading
 - [README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/README.md): Project overview

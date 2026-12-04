@@ -43,11 +43,20 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
 10. **Consistency.** The same metric uses the same chart type, unit, scale and category order on every slide. The same entity has the same highlight colour throughout.
 11. **Variety with purpose.** Don't use a new chart type just for variety. Do flag 5 identical bar charts in a row that could be one small-multiple.
 
+## Drawing (details and sources: `references/chart-craft.md`)
+12. **Title echo.** The item the title names is the highlighted item in the chart.
+13. **Colour budget.** One accent hue plus greys or shades of it. A second hue, or colour that only repeats what position already shows, should be cut.
+14. **Waterfall roles.** Totals, increases and decreases are drawn the same way across the deck. Steps over time are in time order.
+15. **Forecast marked.** Projected values look different from actuals (`forecast=`, dashed or hollow).
+16. **Small-multiple scales.** Panels share one scale, or the difference is stated on the slide.
+17. **KPI context.** A headline number has its target or prior value and the gap.
+18. **Readable labels.** No rotated text, and no legend where labels fit beside the data.
+
 ## Severity
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
-- `blocking`: the chart distorts or misdirects: a truncated bar axis (6), the wrong item highlighted (2), or a chart that contradicts its title (3).
-- `fix`: wrong chart type (1), missing highlight, undrawable `chart_data` (5), 4, 7, 8 or 9.
-- `polish`: 10, or a stronger alternative where the current chart already works.
+- `blocking`: the chart distorts or misdirects: a truncated bar axis (6), the wrong item highlighted (2), a chart that contradicts its title (3), an unmarked forecast (15), or hidden differences in small-multiple scales (16).
+- `fix`: wrong chart type (1), missing highlight, undrawable `chart_data` (5), 4, 7, 8, 9, 12, 13 (a second hue), 14, 17 or 18.
+- `polish`: 10, 13 (colour that only repeats position), or a stronger alternative where the current chart already works.
 
 ## Output (use exactly this format)
 ```

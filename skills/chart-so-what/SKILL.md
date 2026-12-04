@@ -46,6 +46,12 @@ More detail: `references/chart-chooser.md`.
 - **Use colour to carry meaning:** grey for context, accent for the point, and red only for a genuinely negative number. Never colour by default category.
 - **Include a source line** with the date.
 
+## Drawing it well (per chart type: `references/chart-craft.md`)
+- **Echo the title:** the item the title names is the one in the accent.
+- **Grey first**, then add back one accent hue (a second emphasis is a lighter shade, never a new hue).
+- **Compact numbers** (12.8k, $20M); one short note on any turn or outlier; **no rotated text** (use horizontal bars).
+- **Mark forecasts** (`forecast=`); a **KPI** never stands alone (target or prior + gap); waterfall subtotals: `Label=sub`.
+
 ## Chart spec (put it in the slide spec's `chart:` field)
 ```
 chart: waterfall; x = cost drivers (FY23 → FY24); y = cost, $M;
@@ -55,7 +61,7 @@ chart: waterfall; x = cost drivers (FY23 → FY24); y = cost, $M;
 
 ## Chart data (the `chart_data:` field: one line, so any tool can draw the chart)
 `type=` bar | column | line | waterfall | slope | mekko; `unit=`; `highlight=` the one label in accent; then the data:
-- bar / column / waterfall: `Label=value` pairs. Waterfall: `start=Label:value`, signed steps (`Logistics=+4.0`), `end=Label`.
+- bar / column / waterfall: `Label=value` pairs. Waterfall: `start=Label:value`, signed steps (`Logistics=+4.0`), optional subtotals (`Gross margin=sub`), `end=Label`.
 - line: `x=Jan,Feb,Mar` then `Series=v1,v2,v3`. slope: `x=2023,2024` then `Label=start>end`.
 - mekko: `x=Col A:width,Col B:width` then `Segment=%A,%B` (each column sums to 100).
 - **Annotations** (the so-what on the chart): `line=Target:15.8` · `diff=A>B:+38%` (or an absolute difference) · `cagr=2018>2024:+12%` · `total=-20` (waterfall net change) · `forecast=2025,2026` (hollow bars). Each is derived: write the calculation in `numbers`. A renderer recomputes them and refuses a mismatch.
@@ -73,5 +79,6 @@ chart_data: type=waterfall; unit=$M; highlight=Logistics; Logistics=+4.0; Labour
 - [ ] Are units and the source stated, with numbers that match the `numbers` field?
 - [ ] Does `chart_data` contain only sourced values that match the title and `numbers`?
 - [ ] Do you get the point in 5 seconds without reading the body text?
+- [ ] Is the title's key item the highlighted one, in one accent hue, with no rotated text and the forecast marked?
 
 Examples: `gallery/charts/` (01 pie→bar, 03 table→waterfall).

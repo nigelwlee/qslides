@@ -69,7 +69,7 @@ A slide is read in about 3 seconds. **Show the insight; don't write it.** For ea
 
 Worked before/after examples of every pattern: `gallery/visuals/`. Copy the closest one.
 
-**Chart rules:** highlight only the title's subject; label directly with no legend; bars start at zero; no 3D, gradients or heavy gridlines; units in the subtitle (`label:`); source line on every slide. **Put the insight on the chart** as an annotation, not in a bullet: `line=Target:15.8` (target or mean), `diff=2020>2024:+38%` (difference arrow), `cagr=2018>2024:+12%`, `total=-20` (waterfall net change). Every annotation is a calculation: show it in `numbers`.
+**Chart rules:** highlight only the title's subject; label directly with no legend; bars start at zero; no 3D, gradients or heavy gridlines; units in the subtitle (`label:`); source line on every slide. **Put the insight on the chart** as an annotation, not in a bullet: `line=Target:15.8` (target or mean), `diff=2020>2024:+38%` (difference arrow), `cagr=2018>2024:+12%`, `total=-20` (waterfall net change). Every annotation is a calculation: show it in `numbers`. Waterfalls draw totals dark, increases grey, decreases red and the named step in the accent; add a subtotal with `Label=sub`. No rotated text. How to draw each type well: `references/chart-craft.md`.
 
 **Slide spec** (output this for every slide):
 ```
