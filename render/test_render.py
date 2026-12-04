@@ -126,9 +126,11 @@ ok("<b>How:</b>" in banner("How: DM then visit") and "<b>" not in banner("Decide
    "banner: 'Label: text' gets a bold label; plain text stays plain")
 
 # ---- chart craft: waterfall roles, subtotals, no rotated text
-from patterns import RED, GREY as _G  # noqa: E402
+from patterns import RED, MUTED, GREY as _G  # noqa: E402
 wf = chart({"chart_data": "type=waterfall; unit=$M; highlight=Logistics; start=FY23:100; Price=+8; Logistics=+4; Mix=-3; Gross=sub; Opex=-2; end=FY24"})
-ok(f"fill='{RED}'" in wf and f"fill='{_G}'" in wf, "waterfall: decreases red, increases grey (three roles)")
+ok(f"fill='{MUTED}'" in wf and f"fill='{_G}'" in wf and f"fill='{RED}'" not in wf, "waterfall: decreases dark grey, increases grey (three roles)")
+wf_bad = chart({"chart_data": "type=waterfall; unit=$M; decreases=bad; start=A:10; Up=+5; Down=-2; end=B"})
+ok(f"fill='{RED}'" in wf_bad, "waterfall: decreases=bad draws decreases red")
 ok(">Gross<" in wf.replace("</tspan>", "<") or "Gross" in wf, "waterfall: a 'sub' step draws a subtotal bar")
 try:
     chart({"chart_data": "type=waterfall; start=A:10; Up=+5; Sub=sub; Down=-2; Total=13"})

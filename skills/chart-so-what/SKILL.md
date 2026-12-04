@@ -50,7 +50,7 @@ More detail: `references/chart-chooser.md`.
 - **Echo the title:** the item the title names is the one in the accent.
 - **Grey first**, then add back one accent hue (a second emphasis is a lighter shade, never a new hue).
 - **Compact numbers** (12.8k, $20M); one short note on any turn or outlier; **no rotated text** (use horizontal bars).
-- **Mark forecasts** (`forecast=`); a **KPI** never stands alone (target or prior + gap); waterfall subtotals: `Label=sub`.
+- **Mark forecasts** (`forecast=`); a **KPI** never stands alone (target or prior + gap); waterfall subtotals: `Label=sub`; `decreases=bad` turns falls red.
 
 ## Chart spec (put it in the slide spec's `chart:` field)
 ```

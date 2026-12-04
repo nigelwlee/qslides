@@ -31,7 +31,7 @@ A slide is glance media: the reader should get the point in about 3 seconds, bef
 | Options scored on criteria | choices | `options` (Harvey balls) |
 | Items placed on two scales | position | `matrix` |
 | A qualitative finding | evidence | `evidence` (quote) |
-| Many exact values must stay | exact values | `table`, appendix by default |
+| Many exact values, or a dense framework | detail | `table`, appendix by default |
 | Nothing above fits | — | `text-rows` (label + one line), and say why |
 
 ## Text-heavy content: four moves

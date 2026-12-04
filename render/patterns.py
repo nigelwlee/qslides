@@ -360,8 +360,10 @@ def ann_waterfall(meta, steps, w, h):
         if kind == "base":
             col = INK if not focal else ACCENT
             label = fmt_num(b, unit)
-        else:  # three roles, the same in every waterfall: totals ink, increases grey, decreases red; the named step accent
-            col = ACCENT if focal else (RED if b < a else GREY)
+        else:  # three roles, the same in every waterfall: totals ink, increases light grey, decreases dark grey
+            # (red only with decreases=bad, e.g. a margin bridge where every fall hurts); the named step accent
+            down = RED if meta.get("decreases", "").strip().lower() == "bad" else MUTED
+            col = ACCENT if focal else (down if b < a else GREY)
             label = signed(b - a, unit)
         y0, y1 = Y(max(a, b)), Y(min(a, b))
         out.append(f"<rect x='{x:.1f}' y='{y0:.1f}' width='{bw:.1f}' height='{max(1.5, y1 - y0):.1f}' fill='{col}'/>")

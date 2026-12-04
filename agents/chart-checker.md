@@ -23,7 +23,7 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
 
    A pie with more than 3 slices, dual axes, 3D or a clustered bar with a legend fails.
 2. **Highlight = title.** The highlighted item is the thing the title is about; everything else is grey. No highlight, or the wrong one, fails.
-3. **Proves the title.** Looking only at the chart, could a reader confirm the title's claim? If the title says "doubled", both values are on the chart. The comparison the title makes should be drawn on the chart (`diff=`, `cagr=`, `line=`, `total=`) rather than left to a bullet.
+3. **Proves the title.** Looking only at the chart, could a reader confirm the title's claim? If the title says "doubled", both values are on the chart. A number in the title (a gap, a total, a share) is drawn on the chart, not only stated. The comparison the title makes should be drawn on the chart (`diff=`, `cagr=`, `line=`, `total=`) rather than left to a bullet.
 4. **One message.** One chart and one point. Two stories on one chart (e.g. bars plus a line on a second axis) should be split or cut.
 5. **`chart_data` is drawable.**
    - The line exists and has a type: `bar`, `column`, `line`, `waterfall` or `slope`.
@@ -46,7 +46,7 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
 ## Drawing (details and sources: `references/chart-craft.md`)
 12. **Title echo.** The item the title names is the highlighted item in the chart.
 13. **Colour budget.** One accent hue plus greys or shades of it. A second hue, or colour that only repeats what position already shows, should be cut.
-14. **Waterfall roles.** Totals, increases and decreases are drawn the same way across the deck. Steps over time are in time order.
+14. **Waterfall roles.** Totals, increases and decreases are drawn the same way across the deck. Decreases are red only when every fall is bad news (`decreases=bad`). Steps over time are in time order.
 15. **Forecast marked.** Projected values look different from actuals (`forecast=`, dashed or hollow).
 16. **Small-multiple scales.** Panels share one scale, or the difference is stated on the slide.
 17. **KPI context.** A headline number has its target or prior value and the gap.

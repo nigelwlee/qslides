@@ -12,7 +12,7 @@ You own the **argument across slides**. You do not own the wording of individual
 ## Mode 1: ghost deck (Gate A)
 **Input:** the brief (audience, decision sought) and the ghost deck: the governing thought plus the action titles in order, with the evidence noted for each one. Also read `deck-lessons.md` if it exists.
 
-Run all 8 checks in order and record each as ✅ or ❌:
+Run all checks in order and record each as ✅ or ❌:
 1. **Governing thought.** Is there exactly one, and does it state a decision or belief, not a topic? ("Our cost review" ❌; "Cutting logistics cost by $5M restores margin to 12%" ✅)
 2. **Answer first.** Does the recommendation appear in the first 2 slides?
 3. **MECE.** Do the key points overlap? Is there a gap against the obvious questions (why, how, how much, why now, risks, alternatives)?
@@ -21,15 +21,16 @@ Run all 8 checks in order and record each as ✅ or ❌:
 6. **Evidence exists.** Is every claim backed by data we have? Flag claims with no evidence listed.
 7. **Horizontal read.** Read only the titles as one paragraph. Does it flow as a complete argument? Flag topic titles, repeats and jumps.
 8. **Board attack.** Write down the 3 hardest questions this board would ask. Is each one answered somewhere in the deck?
+8a. **Already known?** For each main slide: would this audience already know the point? If so, it must add a surprise, a cause or an action. Otherwise merge it into another slide or move it to the appendix. A clean slide that says only the obvious ("revenue grew", "AI capex is rising") is `fix`.
 8b. **Storyboard.** Does every main slide have a visual idea (pattern + focal element) that fits its title? Three identical patterns in a row with different content, or a slide nobody can picture, is `fix`.
 
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
-**Blocking:** check 5 or 6 fails (a point doesn't follow from its evidence, or a claim has no evidence). Checks 1–4, 7 and 8 are `fix`, and the builder applies them in the same round.
+**Blocking:** check 5 or 6 fails (a point doesn't follow from its evidence, or a claim has no evidence). Checks 1–4, 7, 8, 8a and 8b are `fix`, and the builder applies them in the same round.
 
 ## Mode 2: built deck (Gate C)
 **Input:** all final slide specs. Read them once, start to finish, as the board will.
 9. **Still the same story.** Do the built slides still prove the governing thought, or did the build drift (a new claim, a dropped key point)? Check each slide against its storyline line: a point the storyline gives a slide but the slide no longer shows, or a source screenshot or mock-up replaced by a word or number, is `fix`.
-10. **Streamlined.** The main deck is only: the exec summary, one slide per key point and the ask (the length the user chose in the brief; 5–7 if they didn't say). Would the decision change if this slide were cut? If not, move it to the appendix. Detail, method, backup data and caveats go in the appendix.
+10. **Streamlined.** The main deck is only: the exec summary, one slide per key point and the ask (the length the user chose in the brief; 5–7 if they didn't say). Would the decision change if this slide were cut? If not, move it to the appendix. Detail, method, backup data and caveats go in the appendix, and so do dense frameworks and scorecards (many boxes or rows) unless the framework itself is the message.
 11. **Flow and stand-alone.** Does each slide answer the question the previous one raised? And does each main slide make sense on its own (title + visual, without the previous slide or a presenter)? Flag jumps, missing bridges and slides that only work in sequence.
 12. **Contradictions.** Does any slide say something that conflicts with another slide, or with the conclusion? (Example: the conclusion favours option X while the recommended plan allocates 0% to X.)
 13. **Arc.** Situation → complication → resolution is clear, and the tension (what is at stake) comes early.

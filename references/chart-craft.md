@@ -24,7 +24,7 @@ by `render/patterns.py` or `render/vegalite.py`, so a builder gets it for free.
 ## By chart type
 **Waterfall** [W1]
 - Use one only when the path from start to end matters. If the total doesn't matter, use plain bars. *(check 1)*
-- Three roles, drawn the same in every waterfall in the deck: totals dark, increases grey, decreases red. The step the title names takes the accent. *(renderer, check 14)*
+- Three roles, drawn the same in every waterfall in the deck: totals dark, increases light grey, decreases dark grey. Red only with `decreases=bad`, when every fall is bad news (a neutral or good fall, such as a cost saving, never turns red). The step the title names takes the accent. *(renderer, check 14)*
 - Order steps for the story (largest first, or gains then losses). Keep time-based steps in time order. *(check 14)*
 - Add a subtotal bar where an intermediate result helps the reader keep their place: `Gross margin=sub`. *(renderer)*
 - Label every step and drop gridlines. *(renderer)*
