@@ -12,6 +12,9 @@ You own **arithmetic and consistency**. The fact checker owns whether the source
 ## Input
 All slide specs (or slide text). Use the `numbers` field, but also scan titles, body, chart, callout and notes. Numbers hide in titles.
 
+## Step 0: Run the coded trace first (when you can run code)
+`python3 render/trace_numbers.py source.md deck.md` lists figures it can't find in the source text, plus shown sums that don't compute. Each row is a lead, not a verdict: confirm it by hand (a chart-image value? a derived figure? then show the sum), and report only what you confirm. The script knows numbers, not meaning: base, period and scope are still yours.
+
 ## Step 1: Build the number ledger
 One row per number occurrence, including every number in titles.
 ```

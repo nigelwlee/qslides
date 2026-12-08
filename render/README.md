@@ -6,6 +6,7 @@ Draws slide specs to images so you can **look at the slides**, test them and fil
 python3 render/render_deck.py deck.md [out_dir]     # slide-<n>.png for each slide + deck.html
 python3 render/render_deck.py deck.md out --html-only
 python3 render/test_render.py                        # self-test, no Chrome needed
+python3 render/test_trace.py                         # self-test for the number trace
 ```
 
 - **Needs:** Python 3.9+ (standard library only) and Chrome or Chromium for the PNGs. Set `CHROME=/path/to/chrome` if it isn't found.
@@ -19,6 +20,7 @@ Files: `render_deck.py` (CLI), `spec.py` (parser, word count), `patterns.py` (on
 ## Themes and lint
 - **Theme:** put a `theme.json` next to the deck (or pass `--theme=file.json`). Keys: `bg, ink, muted, grey, light, accent, on_accent, red, soft, font, radius, source_note`. Contrast is enforced: text on the accent uses `on_accent` (or ink/white, whichever passes 4.5:1), and a pale accent never colours text. It fills shapes and underlines the key number instead.
 - **Lint:** `python3 render/lint_slides.py deck.md` measures the rendered slides and prints checker rows (L1 contrast, L2 type, L3 accent budget, L4 collisions, L5 fill, L6 AI tells, L7 off-theme colours, L8 rotated text). Exit code 1 on any `fix`. Rule sources: `references/design-taste.md`, `references/chart-craft.md`.
+- **Number trace:** `python3 render/trace_numbers.py source.md deck.md` lists figures not found in the source text (T1; shares, ratios, growth and sums shown in the deck count as traced) and shown sums that don't compute (T2). Leads for the number checker to confirm, never verdicts; values printed only on source chart images will flag.
 
 ## Any chart: Vega-Lite fallback
 The consulting core (column, bar, waterfall, slope, line, mekko) and the concept patterns are hand-built, so their annotations are checked and styled exactly. **Every other chart goes through [Vega-Lite](https://vega.github.io/vega-lite/)**, an open JSON grammar of graphics: `scatter`, `bubble`, `stacked`, `stacked100`, `area`, `gantt`, `heatmap`, `histogram`, `boxplot`, `pie`/`donut`, and anything else via a `vega:` block.
