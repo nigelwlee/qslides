@@ -15,6 +15,9 @@ Checks (thresholds from board-style; contrast and tell detection adapted from th
   L6 tells       small all-caps labels, a coloured word inside the title, em dashes, "A · B · C" chains
   L7 tokens      colours that are not in the theme (polish: list them); this also enforces one accent hue
   L8 rotated     rotated text in a chart (use horizontal bars or put the axis name horizontally; chart-craft.md)
+  L9 thumbnail   an image cropped to <60% of itself, or a whole page shrunk below 45%: unreadable at slide size
+  L10 banner     a `top:` banner that mostly repeats the title
+  L11 text-only  more than one main slide whose only visual is words (polish)
 """
 import json
 import re
@@ -171,6 +174,12 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
     if (!cover && cov < 0.4) add(id.startsWith('A') ? 'polish' : 'fix','L5 fill', Math.round(cov*100)+'% of the content area used', 'carry every point the storyline gives this slide; use panels, or bring back the source visual');
     else if (!cover && cov < 0.5) add('polish','L5 fill', Math.round(cov*100)+'% of the content area used', 'room to carry more evidence or a larger visual');
   }
+  // L9 thumbnails: a source image shrunk or cropped until its contents can't be read
+  panel.querySelectorAll('.c img').forEach(im => { const r = im.getBoundingClientRect(), nw = im.naturalWidth, nh = im.naturalHeight;
+    if (!nw || !nh || !r.width) return;
+    const sc = Math.max(r.width/nw, r.height/nh), shown = (r.width*r.height)/(nw*nh*sc*sc);
+    if (shown < 0.6) add('fix','L9 thumbnail', im.alt||'image', `only ${Math.round(shown*100)}% of the image shows: crop the file to the part that proves the point, or redraw it from printed values`);
+    else if (sc < 0.45 && nh*0.9 > nw) add('fix','L9 thumbnail', im.alt||'image', `a whole page at ${Math.round(sc*100)}% size can't be read: crop to the chart or photo, or quote the key line`); });
   out[id] = F;
 });
 const pre = document.createElement('pre'); pre.id = 'lint'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
@@ -198,7 +207,44 @@ def lint(deck, argv=()):
     m = re.search(r"<pre id=\"lint\">(.*?)</pre>", dom, re.S)
     if not m:
         sys.exit("lint: Chrome returned no measurements")
-    return json.loads(unescape(m.group(1)))
+    res = json.loads(unescape(m.group(1)))
+    for sid, rows in spec_checks(slides).items():
+        res.setdefault(sid, []).extend(rows)
+    return res
+
+
+STOP = set("a an the of in on for to and or is are was were be by with at as that this it its from than".split())
+
+
+def _words(s):
+    return {w for w in re.findall(r"[a-z0-9%€$£.]+", (s or "").lower()) if w not in STOP}
+
+
+def spec_checks(slides):
+    """Checks read from the spec, not the drawing.
+    L10 banner: a `top:` banner that mostly repeats the title adds a second headline, not information.
+    L11 text-only: more than one main slide whose only visual is words (text-rows, evidence, or pillars
+    with no number or image) makes the deck read as a document."""
+    from spec import items
+    out, text_only = {}, []
+    for s in slides:
+        sid = str(s["id"])
+        it = items(s.get("visual"))
+        top = next((p[0] for r, p, _ in it if r == "top" and p), "")
+        tw, bw = _words(s.get("title")), _words(top)
+        if bw and len(bw & tw) / len(bw) >= 0.6:
+            out.setdefault(sid, []).append({"sev": "fix", "rule": "L10 banner repeats title", "quote": top[:70],
+                                            "fix": "give the banner new information (scope, base, the so-what) or drop it"})
+        pat = ((s.get("pattern") or "text-rows").strip().lower().split() or ["text-rows"])[0]
+        vis = s.get("visual") or ""
+        wordy = pat in ("text-rows", "evidence") or (pat == "pillars" and not re.search(r"\d|image=", vis))
+        if wordy and not sid.startswith("A"):
+            text_only.append(sid)
+    if len(text_only) > 1:
+        for sid in text_only[:-1]:  # the last is often the ask, which may be rows of text
+            out.setdefault(sid, []).append({"sev": "polish", "rule": "L11 text-only slide", "quote": f"slides {', '.join(text_only)} show only words",
+                                            "fix": "show the proof: a number, chart or image as the focal element; keep one words-only slide at most"})
+    return out
 
 
 def main():

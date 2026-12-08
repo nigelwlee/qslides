@@ -20,7 +20,8 @@ You turn each approved action title into one board-ready **visual** slide spec. 
 5. **Fill the pattern's parts**: short labels (1–3 words), one line of support each, one `focal` element. Plain words, active voice, numbers instead of "significant". No AI tells (leverage, unlock, robust, "not X but Y").
 6. Fill every spec field. `numbers` lists every number on the slide, with the calculation for derived ones; `source` gives the place, not just the document.
 7. **Budget:** live ≤30 words of running text (`panels` ≤60), pre-read ≤80; labels and numbers inside visuals don't count; no bullet lists on main slides. Move overflow *sentences* to `notes` or the appendix; never drop a point the storyline gives the slide or a visual that proves it. If the slide needs 2–3 linked points, use `panels`.
-7b. **Keep source visuals.** If the source has a screenshot, mock-up or photo that proves a point, keep it as an `image:` (in `row:` or `pillar:`), cropped to the part that matters, with a short label.
+7b. **Keep source visuals.** If the source has a screenshot, mock-up or photo that proves a point, keep it as an `image:` (in `row:` or `pillar:`), cropped to the part that matters, with a short label. Only if it is readable at that size: a whole page of a report is not. Redraw its chart from printed values or quote its key line instead.
+7c. **Show, don't list.** At most one main slide whose only visual is words; pillars carry a number as proof where the source has one. A `top:` banner must add the base, scope or so-what, never restate the title; otherwise omit it.
 8. **Honesty:** never draw what the source can't support: no icon counts, sized shapes, Harvey balls or matrix positions without stated values.
 
 Then write the appendix slides in the same spec format, numbered A1, A2, …. Appendix slides may use `table` or `text-rows`.

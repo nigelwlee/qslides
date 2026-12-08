@@ -41,13 +41,14 @@ A slide is glance media: the reader should get the point in about 3 seconds, bef
 4. **Fit** the groups to a pattern: ordered → `flow`; parallel under one claim → `pillars`; competing → `options`; dated → `timeline`. If two patterns fit, pick the one whose shape matches the title's verb ("leads" → ranking, "rests on" → structure).
 
 ## Rules
-- **Word budget:** live ≤30 words of running text; `panels` ≤60 (≤20 per panel). Labels and numbers inside a visual, the title and the source don't count. Pre-read ≤80, inside the pattern's parts. The rest goes in `notes`. The budget trims sentences; it never removes a point or a visual.
-- **Keep source visuals that prove a point.** Product mock-ups, screenshots and photos of real things carry evidence a word can't. Keep them with an `image:` row (local file, cropped to the part that matters) instead of replacing them with a label or number.
-- **Fill the slide.** At least ~40% of the content area carries content (`render/lint_slides.py` L5 measures it; the cover is exempt). Large empty areas mean a point or a visual was dropped.
+- **Word budget:** live ≤30 words of running text; `panels` ≤60 (≤20 per panel); labels and numbers in a visual, title and source don't count. Pre-read ≤80. The rest goes in `notes`. The budget trims sentences, never points or visuals.
+- **Keep source visuals that prove a point** (mock-ups, screenshots, photos) as an `image:` row cropped to what matters, if readable at its drawn size; a shrunk report page is not (L9): redraw or quote it.
+- **Show, don't list.** At most one words-only main slide (L11); pillars carry a number where the source has one. A `top:` banner adds the base or scope, never the title again (L10).
+- **Fill the slide.** At least ~40% of the content area carries content (lint L5; cover exempt). Large empty areas mean a point or visual was dropped.
 - **The insight sits on the chart:** a difference arrow, CAGR, target line or net change (`diff=`, `cagr=`, `line=`, `total=`), not a bullet beside it. Each one is a calculation shown in `numbers`.
 - **Never imply data the source lacks:** no icon counts, sized shapes, Harvey balls or matrix positions without stated values. Use `low/mid/high` only when the source itself ranks.
 - **One accent, one meaning** across the deck. Grey for context; red only for a genuine negative.
-- **No slide AI tells:** small all-caps labels over titles, a coloured word in the title, decorative icons, the same card grid on every slide, gradients or blobs.
+- **No slide AI tells:** all-caps labels over titles, a coloured title word, decorative icons, one card grid on every slide, gradients or blobs.
 - **Vary the form with the content:** no 3 identical patterns in a row unless the content repeats.
 
 ## Panels: 2–3 linked points on one slide

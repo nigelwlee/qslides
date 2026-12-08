@@ -20,7 +20,8 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 2. **Glance test (3 seconds):** from the visual alone (cover the title), can you state the insight? List the noise elements that slow it down.
 2b. **Word budget:** live ≤30 words of running text (`panels` ≤60), pre-read ≤80; labels and numbers inside visuals don't count; no bullet lists on main slides; one visual system (one chart or pattern, or `panels` with ≤3 linked mini-visuals); ≤2 meaning colours. Over → move detail to `notes` or the appendix.
 2c. **Fill:** at least ~40% of the content area carries content (lint L5), and the slide carries every point its storyline line gives it. A mostly empty slide, or one that dropped a point to hit the budget, is `fix`: restore the point (often as `panels`).
-2d. **Source visuals kept:** if the source slide had a screenshot, mock-up or photo that proves the point, the rebuilt slide keeps it (`image:`). Replaced by a word or number → `fix`.
+2d. **Source visuals kept:** if the source slide had a screenshot, mock-up or photo that proves the point, the rebuilt slide keeps it (`image:`). Replaced by a word or number, or too small to read (L9) → `fix`.
+2e. **No second headline or word walls:** a banner repeating the title (L10), or more than one words-only main slide (L11) → `fix`.
 3. **Typography:** one font family, sizes on the hierarchy, nothing under 12 pt except source and footnotes, ≤2 weights.
 4. **Colour:** brand neutrals plus one accent; the accent is used only on the so-what; red only for negatives; no red/green-only contrasts.
 5. **Focal point:** where do your eyes land first? It must be `focal`, the one thing that proves the title. Competing focal points fail.

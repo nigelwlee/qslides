@@ -159,5 +159,16 @@ except SpecError as e:
 mx = PATTERNS["matrix"]({"visual": "  - axes: Impact | Ease\n  - item: A | high | low"}) if "matrix" in PATTERNS else ""
 ok("rotate(" not in mx, "matrix: axis names stay horizontal")
 
+# ---- spec-level lint: banner repeats title, words-only slides
+from lint_slides import spec_checks  # noqa: E402
+sc = spec_checks([{"id": "1", "title": "DOD lacks assurance it found all violations", "pattern": "pillars",
+                   "visual": "  - top: DOD lacks assurance it found all violations\n  - pillar: A | x\n  - pillar: B | y"},
+                  {"id": "2", "title": "Three gaps", "pattern": "pillars", "visual": "  - top: Based on 54 closed cases\n  - pillar: A | 22 of 54\n  - pillar: B | 34"},
+                  {"id": "3", "title": "t", "pattern": "text-rows", "visual": "  - row: a | b"}])
+ok(any(r["rule"].startswith("L10") for r in sc.get("1", [])) and not any(r["rule"].startswith("L10") for r in sc.get("2", [])),
+   "lint: a banner that repeats the title is flagged; one with new information is not")
+ok(any(r["rule"].startswith("L11") for r in sc.get("1", [])) and "2" not in sc and "3" not in sc,
+   "lint: two words-only main slides flag the first; pillars with numbers and the last (the ask) are spared")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
