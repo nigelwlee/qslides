@@ -47,6 +47,7 @@ All judging is blind, with shuffled labels. Totals are summed by script, because
 | v7 | today's pack: v6 + design rules, chart craft, taste rules, new renderer, number trace; **2 builds per deck** | /16 | 9.0 | **14.2** | preferred on 6 of 6 decks |
 | v7 vs v6 | same 6 decks, both drawn by today's renderer | /18 | v6: 13.7 | 13.8 (builds: 12.8, 14.8) | first judging; depressed by a bench mistake and a renderer parsing bug |
 | v7 vs v6, re-judged | same builds after fixing the bench and renderer | /18 | v6: 13.9 | **14.8** (builds: 14.3, 15.2) | preferred 7 of 12; better argument, weaker look |
+| v8 | look rules: readable images, ≤1 words-only slide, no repeat banners | /18 | v7: 13.8 | **15.3** (builds: 15.3, 15.2) | preferred 9 of 12; glance 0.9 → 1.5, honesty held; kept |
 
 \* v1–v4 runs could call a stronger-model "advisor" 2–3 times per deck. Both arms had it, so the gap was fair, but the absolute scores were "Haiku plus help". **v5 removed it.** That is why v5 reads lower (14.5 → 13.5): the measurement got stricter, not the pack worse. The no-pack arm barely moved (8.7 → 9.3).
 

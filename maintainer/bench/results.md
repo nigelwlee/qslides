@@ -1,6 +1,6 @@
 # Bench results: real-world decks, Haiku, with vs without the Quartermaster
 
-> Latest: **v7 (today's pack, 2026-12-08), clean Haiku, 2 builds per deck: vs no pack 14.2 vs 9.0 /16 (preferred 6 of 6); vs v6, re-judged after fixing the bench and the renderer, 14.8 vs 13.9 /18 (preferred 7 of 12; builds 14.3 and 15.2).** The first v7-vs-v6 judging (13.8 vs 13.7) was depressed by a bench mistake and a renderer parsing bug. See v7 below. Earlier sections are kept for history.
+> Latest: **v8 (2026-12-08): v7 plus three look rules. vs v7 15.3 vs 13.8 /18, preferred 9 of 12 (builds 15.3 and 15.2).** Glance 0.92 → 1.5, usability 1.17 → 1.67, honesty held. v7 vs no pack: 14.2 vs 9.0 /16. See v8 below. Earlier sections are kept for history.
 >
 > **Setup caveat (applies to every run, v1–v3, all arms):** the Haiku runs were Claude Code subagents, and the harness gave each one an `advisor` tool backed by a stronger model, which every run called 2–3 times. All arms had the same access, so the A-vs-B comparison is fair. But the absolute results are "Haiku plus a few reviews by a stronger model", not Haiku alone. A clean Haiku-only re-run (e.g. via the API) is still to do.
 
@@ -377,3 +377,36 @@ Both arms were re-rendered with the fixed renderer and re-judged blind with the 
 ### Next (as first written)
 1. Make the renderer degrade instead of refusing: strip a description after an image path; show a captioned placeholder when the image is missing; accept `Label: text` rows; draw a negative share as a plain stat.
 2. Re-render the same v7 builds and re-judge them against v6 (about $3). That isolates the renderer fix from build noise.
+
+
+## v8: look rules (2026-12-08)
+**Change (one thing):** three rules from the v7 re-judge, where judges marked v7 down on evidence, usability and glance:
+- an image must be readable at its drawn size (a whole report page is not: redraw its chart or quote it);
+- at most one words-only main slide; pillars carry a number as proof;
+- a `top:` banner adds base or scope, never repeats the title.
+
+Also in lint (L9 thumbnail, L10 banner repeats title, L11 words-only slides), which Read-only bench builders cannot run, so the gain below comes from the written rules alone.
+
+**Method:** 2 new clean Haiku builds per deck (`C8-clean.md`, `C8b-clean.md`), each judged blind against the matching v7 build (`C7`, `C7b`), both rendered with source images by today's renderer, rubric v6 (/18). [mapping](runs/judge8-mapping.json), [build 1](runs/judge8-a.md), [build 2](runs/judge8-b.md). Builds about $0.23, judging about $3.
+
+**Decision rule, set before scoring:** keep if v8 ≥ v7 overall and evidence, usability or glance rise without honesty falling.
+
+| Deck | v8 build 1 vs v7 | v8 build 2 vs v7 |
+|---|---|---|
+| GAO ADA briefing | **17** vs 13 | **15** vs 12 |
+| Kenya clean cooking | **15** vs 13 | **18** vs 15 |
+| Bioplastic sorting | **18** vs 14 | 15 vs **15** (v7 preferred) |
+| Ireland carbon budgets | 10 vs **15** | **13** vs 13 (v8 preferred) |
+| Mexico auto market | **15** vs 14 | **17** vs 13 |
+| PV circular economy | **17** vs 13 | 13 vs **15** |
+| **Mean** | **15.3** vs 13.7 | **15.2** vs 13.8 |
+| Preferred | v8 5 of 6 | v8 4 of 6 |
+
+| | So-what | Logic | Titles | Evidence | Numbers | Honesty | Ask | Usability | Glance |
+|---|---|---|---|---|---|---|---|---|---|
+| v8 | 1.83 | 1.58 | **1.75** | **1.5** | 1.75 | 1.92 | 1.75 | **1.67** | **1.5** |
+| v7 | 1.75 | 1.58 | 1.5 | 1.33 | **1.92** | 1.92 | 1.67 | 1.17 | 0.92 |
+
+**Decision: keep.** +1.5 overall, preferred 9 of 12; the three targeted criteria rose (glance +0.58, usability +0.5, evidence +0.17) and honesty held.
+- **Watch:** numbers fell 1.92 → 1.75 (rounding carried into a headline; a sum slip). One PV build dropped its charts to look clean, and the judge preferred v7's charts.
+- **GAO** now goes to v8 in both builds (17–13, 15–12).
