@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from patterns import CH, CW, GAP, IMG_BASE, PATTERNS, SIDE_W, side, text_rows  # noqa: E402
+from patterns import CH, CW, GAP, IMG_BASE, PATTERNS, SIDE_W, side, side_height, text_rows  # noqa: E402
 from slidekit import CSS, INK, MUTED, RED, good, screenshot  # noqa: E402
 from spec import SpecError, items, parse_specs, words  # noqa: E402
 import slidekit  # noqa: E402
@@ -41,14 +41,33 @@ def v1_upgrade(slide):
     return s
 
 
-def content(slide):
+def layout(slide):
+    """(top, height) of the content area. A two-line title plus a long subtitle would run into content
+    set at the usual top=112, so the area starts below the estimated header and loses that height."""
+    import math
+    title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 / (CW - 4)))
+    sub = sub_line(slide)
+    sub_h = (6 + math.ceil(len(sub) * 8.1 / (CW - 4)) * 21) if sub else 0
+    top = max(112, int(26 + title_lines * 27.5 + sub_h + 14))
+    # a source too long for one line wraps upward (10px, ~137 characters a line); the content area gives up that room
+    src = (slide.get("source") or "").removeprefix("Source:").strip()
+    src_lines = max(1, math.ceil(len("Source: " + src) * 5.0 / (800 - 36 - 60)))
+    bottom = 44 if src_lines == 1 else 16 + math.ceil(src_lines * 12.5) + 10
+    return top, 450 - bottom - top
+
+
+def content(slide, h=CH):
     slide = v1_upgrade(slide)
     name = ((slide.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")  # "chart (column)" -> chart
     fn = PATTERNS.get(name, text_rows)
     if slide.get("side") and slide["side"].strip().lower() not in ("none", "n/a", "-"):
-        return (f"<div style='display:flex;gap:{GAP}px'>{fn(slide, CW - SIDE_W - GAP, CH)}"
-                f"<div style='border-left:1px solid #E5E7EB;padding-left:{GAP - 8}px'>{side(slide)}</div></div>")
-    return fn(slide)
+        # long side points get a wider column (up to 1/3 more) before anything is shrunk to fit
+        sw = next((x for x in (SIDE_W, SIDE_W + 40, SIDE_W + 80) if side_height(slide, x - (GAP - 8) - 1) <= h), SIDE_W + 80)
+        # 'safe center': a side column taller than the area runs down (and the auto-fit shrinks it), never up into the title
+        return (f"<div style='display:flex;gap:{GAP}px;height:{h}px'>{fn(slide, CW - sw - GAP, h)}"
+                f"<div style='border-left:1px solid #E5E7EB;padding-left:{GAP - 8}px;display:flex;flex-direction:column;"
+                f"justify-content:safe center'>{side(slide, sw - (GAP - 8) - 1)}</div></div>")
+    return fn(slide, CW, h)
 
 
 def budget(slide):
@@ -63,21 +82,30 @@ def sub_line(slide):
 
 
 def slide_html(slide, page_no):
+    top, h = layout(slide)
     try:
-        body = content(slide)
+        body = content(slide, h)
     except (SpecError, ValueError, KeyError, IndexError) as e:
         body = (f"<div style='border:2px dashed {RED};padding:16px;color:{RED};font-size:14px'>"
                 f"Not rendered: {esc(str(e))}</div>")
         print(f"  slide {slide['id']}: NOT RENDERED: {e}", file=sys.stderr)
     src = (slide.get("source") or "").removeprefix("Source:").strip()
-    return good(slide["title"], body, src, page_no, sub=sub_line(slide))
+    return good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top)
 
 FIT = """<script>
 // Auto-fit, like PowerPoint's 'shrink text on overflow': scale the content area down until it fits.
 document.querySelectorAll('.good .c').forEach(c => {
+  const t = c.parentElement.querySelector('.t');   // a header taller than estimated pushes the content down
+  if (t && t.getBoundingClientRect().bottom + 8 > c.getBoundingClientRect().top)
+    c.style.top = (t.offsetTop + t.offsetHeight + 10) + 'px';
+  const src = c.parentElement.querySelector('.src');   // a source that wraps to two lines takes room from the content
+  if (src && src.offsetHeight > 16) c.style.bottom = Math.max(44, src.offsetHeight + 16 + 10) + 'px';
+  const cs = getComputedStyle(c), box = ['top', 'left', 'right', 'bottom'].map(k => [k, parseFloat(cs[k])]);
   let s = 1;
   while ((c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1) && s > 0.6) {
     s -= 0.05; c.style.zoom = s;
+    // Chrome scales a zoomed box's own offsets too: undo that so the box stays put under the title and above the source
+    box.forEach(([k, v]) => { c.style[k] = (v / s) + 'px'; });
   }
   if (s < 0.95) c.closest('.panel').dataset.shrunk = Math.round(s * 100);
 });

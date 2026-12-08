@@ -33,9 +33,10 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good {{ font-family: {FONT}; color: {INK}; font-variant-numeric: tabular-nums; }}
 .good .t {{ position: absolute; left: 36px; right: 36px; top: 26px;
             font-size: 22px; font-weight: 700; line-height: 1.25; }}
-.good .sub {{ display: block; font-size: 13px; font-weight: 400; color: {MUTED}; margin-top: 6px; }}
+.good .sub {{ display: block; font-size: 16px; font-weight: 400; line-height: 1.3; color: {MUTED}; margin-top: 6px; }}
 .good .c {{ position: absolute; left: 36px; right: 36px; top: 112px; bottom: 44px; }}
-.good .src {{ position: absolute; left: 36px; bottom: 16px; font-size: 10px; color: {MUTED}; }}
+.good .c > svg, .good .c > div > svg {{ display: block; }}  /* no inline descender gap under a full-height chart */
+.good .src {{ position: absolute; left: 36px; right: 60px; bottom: 16px; font-size: 10px; line-height: 1.25; text-wrap: balance; color: {MUTED}; }}  /* stops short of the page number; a long source wraps upward */
 .good .pg {{ position: absolute; right: 36px; bottom: 16px; font-size: 10px; color: {MUTED}; }}
 .box {{ border-top: 3px solid {GREY}; padding-top: 10px; }}
 .box.hl {{ border-top-color: {ACCENT}; }}
@@ -55,10 +56,11 @@ def page(before, after):
             f"<div><div class='lab a'>✓ AFTER</div>{after}</div></div></body></html>")
 
 
-def good(title, content, source, pg, sub=""):
+def good(title, content, source, pg, sub="", top=None):
     sub_html = f"<span class='sub'>{esc(sub)}</span>" if sub else ""
+    top_css = f" style='top:{top}px'" if top and top != 112 else ""
     return (f"<div class='panel good'><div class='t'>{esc(title)}{sub_html}</div>"
-            f"<div class='c'>{content}</div><div class='src'>Source: {esc(source)}</div>"
+            f"<div class='c'{top_css}>{content}</div><div class='src'>Source: {esc(source)}</div>"
             f"<div class='pg'>{pg}</div></div>")
 
 
@@ -76,16 +78,18 @@ def text(x, y, s, size=12, fill=None, anchor="start", weight="normal", extra="")
             f"text-anchor='{anchor}' font-weight='{weight}' {extra}>{esc(str(s))}</text>")
 
 
-def hbar(items, w, h, fmt, label_w=130, colors=None, zero_line=False):
+def hbar(items, w, h, fmt, label_w=None, colors=None, zero_line=False, size=16):
     """items: (label, value, highlight). Supports negatives (variance bars)."""
     n = len(items)
     vals = [v for _, v, _ in items]
+    if label_w is None:  # sized to the longest label at this type size
+        label_w = min(0.34 * w, max(len(str(l)) for l, _, _ in items) * size * 0.55 + 8)
     lo, hi = min(0, min(vals)), max(0, max(vals))
-    plot_w = w - label_w - 70
+    plot_w = w - label_w - 80
     scale = plot_w / (hi - lo)
-    x0 = label_w + (-lo) * scale + 10
+    x0 = label_w + (-lo) * scale + 12
     row = h / n
-    bh = row * 0.6
+    bh = min(row * 0.6, 46)
     out = []
     for i, (lab, v, hl) in enumerate(items):
         y = i * row + (row - bh) / 2
@@ -95,34 +99,58 @@ def hbar(items, w, h, fmt, label_w=130, colors=None, zero_line=False):
             col = (RED if v < 0 else ACCENT) if hl else GREY
         x = x0 if v >= 0 else x0 + v * scale
         out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{abs(v) * scale:.1f}' height='{bh:.1f}' fill='{col}'/>")
-        out.append(text(label_w, y + bh / 2 + 4, lab, 13, INK, "end", "bold" if hl else "normal"))
+        ls = _wrap_px(str(lab), label_w - 4, size)  # a label longer than its column wraps instead of running off the slide
+        for j, ln in enumerate(ls):
+            out.append(text(label_w, y + bh / 2 + 6 + (j - (len(ls) - 1) / 2) * (size * 1.2), ln, size, INK, "end",
+                            "bold" if hl else "normal"))
         if v >= 0:
-            out.append(text(x0 + v * scale + 6, y + bh / 2 + 4, fmt(v), 13, col if hl else INK,
+            out.append(text(x0 + v * scale + 8, y + bh / 2 + 6, fmt(v), size, col if hl else INK,
                             "start", "bold" if hl else "normal"))
-        else:  # inside the bar, so it can't collide with the category label
-            out.append(text(x + 8, y + bh / 2 + 5, fmt(v), 14, ON_ACCENT, "start", "bold"))
+        elif abs(v) * scale >= len(fmt(v)) * size * 0.55 + 14:  # inside the bar, so it can't collide with the category label
+            out.append(text(x + 8, y + bh / 2 + 6, fmt(v), size, ON_ACCENT, "start", "bold"))
+        else:  # too short to hold it: just right of the zero line, where this row has no bar
+            out.append(text(x0 + 8, y + bh / 2 + 6, fmt(v), size, RED, "start", "bold"))
     if zero_line:
         out.append(f"<line x1='{x0:.1f}' x2='{x0:.1f}' y1='0' y2='{h}' stroke='{MUTED}' stroke-width='1'/>")
     return svg(w, h, "".join(out))
 
 
+def _wrap_px(s, width, size):
+    """Word wrap to a pixel width (Arial estimate, 0.55em per glyph); a slash is a break point too."""
+    import re
+    lines, cur = [], ""
+    for wd in re.sub(r"/(?=\S)", "/ ", s).split():
+        sep = "" if cur.endswith("/") else " "
+        if cur and (len(cur) + len(sep) + len(wd)) * size * 0.55 > width:
+            lines.append(cur)
+            cur = wd
+        else:
+            cur = (cur + sep + wd) if cur else wd
+    return lines + [cur]
+
+
 def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=None, markers=False,
                point_labels=False, fmt=str, axis_labels=None):
     """series: (name, values, color, width, label_bold)."""
-    left, bottom = 46 if axis_labels else 10, 24
-    pw, ph = w - left - pad_r, h - bottom - 10
+    if end_labels and pad_r == 150:  # room for the longest series name at 16px, not a fixed 150
+        pad_r = min(0.4 * w, max(len(s[0]) for s in series) * 16 * 0.55 + 16)
+    left, bottom = 52 if axis_labels else 16, 30
+    top_ = 26 if point_labels else 10
+    pw, ph = w - left - pad_r, h - bottom - top_
     n = len(labels)
     X = lambda i: left + i * pw / (n - 1)
-    Y = lambda v: 10 + ph - (v - lo) / (hi - lo) * ph
+    Y = lambda v: top_ + ph - (v - lo) / (hi - lo) * ph
     out = []
     if grid:
         for g in grid:
             out.append(f"<line x1='{left}' x2='{left + pw}' y1='{Y(g):.1f}' y2='{Y(g):.1f}' stroke='#9CA3AF' stroke-width='1'/>")
-            out.append(text(left - 6, Y(g) + 4, axis_labels(g), 10, INK, "end"))
-    out.append(f"<line x1='{left}' x2='{left + pw}' y1='{10 + ph}' y2='{10 + ph}' stroke='{MUTED}'/>")
+            out.append(text(left - 6, Y(g) + 5, axis_labels(g), 16, INK, "end"))
+    out.append(f"<line x1='{left}' x2='{left + pw}' y1='{top_ + ph}' y2='{top_ + ph}' stroke='{MUTED}'/>")
+    step = max(1, math.ceil(len(labels) * max(len(str(l)) for l in labels) * 9 / max(pw, 1)))  # thin x labels if crowded
     for i, lab in enumerate(labels):
-        out.append(text(X(i), h - 6, lab, 11, MUTED, "middle"))
-    ends = spread([Y(s[1][-1]) + 4 for s in series])
+        if i % step == 0 or i == n - 1:
+            out.append(text(X(i), h - 8, lab, 16, MUTED, "middle"))
+    ends = spread([Y(s[1][-1]) + 6 for s in series], 20)
     for k, (name, vals, col, sw, bold) in enumerate(series):
         pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(vals))
         out.append(f"<polyline points='{pts}' fill='none' stroke='{col}' stroke-width='{sw}' stroke-linejoin='round'/>")
@@ -131,9 +159,9 @@ def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=No
                 out.append(f"<circle cx='{X(i):.1f}' cy='{Y(v):.1f}' r='4' fill='{col}' stroke='{PAPER}'/>")
         if point_labels:
             for i, v in enumerate(vals):
-                out.append(text(X(i), Y(v) - 9, fmt(v), 10, INK, "middle"))
+                out.append(text(X(i), Y(v) - 10, fmt(v), 16, INK, "middle"))
         if end_labels:
-            out.append(text(X(n - 1) + 8, ends[k], name, 13, col if bold else MUTED,
+            out.append(text(X(n - 1) + 10, ends[k], name, 16, col if bold else MUTED,
                             "start", "bold" if bold else "normal"))
     return svg(w, h, "".join(out)), X, Y
 
@@ -187,11 +215,16 @@ def waterfall(deltas, total_label, w, h, fmt):
 
 def slope(items, left_lab, right_lab, w, h, lo, hi, fmt):
     """items: (label, start, end, highlight)."""
-    x1, x2 = 150, w - 170
-    Y = lambda v: 24 + (hi - v) / (hi - lo) * (h - 48)
-    out = [text(x1, 12, left_lab, 12, MUTED, "middle", "bold"), text(x2, 12, right_lab, 12, MUTED, "middle", "bold")]
-    ly = spread([Y(a) + 4 for _, a, _, _ in items], 17)
-    ry = spread([Y(b) + 4 for _, _, b, _ in items], 17)
+    size = 16
+    cw_ = lambda s_: len(s_) * size * 0.55
+    lw = max(cw_(f"{fmt(b)}  {lab}") for lab, _, b, _ in items) + 14   # right labels: value then name
+    names_left = w - 2 * lw > 150                                      # room for names on the left too?
+    lwl = max(cw_(f"{lab}  {fmt(a)}" if names_left else fmt(a)) for lab, a, _, _ in items) + 14
+    x1, x2 = lwl, w - lw
+    Y = lambda v: 34 + (hi - v) / (hi - lo) * (h - 54)
+    out = [text(x1, 16, left_lab, size, MUTED, "middle", "bold"), text(x2, 16, right_lab, size, MUTED, "middle", "bold")]
+    ly = spread([Y(a) + 6 for _, a, _, _ in items], 21)
+    ry = spread([Y(b) + 6 for _, _, b, _ in items], 21)
     for k, (lab, a, b, hl) in enumerate(items):
         col = ACCENT if hl else GREY
         sw = 4 if hl else 2.5
@@ -199,8 +232,8 @@ def slope(items, left_lab, right_lab, w, h, lo, hi, fmt):
         for x, v in ((x1, a), (x2, b)):
             out.append(f"<circle cx='{x}' cy='{Y(v):.1f}' r='5' fill='{col}'/>")
         wt = "bold" if hl else "normal"
-        out.append(text(x1 - 12, ly[k], f"{lab}  {fmt(a)}", 13, col if hl else INK, "end", wt))
-        out.append(text(x2 + 12, ry[k], f"{fmt(b)}  {lab}", 13, col if hl else INK, "start", wt))
+        out.append(text(x1 - 12, ly[k], f"{lab}  {fmt(a)}" if names_left else fmt(a), size, col if hl else INK, "end", wt))
+        out.append(text(x2 + 12, ry[k], f"{fmt(b)}  {lab}", size, col if hl else INK, "start", wt))
     return svg(w, h, "".join(out))
 
 

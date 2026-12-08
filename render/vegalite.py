@@ -39,12 +39,12 @@ THEME = {
     "background": "white", "font": FONT,
     "view": {"stroke": None},
     "axis": {"grid": False, "domainColor": "#9CA3AF", "tickColor": "#9CA3AF", "labelColor": MUTED,
-             "labelFontSize": 12, "titleColor": MUTED, "titleFontSize": 12, "titleFontWeight": "normal"},
+             "labelFontSize": 16, "titleColor": MUTED, "titleFontSize": 16, "titleFontWeight": "normal"},
     "axisQuantitative": {"tickCount": 6},
     # no rotated text: the y-axis name sits horizontally above the axis
     "axisY": {"titleAngle": 0, "titleAnchor": "end", "titleAlign": "left", "titleBaseline": "bottom", "titleX": 0, "titleY": -8},
-    "legend": {"orient": "top", "labelColor": INK, "labelFontSize": 12, "title": None, "symbolType": "square"},
-    "text": {"font": FONT, "fontSize": 12, "color": INK},
+    "legend": {"orient": "top", "labelColor": INK, "labelFontSize": 16, "title": None, "symbolType": "square", "offset": 30},
+    "text": {"font": FONT, "fontSize": 16, "color": INK},
     "mark": {"color": GREY},
     "bar": {"color": GREY},
 }
@@ -90,7 +90,7 @@ def _ref_layers(meta, axis="y"):
         name, v = l.split(":")[0].strip(), num(l.split(":")[1])
         out.append({"mark": {"type": "rule", "strokeDash": [5, 4], "color": INK},
                     "encoding": {axis: {"datum": v}}})
-        out.append({"mark": {"type": "text", "align": "left", "dx": 4, "dy": -8, "fontWeight": "bold", "fontSize": 11},
+        out.append({"mark": {"type": "text", "align": "left", "dx": 4, "dy": -8, "fontWeight": "bold", "fontSize": 16},
                     "encoding": {axis: {"datum": v}, **({"x": {"value": 2}} if axis == "y" else {"y": {"value": 2}})},
                     "data": {"values": [{}]}, "transform": [{"calculate": json.dumps(f"{name}: {_fmt(v)}"), "as": "t"}]})
         out[-1]["encoding"]["text"] = {"field": "t"}
@@ -133,7 +133,7 @@ def build(meta, data, t, w, h):
         if t == "bubble":
             offs = {k: (al, dx, dy - 22 if k == "above" else dy + 22 if k == "below" else dy) for k, (al, dx, dy) in offs.items()}
         labs = [{"transform": [{"filter": f"datum.pos == '{k}'"}],
-                 "mark": {"type": "text", "align": al, "dx": dx, "dy": dy, "baseline": "middle", "fontSize": 12},
+                 "mark": {"type": "text", "align": al, "dx": dx, "dy": dy, "baseline": "middle", "fontSize": 16},
                  "encoding": {**enc, "text": {"field": "name"},
                               "fontWeight": {"condition": {"test": "datum.hl", "value": "bold"}, "value": "normal"},
                               "color": {"condition": {"test": "datum.hl", "value": ACCENT_TEXT}, "value": INK}}}
@@ -158,7 +158,7 @@ def build(meta, data, t, w, h):
                 {"mark": "rect", "encoding": {"x": xenc, "y": {"field": "s", "type": "nominal", "sort": names, "title": None},
                                               "color": {"field": "v", "type": "quantitative", "legend": None,
                                                         "scale": {"range": ["#F3F4F6", ACCENT]}}}},
-                {"mark": {"type": "text", "fontSize": 12},
+                {"mark": {"type": "text", "fontSize": 16},
                  "encoding": {"x": xenc, "y": {"field": "s", "type": "nominal", "sort": names},
                               "text": {"field": "v", "type": "quantitative"},
                               "color": {"condition": {"test": f"datum.v > {min(vals) + 0.6 * (max(vals) - min(vals))}",
@@ -185,7 +185,7 @@ def build(meta, data, t, w, h):
                     "axis": {"format": "%"} if norm else {"title": unit or None}}
             layer = [{"mark": {"type": "bar", "width": {"band": 0.62}, "stroke": "white", "strokeWidth": 1},
                       "encoding": {"x": xenc, "y": yenc, "y2": {"field": "y0"}, "color": color}},
-                     {"mark": {"type": "text", "fontSize": 11},
+                     {"mark": {"type": "text", "fontSize": 16},
                       "encoding": {"x": xenc, "y": {"field": "mid", "type": "quantitative"},
                                    "text": {"field": "share" if norm else "v", "type": "quantitative",
                                             "format": ".0%" if norm else ","},
@@ -193,7 +193,7 @@ def build(meta, data, t, w, h):
                                                            "value": "white"}, "value": INK}}}]
             if not norm:  # totals on top, think-cell style
                 layer.append({"data": {"values": [{"x": x, "tot": v} for x, v in totals.items()]},
-                              "mark": {"type": "text", "dy": -9, "fontWeight": "bold", "fontSize": 12},
+                              "mark": {"type": "text", "dy": -9, "fontWeight": "bold", "fontSize": 16},
                               "encoding": {"x": xenc, "y": {"field": "tot", "type": "quantitative"},
                                            "text": {"field": "tot", "type": "quantitative", "format": ","}}})
         layer += _total_annotations(meta, xs, totals, t)
@@ -216,7 +216,7 @@ def build(meta, data, t, w, h):
             if r["b"] < r["a"]:
                 raise SpecError(f"gantt: '{r['task']}' ends before it starts")
         y = {"field": "task", "type": "nominal", "sort": [r["task"] for r in rows], "title": None,
-             "axis": {"labelFontSize": 13, "labelColor": INK, "domain": False, "ticks": False}}
+             "axis": {"labelFontSize": 16, "labelColor": INK, "domain": False, "ticks": False}}
         if is_date:
             yrs = {int(str(r[k])[:4]) for r in rows for k in ("a", "b")}
             fmt = "%Y" if max(yrs) - min(yrs) >= 3 else "%b %Y"
@@ -263,7 +263,7 @@ def build(meta, data, t, w, h):
         return {**base, "data": {"values": rows}, "layer": [
             {"mark": {"type": "arc", "outerRadius": r_out, "innerRadius": r_out * 0.55 if t == "donut" else 0,
                       "stroke": "white", "strokeWidth": 2}, "encoding": arc},
-            {"mark": {"type": "text", "radius": r_out + 18, "fontSize": 12},
+            {"mark": {"type": "text", "radius": r_out + 18, "fontSize": 16},
              "encoding": {**arc, "text": {"field": "lab"}, "color": {"value": INK}}}]}
 
     raise SpecError(f"chart type '{t}' not supported")
@@ -325,7 +325,7 @@ def _total_annotations(meta, xs, totals, t):
             _check(stated, calc, f"{kind} {pair}")
             label = f"{'CAGR ' if kind == 'cagr' else ''}{stated.strip()} vs {a}"
             out.append({"data": {"values": [{"x": b, "tot": totals[b], "t": label}]},
-                        "mark": {"type": "text", "dy": -28, "fontWeight": "bold", "fontSize": 12, "color": ACCENT},
+                        "mark": {"type": "text", "dy": -28, "fontWeight": "bold", "fontSize": 16, "color": ACCENT},
                         "encoding": {"x": {"field": "x", "type": "ordinal", "sort": xs}, "y": {"field": "tot", "type": "quantitative"},
                                      "text": {"field": "t"}}})
     return out
