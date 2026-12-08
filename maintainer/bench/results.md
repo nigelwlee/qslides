@@ -410,3 +410,26 @@ Also in lint (L9 thumbnail, L10 banner repeats title, L11 words-only slides), wh
 **Decision: keep.** +1.5 overall, preferred 9 of 12; the three targeted criteria rose (glance +0.58, usability +0.5, evidence +0.17) and honesty held.
 - **Watch:** numbers fell 1.92 → 1.75 (rounding carried into a headline; a sum slip). One PV build dropped its charts to look clean, and the judge preferred v7's charts.
 - **GAO** now goes to v8 in both builds (17–13, 15–12).
+
+## v9: the story owns each slide's meaning (2026-12-08)
+Change: the storyline writes each slide's `title`, `so_what` and `show` (the one comparison the picture must make obvious). Builders copy them and only draw the picture; the chart idea is a hint; "→ back to storyline" when the source can't support it. Rule set before scoring: keep if the v9 mean ≥ v8 mean **and** v9 is preferred in ≥6 of 12. Same v8 builds as above, re-judged blind against new v9 builds with today's renderer.
+
+| Deck | v9 build 1 vs v8 | v9 build 2 vs v8 |
+|---|---|---|
+| GAO ADA briefing | **16** vs 13 | 14 vs **15** |
+| Kenya clean cooking | **14** vs 13 | 15 vs **16** |
+| Bioplastic sorting | **17** vs 16 | 14 vs 13 (v8 preferred) |
+| Ireland carbon budgets | 13 vs **14** | **13** vs 11 |
+| Mexico auto market | **17** vs 13 | 15 vs **17** |
+| PV circular economy | **17** vs 15 | 12 vs **18** |
+| **Mean** | **15.7** vs 14.0 | 13.8 vs **15.0** |
+| Preferred | v9 5 of 6 | v9 1 of 6 |
+
+| | So-what | Logic | Titles | Evidence | Numbers | Honesty | Ask | Usability | Glance |
+|---|---|---|---|---|---|---|---|---|---|
+| v9 | **2.0** | 1.58 | **1.92** | 1.08 | 1.75 | 1.67 | **1.83** | **1.67** | 1.25 |
+| v8 | 1.83 | 1.58 | 1.58 | **1.5** | **1.83** | **1.92** | 1.67 | 1.25 | **1.33** |
+
+**Decision: keep, by the narrowest margin** (14.75 vs 14.5; preferred 6 of 12). So-what, titles, ask and usability rose; evidence (−0.42) and honesty (−0.25) fell.
+- **Watch:** v9 lost evidence on 5 of 12 decks for mixed reasons (one PV chart plotted summed values that contradict its title; unhighlighted charts; a point proved only by quotation). Two v9 slides failed to render (spec slips).
+- **Noise:** the same v8 builds scored 15.3 against v7 and 14.5 here, and v9 won build 1 by 1.7 but lost build 2 by 1.2. Two builds per deck can't separate a change this small; run 3 before the next keep.

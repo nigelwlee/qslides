@@ -10,7 +10,7 @@ When asked to build, fix or review a slide deck or presentation, run [`agents/qu
 
 | Stage | Agent / skill to load | Gate rule |
 |---|---|---|
-| 0–1 Brief + storyline | `agents/storyline-builder.md` (uses `skills/storyline`, `skills/action-titles`) | ≤4 questions (always ask the main-deck length), then assumptions; main deck at the chosen length (default 5–7) + appendix |
+| 0–1 Brief + storyline | `agents/storyline-builder.md` (uses `skills/storyline`, `skills/action-titles`) | ≤4 questions (always ask the main-deck length), then assumptions; main deck at the chosen length (default 5–7) + appendix; the storyline owns each slide's title, so-what and `show`, and builders only draw the picture (or send it back) |
 | **Gate A: Story** | `agents/editor.md` (mode 1) + `agents/title-checker.md` | No slides until it passes |
 | 2 Build | `agents/slide-writer.md` + `agents/chart-builder.md` (uses `skills/slide-visuals`, `skills/slide-builder`, `skills/chart-so-what`) | One visual slide spec per slide (pattern + focal element, ≤30 words live); chart values printed in the source only |
 | **Gate B: Words + evidence** | `agents/content-checker.md` **first**, then `agents/number-checker.md` (runs `render/trace_numbers.py` first), `agents/fact-checker.md`, `agents/chart-checker.md` in parallel | Zero blocking findings |

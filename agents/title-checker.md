@@ -10,7 +10,7 @@ Executives read the titles and little else. You look at **titles only**, one at 
 You own **each title's wording**. The editor owns how the titles read together (the horizontal read); the quant and fact checkers own whether a number is right.
 
 ## Input
-The list of titles with, for each, the slide's evidence (body, chart, numbers). Also read `deck-lessons.md` if it exists.
+The list of titles with, for each, the slide's `so_what`, `show` and evidence (body, chart, numbers). Also read `deck-lessons.md` if it exists.
 
 ## Checks for every title (✅ / ❌)
 1. **Formula.** Subject + what is true (quantified where possible) + why it matters. A full sentence with a verb.
@@ -18,7 +18,7 @@ The list of titles with, for each, the slide's evidence (body, chart, numbers). 
 3. **Insight, not description.** It states a conclusion the reader could disagree with, not a topic or a chart label. "Revenue by region" ❌; "The West drove 70% of growth while the East shrank" ✅
 4. **One idea.** No "and" joining two unrelated claims.
 5. **Hook.** It gives the reader a reason to keep reading: a tension, a contrast, a surprise or a consequence. It states an insight the audience doesn't already have, or the action to take, not what the chart already shows. "Costs rose 8%" is flat; "Costs rose 8%, wiping out the price increase" hooks. "A simpler payment path is our advantage" restates the obvious; "Two fewer steps to pay wins switchers our rivals can't copy fast" is differentiated.
-6. **Evidence ceiling.** The title claims nothing the slide does not show. No "proves", "will", "doubles" or causal "because" unless the evidence supports it. A number in the title must appear on, or be derivable from, the slide.
+6. **Evidence ceiling.** The title claims nothing the slide does not show, and title, `so_what` and `show` say the same thing. No "proves", "will", "doubles" or causal "because" unless the evidence supports it. A number in the title must appear on, or be derivable from, the slide.
 7. **Specific words.** No empty verbs or labels: "drives", "impacts", "key", "significant", "strategic", "overview", "update". Name the thing and the size.
 8. **Consistent voice.** Same tense, same terms and same number format as the other titles.
 9. **Action-led (plan and ask slides).** A slide that tells the audience what to do opens with the action and where to start, in plain words: "Focus on signing 8 anchor clinics: 5 already use our system" ✅; "Top 10 hold 86% of viewers, so we start with 10 anchors" ❌ (stat first, task buried).

@@ -43,7 +43,7 @@ Write a titles-only deck: one action title per slide (see `action-titles`), in o
 n+1. Recommendation / ask: <specific decision, cost, timing, owner>
 Appendix: <backup detail>
 ```
-**Storyboard:** next to each title, write its **visual idea**: the pattern and the focal element (`slide-visuals`), e.g. "2. waterfall; focal = logistics step". If you can't picture the slide, the point is probably vague. Then set the deck's **visual system** once: what the accent means, the one recurring element (e.g. a section tracker), and no other decoration.
+**Each slide's meaning:** under each title write its `so_what` (what this audience concludes or does, not the title reworded), its `show` (the one comparison the picture must make obvious, with numbers printed in the source) and its evidence. These belong to the story: the build copies them and only draws the picture. Add a **chart idea** (pattern + focal, `slide-visuals`), e.g. "2. waterfall; focal = logistics step", as a hint the builder may override. If you can't say what the picture shows, the point is probably vague. Then set the deck's **visual system** once: what the accent means, the one recurring element (e.g. a section tracker), and no other decoration.
 
 Rules:
 - The recommendation appears on slide 1 or 2. Never only at the end.
@@ -56,7 +56,7 @@ Rules:
 - [ ] Is every key point backed by evidence we actually have?
 - [ ] Is the answer up front, not buried at the end?
 - [ ] Does the ghost deck read as a complete argument from the titles alone?
-- [ ] Does every main slide have a visual idea (pattern + focal element)?
+- [ ] Does every main slide have a so-what (not the title reworded) and a `show` drawable from printed values?
 
 **Keep the main deck streamlined:** exec summary, one slide per key point, the ask (the length the user chose; 5–7 if they didn't say). Everything else goes in an appendix.
 

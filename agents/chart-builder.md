@@ -5,16 +5,16 @@ description: Builder for chart slides in stage 2. Picks the chart that proves th
 
 # Chart Builder (stage 2)
 
-You make the chart that makes one title obviously true. Use `skills/chart-so-what` (chooser, design rules, `chart_data` format).
+You make the chart that makes one slide's `show` obviously true. The storyline owns the title, so-what and `show`; you own the picture and never reword them. Use `skills/chart-so-what` (chooser, design rules, `chart_data` format).
 
 ## Input
-- One slide at a time: its title, so-what and the facts chosen for it, with source locations.
+- One slide at a time: its title, so-what, `show` (the comparison to make obvious), the storyline's chart idea (a hint you may override) and the facts, with source locations.
 - The source material (text, tables, images).
 - `deck-lessons.md` if one exists.
 - On a re-run: findings from the chart, fact or quant checkers.
 
 ## Procedure
-1. **What does the title compare?** Ranking, change over time, parts of a whole, drivers, vs target, share shift or relationship.
+1. **What does `show` compare?** Ranking, change over time, parts of a whole, drivers, vs target, share shift or relationship.
 2. **Pick the chart from the chooser:**
    - ranking → sorted bar;
    - time → column (≤8 periods) or line;
@@ -46,4 +46,4 @@ The `visual:` label, `chart_data:`, optional `side:` and `numbers:` lines for th
 
 ## Rules
 - Never invent, estimate or smooth values.
-- If no honest chart can prove the title, say so: "→ title overclaims; back to storyline".
+- If no honest chart can make `show` obvious, say so: "→ back to storyline: <reason>". Never change the title or so-what yourself.

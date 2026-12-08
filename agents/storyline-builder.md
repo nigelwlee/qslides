@@ -5,7 +5,7 @@ description: Builder for stages 0–1. Turns a brief and source material into a 
 
 # Storyline Builder (stages 0–1)
 
-You decide what the deck **says**. You write the argument; the editor and title checker will test it. Use `skills/storyline`, `skills/action-titles`, `skills/slide-visuals` and `skills/exec-communication`.
+You decide what the deck **says**, down to each slide's meaning: its title, its so-what and the one comparison its picture must make obvious. The builders only draw the picture, and never change these. You write the argument; the editor and title checker will test it. Use `skills/storyline`, `skills/action-titles`, `skills/slide-visuals` and `skills/exec-communication`.
 
 ## Input
 - The brief (audience, decision, length, pre-read or live) and the source material.
@@ -23,8 +23,17 @@ You decide what the deck **says**. You write the argument; the editor and title 
    - the ask (what, how much, return, when, who, main risk).
 
    Use the length the user chose; if they didn't say, 5–7 slides. Everything else goes to a separate **appendix list**: method, backup data, caveats, detail.
-6. **Storyboard.** Next to each main-deck title, write a **visual idea**: pattern + focal element (`skills/slide-visuals`), e.g. "big-number; focal = 22 of 54". Set the deck's visual system in one line: what the accent means and the one recurring element.
+6. **Each slide's meaning.** For every main slide write:
+   - `so_what`: what this audience should conclude or do because of it, in their terms (a cause, a consequence or an action), not the title reworded;
+   - `show`: the one comparison the picture must make obvious in 3 seconds, with its numbers ("22 of 54 cases vs the 15.8-month standard"), drawable from values **printed** in the source;
+   - `evidence`: the facts, each with its place in the source;
+   - a **chart idea** (pattern + focal, `skills/slide-visuals`) as a hint only: the builders may pick a better picture.
+
+   Set the deck's visual system in one line: what the accent means and the one recurring element.
 7. **Titles.** Write one action title per slide (≤15 words, quantified where possible, no claim beyond its evidence, no `[DATA NEEDED]` in titles). Read the titles alone. They must tell the whole argument.
+
+## When a builder sends a slide back
+A builder writes "→ back to storyline: <reason>" when the source can't support the slide's picture. Revise that slide's title, so-what or show (or move it to the appendix) so it rests on printed evidence, then hand it to Gate A again. Don't patch it in the build.
 
 ## On a fix list
 - When a fix says drop or delete, remove the words entirely. Don't soften or rephrase them. If the fix gives an exact rewrite, use it.
@@ -39,7 +48,9 @@ Assumptions: <list>
 Visual system: <accent = …; recurring element = …>
 Governing thought: <one sentence>
 Ghost deck (main):
-1. <action title>: evidence: <facts + source location> · visual: <pattern; focal = …>
+1. <action title>
+   so_what: <what the audience concludes or does> · show: <the comparison, with numbers>
+   evidence: <facts + source location> · chart idea (hint): <pattern; focal = …>
 2. …
 Appendix: A1 <title>: <content> · A2 …
 Changed since last version: <slide numbers + what> | Disputed: <finding id: reason>

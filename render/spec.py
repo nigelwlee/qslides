@@ -1,7 +1,7 @@
 """Parse slide specs (v2 with `pattern:` + `visual:`, and v1 with `layout:` + `body:`). Stdlib only."""
 import re
 
-FIELDS = ("title", "so_what", "relationship", "pattern", "focal", "visual", "side", "layout", "body",
+FIELDS = ("title", "so_what", "show", "relationship", "pattern", "focal", "visual", "side", "layout", "body",
           "chart_data", "vega", "chart", "callout", "numbers", "source", "notes")
 MULTI = ("visual", "side", "body", "numbers", "notes", "vega")
 
