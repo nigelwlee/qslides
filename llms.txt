@@ -3,73 +3,75 @@
 > Skills, gate agents and before/after examples that make any AI agent build board-ready, consulting-grade slide decks. Plain Markdown. Start with QUARTERMASTER.md: it contains the whole process in one file.
 
 ## Start here
-- [QUARTERMASTER.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/QUARTERMASTER.md): Core card: the full gated process with 7 checker hats, title formula, chart chooser, slide spec, lessons
-- [AGENTS.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/AGENTS.md): Routing table for agent tools (which agent/skill per stage)
+- [QUARTERMASTER.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/QUARTERMASTER.md): Core card: the full gated process with 7 checker hats, title formula, chart chooser, slide spec, lessons
+- [AGENTS.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/AGENTS.md): Routing table for agent tools (which agent/skill per stage)
 
 ## Agents
-- [agents/quartermaster.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/quartermaster.md): Orchestrator: builder–checker loop, merges findings, gates, loop limits, lessons
-- [agents/storyline-builder.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/storyline-builder.md): Builder: brief → streamlined ghost deck + appendix; revises from Gate A fix list
-- [agents/slide-writer.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/slide-writer.md): Builder: ghost deck → slide specs; revises from Gate B/C fix lists
-- [agents/chart-builder.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/chart-builder.md): Builder: chart type + chart_data from printed source values only
-- [agents/editor.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/editor.md): Gate A + C: whole-deck story; logic, MECE, answer-first, board questions, flow, contradictions, ending
-- [agents/title-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/title-checker.md): Gate A: every title is an insight with a hook, ≤15 words, no overclaiming
-- [agents/content-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/content-checker.md): Gate B (first): body text sounds human; AI tells, jargon, passive voice
-- [agents/number-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/number-checker.md): Gate B quant: number ledger, sums, growth, cross-slide consistency
-- [agents/fact-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/fact-checker.md): Gate B: every number and claim traced to a place in the source; no estimates from images; web for outside facts
-- [agents/chart-checker.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/chart-checker.md): Gate B: right chart for the message, highlight = title, drawable chart_data, consistency
-- [agents/formatter.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/agents/formatter.md): Gate C: brand, typography, colour, grid, focal point, deck-wide consistency
+- [agents/quartermaster.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/quartermaster.md): Orchestrator: builder–checker loop, merges findings, gates, loop limits, lessons
+- [agents/storyline-builder.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/storyline-builder.md): Builder: brief → streamlined ghost deck + appendix; revises from Gate A fix list
+- [agents/slide-writer.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/slide-writer.md): Builder: ghost deck → slide specs; revises from Gate B/C fix lists
+- [agents/chart-builder.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/chart-builder.md): Builder: chart type + chart_data from printed source values only
+- [agents/editor.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/editor.md): Gate A + C: whole-deck story; logic, MECE, answer-first, board questions, flow, contradictions, ending
+- [agents/title-checker.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/title-checker.md): Gate A: every title is an insight with a hook, ≤15 words, no overclaiming
+- [agents/content-checker.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/content-checker.md): Gate B (first): body text sounds human; AI tells, jargon, passive voice
+- [agents/number-checker.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/number-checker.md): Gate B quant: number ledger, sums, growth, cross-slide consistency
+- [agents/fact-checker.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/fact-checker.md): Gate B: every number and claim traced to a place in the source; no estimates from images; web for outside facts
+- [agents/chart-checker.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/chart-checker.md): Gate B: right chart for the message, highlight = title, drawable chart_data, consistency
+- [agents/formatter.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/formatter.md): Gate C: brand, typography, colour, grid, focal point, deck-wide consistency
 
 ## Skills
-- [skills/storyline/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/storyline/SKILL.md): Find the so-what; governing thought, SCR, pyramid, ghost deck
-- [skills/action-titles/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/action-titles/SKILL.md): Write action titles; formula and horizontal-read test
-- [skills/slide-builder/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/slide-builder/SKILL.md): One message per slide; density limits; slide spec format
-- [skills/slide-visuals/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/slide-visuals/SKILL.md): Message → relationship → pattern → focus; 12 visual patterns; text-to-visual; word budget
-- [skills/chart-so-what/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/chart-so-what/SKILL.md): Message → comparison → chart; highlight and label rules
-- [skills/exec-communication/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/exec-communication/SKILL.md): Board framing, exec summary, the ask, Duarte techniques, Q&A
-- [skills/board-style/SKILL.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/skills/board-style/SKILL.md): Default visual style guide
+- [skills/storyline/SKILL.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/skills/storyline/SKILL.md): Find the so-what; governing thought, SCR, pyramid, ghost deck
+- [skills/action-titles/SKILL.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/skills/action-titles/SKILL.md): Write action titles; formula and horizontal-read test
+- [skills/slide-builder/SKILL.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/skills/slide-builder/SKILL.md): One message per slide; density limits; slide spec format
+- [skills/slide-visuals/SKILL.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/skills/slide-visuals/SKILL.md): Message → relationship → pattern → focus; 12 visual patterns; text-to-visual; word budget
+- [skills/chart-so-what/SKILL.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/skills/chart-so-what/SKILL.md): Message → comparison → chart; highlight and label rules
+- [skills/exec-communication/SKILL.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/skills/exec-communication/SKILL.md): Board framing, exec summary, the ask, Duarte techniques, Q&A
+- [skills/board-style/SKILL.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/skills/board-style/SKILL.md): Default visual style guide
 
 ## Examples
-- [gallery/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/README.md): Gallery index
-- [gallery/titles.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/titles.md): 12 bad → good action titles
-- [gallery/charts/01-pie-to-sorted-bar.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/charts/01-pie-to-sorted-bar.md): Chart 01: 3D pie → sorted bar with one highlight
-- [gallery/charts/02-spaghetti-to-highlight.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/charts/02-spaghetti-to-highlight.md): Chart 02: spaghetti lines → one highlighted line
-- [gallery/charts/03-table-to-waterfall.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/charts/03-table-to-waterfall.md): Chart 03: table dump → waterfall
-- [gallery/charts/04-dual-axis-to-split.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/charts/04-dual-axis-to-split.md): Chart 04: dual axis → two simple charts
-- [gallery/charts/05-legend-to-variance.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/charts/05-legend-to-variance.md): Chart 05: clustered bars + legend → variance bars
-- [gallery/charts/06-clutter-to-clean.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/charts/06-clutter-to-clean.md): Chart 06: cluttered axis → clean line + callout
-- [gallery/slides/01-text-wall-to-insight.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/01-text-wall-to-insight.md): Slide 01: text wall → insight slide
-- [gallery/slides/02-topic-to-action-title.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/02-topic-to-action-title.md): Slide 02: topic title → action title with evidence
-- [gallery/slides/03-data-dump-to-one-message.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/03-data-dump-to-one-message.md): Slide 03: data dump → one chart, one message
-- [gallery/slides/04-process-summary-to-pyramid.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/04-process-summary-to-pyramid.md): Slide 04: process summary → pyramid exec summary
-- [gallery/slides/05-vague-next-steps-to-ask.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/05-vague-next-steps-to-ask.md): Slide 05: vague next steps → quantified ask
-- [gallery/slides/06-inconsistent-numbers-fixed.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/06-inconsistent-numbers-fixed.md): Slide 06: inconsistent numbers → reconciled (Gate B)
-- [gallery/slides/07-messy-format-to-board-style.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/slides/07-messy-format-to-board-style.md): Slide 07: messy formatting → board style (Gate C)
+- [gallery/README.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/README.md): Gallery index
+- [gallery/titles.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/titles.md): 12 bad → good action titles
+- [gallery/charts/01-pie-to-sorted-bar.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/charts/01-pie-to-sorted-bar.md): Chart 01: 3D pie → sorted bar with one highlight
+- [gallery/charts/02-spaghetti-to-highlight.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/charts/02-spaghetti-to-highlight.md): Chart 02: spaghetti lines → one highlighted line
+- [gallery/charts/03-table-to-waterfall.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/charts/03-table-to-waterfall.md): Chart 03: table dump → waterfall
+- [gallery/charts/04-dual-axis-to-split.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/charts/04-dual-axis-to-split.md): Chart 04: dual axis → two simple charts
+- [gallery/charts/05-legend-to-variance.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/charts/05-legend-to-variance.md): Chart 05: clustered bars + legend → variance bars
+- [gallery/charts/06-clutter-to-clean.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/charts/06-clutter-to-clean.md): Chart 06: cluttered axis → clean line + callout
+- [gallery/slides/01-text-wall-to-insight.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/slides/01-text-wall-to-insight.md): Slide 01: text wall → insight slide
+- [gallery/slides/02-topic-to-action-title.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/slides/02-topic-to-action-title.md): Slide 02: topic title → action title with evidence
+- [gallery/slides/03-data-dump-to-one-message.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/slides/03-data-dump-to-one-message.md): Slide 03: data dump → one chart, one message
+- [gallery/slides/04-process-summary-to-pyramid.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/slides/04-process-summary-to-pyramid.md): Slide 04: process summary → pyramid exec summary
+- [gallery/slides/05-vague-next-steps-to-ask.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/slides/05-vague-next-steps-to-ask.md): Slide 05: vague next steps → quantified ask
+- [gallery/slides/06-inconsistent-numbers-fixed.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/slides/06-inconsistent-numbers-fixed.md): Slide 06: inconsistent numbers → reconciled (Gate B)
+- [gallery/slides/07-messy-format-to-board-style.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/slides/07-messy-format-to-board-style.md): Slide 07: messy formatting → board style (Gate C)
 
-- [gallery/visuals/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/README.md): Visual patterns: 14 before/after pairs from public decks, with build notes for any tool
-- [gallery/visuals/01-big-number.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/01-big-number.md): Visual 01: Big number: one figure carries the slide (GAO)
-- [gallery/visuals/02-bars-vs-target.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/02-bars-vs-target.md): Visual 02: Bars vs target with a reference line (GAO)
-- [gallery/visuals/03-waterfall.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/03-waterfall.md): Visual 03: Waterfall with net-change bracket (GAO)
-- [gallery/visuals/04-ranked-bars.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/04-ranked-bars.md): Visual 04: Ranked bars: the leader (Mexico auto market)
-- [gallery/visuals/05-highlight-table.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/05-highlight-table.md): Visual 05: Highlight table: exact values with one row marked (Mexico)
-- [gallery/visuals/06-trend-line.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/06-trend-line.md): Visual 06: Trend line: dual axis → one series (Mexico)
-- [gallery/visuals/07-flow.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/07-flow.md): Visual 07: Flow: method bullets → chevrons with the key step (Mexico)
-- [gallery/visuals/08-pillars.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/08-pillars.md): Visual 08: Pillars: one claim, four supports (Kenya)
-- [gallery/visuals/09-timeline.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/09-timeline.md): Visual 09: Timeline: dated milestones (Ireland carbon budgets)
-- [gallery/visuals/10-evidence.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/10-evidence.md): Visual 10: Evidence card: the source's own words (Kenya)
-- [gallery/visuals/11-before-after.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/11-before-after.md): Visual 11: Before → after: two states and the change (Mexico)
-- [gallery/visuals/12-columns-annotated.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/12-columns-annotated.md): Visual 12: Annotated columns: a difference arrow on the chart (Mexico)
-- [gallery/visuals/13-scatter.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/13-scatter.md): Visual 13: Scatter: two measures that disagree (Mexico)
-- [gallery/visuals/14-gantt.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/14-gantt.md): Visual 14: Gantt: periods on one time axis (Ireland)
-- [gallery/visuals/15-panels.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/visuals/15-panels.md): Visual 15: Panels: 2–3 linked points, each with its own picture (GAO)
+- [gallery/visuals/README.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/README.md): Visual patterns: 14 before/after pairs from public decks, with build notes for any tool
+- [gallery/visuals/01-big-number.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/01-big-number.md): Visual 01: Big number: one figure carries the slide (GAO)
+- [gallery/visuals/02-bars-vs-target.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/02-bars-vs-target.md): Visual 02: Bars vs target with a reference line (GAO)
+- [gallery/visuals/03-waterfall.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/03-waterfall.md): Visual 03: Waterfall with net-change bracket (GAO)
+- [gallery/visuals/04-ranked-bars.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/04-ranked-bars.md): Visual 04: Ranked bars: the leader (Mexico auto market)
+- [gallery/visuals/05-highlight-table.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/05-highlight-table.md): Visual 05: Highlight table: exact values with one row marked (Mexico)
+- [gallery/visuals/06-trend-line.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/06-trend-line.md): Visual 06: Trend line: dual axis → one series (Mexico)
+- [gallery/visuals/07-flow.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/07-flow.md): Visual 07: Flow: method bullets → chevrons with the key step (Mexico)
+- [gallery/visuals/08-pillars.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/08-pillars.md): Visual 08: Pillars: one claim, four supports (Kenya)
+- [gallery/visuals/09-timeline.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/09-timeline.md): Visual 09: Timeline: dated milestones (Ireland carbon budgets)
+- [gallery/visuals/10-evidence.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/10-evidence.md): Visual 10: Evidence card: the source's own words (Kenya)
+- [gallery/visuals/11-before-after.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/11-before-after.md): Visual 11: Before → after: two states and the change (Mexico)
+- [gallery/visuals/12-columns-annotated.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/12-columns-annotated.md): Visual 12: Annotated columns: a difference arrow on the chart (Mexico)
+- [gallery/visuals/13-scatter.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/13-scatter.md): Visual 13: Scatter: two measures that disagree (Mexico)
+- [gallery/visuals/14-gantt.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/14-gantt.md): Visual 14: Gantt: periods on one time axis (Ireland)
+- [gallery/visuals/15-panels.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/visuals/15-panels.md): Visual 15: Panels: 2–3 linked points, each with its own picture (GAO)
 
-- [gallery/real-world/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/gallery/real-world/README.md): Real public decks before/after (Haiku), with bench results
+- [gallery/real-world/README.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/gallery/real-world/README.md): Real public decks before/after (Haiku), with bench results
 
 ## Optional
-- [render/README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/render/README.md): Renderer: slide specs → PNG + HTML (stdlib + headless Chrome), annotation checks
-- [render/format-examples.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/render/format-examples.md): Every pattern with placeholder values (renderer self-test)
-- [references/chart-chooser.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/chart-chooser.md): Full chart decision table and fix-it table
-- [references/chart-craft.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/chart-craft.md): How to draw each chart type well (from public chart guides), and where each rule lives (build, check, lint, renderer)
-- [references/design-taste.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/design-taste.md): Design rules translated from Hallmark and shadcn/ui, and where each lives (theme, build rule, lint)
-- [references/sources.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/references/sources.md): Sources and further reading
-- [README.md](https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/README.md): Project overview
+- [render/README.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/render/README.md): Renderer: slide specs → PNG + HTML (stdlib + headless Chrome), annotation checks
+- [render/format-examples.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/render/format-examples.md): Every pattern with placeholder values (renderer self-test)
+- [references/chart-chooser.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/references/chart-chooser.md): Full chart decision table and fix-it table
+- [references/chart-craft.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/references/chart-craft.md): How to draw each chart type well (from public chart guides), and where each rule lives (build, check, lint, renderer)
+- [references/design-taste.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/references/design-taste.md): Design rules translated from Hallmark and shadcn/ui, and where each lives (theme, build rule, lint)
+- [references/sources.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/references/sources.md): Sources and further reading
+- [README.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/README.md): Project overview
 
+- [docs/system-graph.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/docs/system-graph.md): The pipeline as nodes and edges: agent work vs code vs written rules
+- [docs/eval-progress.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/docs/eval-progress.md): How scores moved across checker evals, the real-deck bench and the deck lab

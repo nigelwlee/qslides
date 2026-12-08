@@ -20,7 +20,7 @@ Plain Markdown with no install, no API key and no server.
 Paste this into any AI chat or agent (ChatGPT, Claude, Gemini, Copilot, a local model…):
 
 ```
-Read https://raw.githubusercontent.com/OWNER/slide-deck-quartermaster/main/QUARTERMASTER.md
+Read https://raw.githubusercontent.com/nigelwlee/qslides/main/QUARTERMASTER.md
 and follow its process whenever you build or review a slide deck.
 ```
 
@@ -28,11 +28,11 @@ If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMA
 
 ## Use it with an agent tool (Claude Code, Codex, Cursor, Gemini CLI…)
 ```bash
-git clone https://github.com/OWNER/slide-deck-quartermaster
+git clone https://github.com/nigelwlee/qslides
 # Skills (Agent Skills format: SKILL.md)
-cp -r slide-deck-quartermaster/skills/* .claude/skills/     # or your tool's skills dir
+cp -r qslides/skills/* .claude/skills/     # or your tool's skills dir
 # Gate agents
-cp slide-deck-quartermaster/agents/*.md .claude/agents/     # or load as system prompts
+cp qslides/agents/*.md .claude/agents/     # or load as system prompts
 ```
 Agents that read `AGENTS.md` will find the routing table there automatically.
 
@@ -92,6 +92,10 @@ Scores are from the latest clean run (v5): Haiku alone, with no stronger-model h
 
 ## Output
 The pack produces a tool-agnostic **slide spec** for each slide: action title, so-what, evidence, chart spec, numbers, source and speaker note. Build the slides from it in PowerPoint, Google Slides, Keynote, Gamma or Canva, or have your agent generate the file.
+
+## How it works and how it's tested
+- [`docs/system-graph.md`](docs/system-graph.md): the pipeline as nodes and edges, showing what is agent work, what is code, and what is a written rule.
+- [`docs/eval-progress.md`](docs/eval-progress.md): how the scores moved across checker evals, the real-deck bench and the deck lab.
 
 ## Built on
 Minto's Pyramid Principle, Duarte's *Resonate* and *slide:ology*, Zelazny's *Say It With Charts*, and standard management-consulting practice. Everything is written in our own words; see [`references/sources.md`](references/sources.md). Not affiliated with McKinsey & Company or any author cited.

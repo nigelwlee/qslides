@@ -153,4 +153,4 @@ Output, in this order. **Part 1 is what the board sees, so keep it clean:**
 10. Pass all three gates.
 
 ---
-More depth, examples and gallery: https://github.com/OWNER/slide-deck-quartermaster (`skills/`, `agents/`, `gallery/`).
+More depth, examples and gallery: https://github.com/nigelwlee/qslides (`skills/`, `agents/`, `gallery/`).
