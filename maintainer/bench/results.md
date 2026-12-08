@@ -433,3 +433,16 @@ Change: the storyline writes each slide's `title`, `so_what` and `show` (the one
 **Decision: keep, by the narrowest margin** (14.75 vs 14.5; preferred 6 of 12). So-what, titles, ask and usability rose; evidence (−0.42) and honesty (−0.25) fell.
 - **Watch:** v9 lost evidence on 5 of 12 decks for mixed reasons (one PV chart plotted summed values that contradict its title; unhighlighted charts; a point proved only by quotation). Two v9 slides failed to render (spec slips).
 - **Noise:** the same v8 builds scored 15.3 against v7 and 14.5 here, and v9 won build 1 by 1.7 but lost build 2 by 1.2. Two builds per deck can't separate a change this small; run 3 before the next keep.
+
+## Regression cases, baseline (2026-12-09)
+Five slide issues became cases in `cases/`: the owner's Kenya slide 3 review, plus four of v9's evidence losses from the bench judge. They were run on the existing v9 builds (2 per deck), with the renderer fixed. The rule, set before scoring: a case passes when every check passes in at least 2 of 3 builds (2 of 2 here).
+
+| Case | Kind | v9, old renderer | v9, renderer fixed |
+|---|---|---|---|
+| gao-s3 (highlight matched no bar; one build never rendered) | renderer | 0/2 | **2/2, locked** |
+| bioplastic-s3 (negative values not drawn) | renderer | 0/2 | **2/2, locked** |
+| solar-s2 (chart summed values) | renderer + build | 0/2 | 1/2: build 1 chose big numbers with an unprinted figure |
+| solar-s5 (claim proved only by a quote) | story | 1/2 | 1/2 |
+| kenya-s3 (two big numbers hide the gap and its cause) | story + chart | 0/2 | 0/2 |
+
+The "old renderer" column comes from the bench judge's notes, not a rerun. Three of v9's five evidence losses were renderer bugs, not the story. The open cases need pack rules (owner approval): a gap between two values is a chart with the gap marked, plus what the metric means and what drives it; and a quote never proves a claim alone.

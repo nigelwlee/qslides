@@ -21,6 +21,9 @@ Tests whether the pack improves a **cheap model** on **real** bad decks, not jus
 4b. **Judge:** a stronger model scores X and Y with [judge-rubric.md](judge-rubric.md), using only `input.md`, the slide images and X/Y.
 5. **Render:** `python3 maintainer/bench/render_spec.py <id> B2 <spec-slide> <orig-slide> <out.png>` draws the original slide next to the spec. If the spec has a `chart_data:` line, the chart is drawn from exactly those values (a waterfall's stated total is checked against its steps). Otherwise it's a labelled placeholder. Check every chart value against the source before publishing.
 
+## Regression cases
+Every slide issue someone logs becomes a case in [`cases/`](cases/README.md): how to find the slide in a new build, plus 3–7 pass/fail checks. `python3 maintainer/bench/cases.py` runs them on existing builds, or makes fresh Haiku builds first. Run them before the full bench: a version that fails a case it once passed is blocked.
+
 ## Next
 - Add GPT-mini, Gemini Flash and a local 8B model to arm B.
 - Repeat each arm 3× to measure variance.
