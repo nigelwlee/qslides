@@ -209,5 +209,29 @@ xs = [float(a) for a in _re.findall(r"<rect[^>]*?width='([\d.]+)'", vw)]
 ok("46,960" in vw and "Ford" in vw and len(xs) >= 5, "mekko: one series of plain values draws a variable-width bar chart")
 ok(max(xs[:5]) / min(xs[:5]) > 5, "mekko: column widths follow the x shares (Nissan about 7x Honda)")
 
+# --- bench v9 failures, now regression tests (case log: solar-s2, gao-s3, bioplastic-s3)
+from spec import num as _num  # noqa: E402
+from patterns import ACCENT as _A  # noqa: E402
+try:
+    _num("840,5400"); ok(False, "num: '840,5400' is refused, not read as 8,405,400")
+except SpecError:
+    ok(True, "num: '840,5400' is refused, not read as 8,405,400")
+ok(_num("1,226,671") == 1226671 and _num("€33.59bn") == 33.59, "num: thousands separators and units still read")
+g = chart({"chart_data": "type=column; unit=kt; highlight=2040; x=2030,2040; α=5.4=840,5400; α=10=190,4500"})
+ok(all(v in g for v in (">840<", ">5,400<", ">190<", ">4,500<")) and "8,405,400" not in g,
+   "grouped columns: two series over x draw each printed value, never a sum")
+b = chart({"chart_data": "type=bar; unit=months; highlight=Army and Air Force; Army=33; Air Force=31; Navy=17"})
+ok(b.count(f"fill='{_A}'") >= 2, "highlight 'Army and Air Force' marks both bars")
+try:
+    chart({"chart_data": "type=bar; highlight=Marines; Army=33; Navy=17"}); ok(False, "a highlight naming no bar is refused")
+except SpecError:
+    ok(True, "a highlight naming no bar is refused")
+n = chart({"chart_data": "type=column; unit=€/t; highlight=1%; 0.12%=-906; 1%=-170; 3%=83"})
+hs = [float(x) for x in re.findall(r"<rect [^>]*height='([\d.]+)'", n)]
+ok(len(hs) >= 3 and min(hs[:3]) > 5 and "−€906/t" in n, "columns: negative bars are drawn below zero with a true minus")
+
+_bold = parse_specs("**Slide 3**\n```\ntitle: Army takes twice the standard\npattern: chart\n```\n\n**Slide A1**\ntitle: Method\n")
+ok([x["id"] for x in _bold] == ["3", "A1"] and _bold[0]["pattern"] == "chart", "spec: '**Slide 3**' bold headings start slides (gao build 2 never rendered)")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

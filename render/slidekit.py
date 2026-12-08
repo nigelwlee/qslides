@@ -135,6 +135,8 @@ def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=No
     if end_labels and pad_r == 150:  # room for the longest series name at 16px, not a fixed 150
         pad_r = min(0.4 * w, max(len(s[0]) for s in series) * 16 * 0.55 + 16)
     left, bottom = 52 if axis_labels else 16, 30
+    if point_labels:  # the first point's value label and x label are centred on it: keep both inside the chart
+        left = max(left, max(len(fmt(s[1][0])) for s in series) * 9 * 0.55 + 6, len(str(labels[0])) * 16 * 0.3 + 4)
     top_ = 26 if point_labels else 10
     pw, ph = w - left - pad_r, h - bottom - top_
     n = len(labels)
@@ -146,6 +148,9 @@ def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=No
             out.append(f"<line x1='{left}' x2='{left + pw}' y1='{Y(g):.1f}' y2='{Y(g):.1f}' stroke='#9CA3AF' stroke-width='1'/>")
             out.append(text(left - 6, Y(g) + 5, axis_labels(g), 16, INK, "end"))
     out.append(f"<line x1='{left}' x2='{left + pw}' y1='{top_ + ph}' y2='{top_ + ph}' stroke='{MUTED}'/>")
+    if lo < 0 < hi:  # values on both sides of zero: draw the zero line so the crossing point shows
+        out.append(f"<line x1='{left}' x2='{left + pw}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{INK}' stroke-dasharray='4,3'/>")
+        out.append(text(left + pw + 6, Y(0) + 5, fmt(0), 14, MUTED, "start"))
     step = max(1, math.ceil(len(labels) * max(len(str(l)) for l in labels) * 9 / max(pw, 1)))  # thin x labels if crowded
     for i, lab in enumerate(labels):
         if i % step == 0 or i == n - 1:
@@ -157,9 +162,27 @@ def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=No
         if markers:
             for i, v in enumerate(vals):
                 out.append(f"<circle cx='{X(i):.1f}' cy='{Y(v):.1f}' r='4' fill='{col}' stroke='{PAPER}'/>")
-        if point_labels:
+        if point_labels:  # place each label off the line: up-left on a climb, up-right on a fall, above a peak, below a dip
+            gap = pw / max(n - 1, 1)
+            last_above = None
             for i, v in enumerate(vals):
-                out.append(text(X(i), Y(v) - 10, fmt(v), 16, INK, "middle"))
+                a, b = v - (vals[i - 1] if i else v), (vals[i + 1] if i < n - 1 else v) - v
+                lw = len(fmt(v)) * 16 * 0.55
+                if i == 0 and b:  # the first point: beside it, on the side away from the line
+                    x, y, anc = (X(i) + 10, Y(v) - 4, "start") if b > 0 else (X(i) - 4, Y(v) - 12, "start")
+                elif a > 0 and b > 0:
+                    x, y, anc = X(i) - 8, Y(v) - 6, "end"
+                elif a < 0 and b < 0:
+                    x, y, anc = X(i) + 8, Y(v) - 6, "start"
+                elif a <= 0 and b >= 0 and (a or b):
+                    x, y, anc = X(i), Y(v) + 26, "middle"
+                else:
+                    x, y, anc = X(i), Y(v) - 12, "middle"
+                    if last_above == i - 1 and lw > gap - 6:  # crowded neighbour above: drop this one below
+                        y = Y(v) + 26
+                    else:
+                        last_above = i
+                out.append(text(x, y, fmt(v), 16, INK, anc))
         if end_labels:
             out.append(text(X(n - 1) + 10, ends[k], name, 16, col if bold else MUTED,
                             "start", "bold" if bold else "normal"))

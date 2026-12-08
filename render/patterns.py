@@ -55,11 +55,14 @@ def fmt_num(v, unit=""):
         s = f"{v:,.{DP['n']}f}"
     else:
         s = f"{v:,.2f}".rstrip("0").rstrip(".") if abs(v) < 100 else f"{v:,.0f}"
+    neg = s.startswith("-")
+    if neg:
+        s = s[1:]  # a true minus sign, ahead of any currency: −€170, not €-170
     if unit in ("%", "pp"):
-        return s + unit
-    if unit.startswith(("$", "€", "£")):
-        return unit[0] + s + unit[1:]
-    return s
+        s = s + unit
+    elif unit.startswith(("$", "€", "£")):
+        s = unit[0] + s + unit[1:]
+    return ("−" if neg else "") + s
 
 
 def signed(v, unit=""):
@@ -270,6 +273,68 @@ def _is_hl(k, hl):
     return bool(hl) and k in [x.strip() for x in re.split(r",(?![^()]*\))", hl)]
 
 
+def _norm_hl(hl, labels):
+    """'Army and Air Force' names two bars: split on and/& only when the whole phrase is not itself a label
+    and every piece is one. A highlight that names no label at all is refused, not silently dropped."""
+    if not hl:
+        return hl
+    def full(p):  # 'CB4' names 'CB4 2036–40 (provisional)' when it is the only label starting that way
+        if p in labels:
+            return p
+        hits = [k for k in labels if re.match(re.escape(p) + r"(\s|\(|$)", k)]
+        return hits[0] if len(hits) == 1 else None
+    out = []
+    for part in [x.strip() for x in re.split(r",(?![^()]*\))", hl) if x.strip()]:
+        pieces = [p.strip() for p in re.split(r"\s+(?:and|&)\s+", part) if p.strip()]
+        if not full(part) and len(pieces) > 1 and all(full(p) for p in pieces):
+            out += [full(p) for p in pieces]
+        else:
+            out.append(full(part) or part)
+    if not any(p in labels for p in out):
+        raise SpecError(f"highlight '{hl}' matches no label (labels: {', '.join(labels)})")
+    return ",".join(out)
+
+
+def grouped(meta, xs, series, w, h):
+    """Several series over x as side-by-side columns: 'x=2030,2040; Low=190,4500; High=840,5400'.
+    highlight= may name an x group (all its columns) or a series (its columns in every group)."""
+    unit, hl = meta.get("unit", ""), meta.get("highlight", "")
+    ns, nx = len(series), len(xs)
+    vals = [v for _, s in series for v in s]
+    if min(vals) < 0:
+        raise SpecError("grouped columns with negative values are not supported yet")
+    top, bottom = 52, 30
+    lines = [(l.split(":")[0], num(l.split(":")[1])) for l in meta["line"]]
+    hi = max(vals + [v for _, v in lines]) * 1.08
+    ph = h - top - bottom
+    Y = lambda v: top + ph - v / hi * ph
+    slot = w / nx
+    bw = min(slot * 0.72 / ns, 90)
+    shades = [GREY, "#C7CCD4", "#6B7280", "#D9DDE3"]
+    out, legend_x = [], 0
+    for j, (name, _) in enumerate(series):
+        col = ACCENT if _is_hl(name, hl) else shades[j % len(shades)]
+        out.append(f"<rect x='{legend_x}' y='6' width='14' height='14' fill='{col}'/>")
+        out.append(text(legend_x + 20, 18, name, F_BODY, INK, "start", "normal"))
+        legend_x += 20 + tw(name, F_BODY) + 26
+    for i, x in enumerate(xs):
+        cx = i * slot + slot / 2
+        if _is_hl(x, hl):  # a highlighted group: a pale accent band behind it; the series keep their shades
+            out.append(f"<rect x='{cx - slot * 0.45:.1f}' y='{top - 22:.1f}' width='{slot * 0.9:.1f}' height='{Y(0) - top + 22:.1f}' "
+                       f"fill='{ACCENT}' fill-opacity='0.08'/>")
+        for j, (name, s) in enumerate(series):
+            v = s[i]
+            focal = _is_hl(x, hl) or _is_hl(name, hl)
+            col = ACCENT if _is_hl(name, hl) else shades[j % len(shades)]
+            bx = cx - ns * bw / 2 + j * bw + 2
+            out.append(f"<rect x='{bx:.1f}' y='{Y(v):.1f}' width='{bw - 4:.1f}' height='{Y(0) - Y(v):.1f}' fill='{col}'/>")
+            out.append(text(bx + (bw - 4) / 2, Y(v) - 7, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal"))
+        out.append(text(cx, Y(0) + 22, x, F_BODY, INK if _is_hl(x, hl) else MUTED, "middle", "bold" if _is_hl(x, hl) else "normal"))
+    out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
+    out += [_ref_line(name, v, Y(v), w, unit) for name, v in lines]
+    return svg(w, h, "".join(out))
+
+
 def chart(slide, w=CW, h=CH):
     if slide.get("vega"):  # escape hatch: a full Vega-Lite spec with inline data
         import vegalite
@@ -302,6 +367,15 @@ def _chart(meta, data, t, w, h):
         if len(xs) != len(vs):
             raise SpecError("x labels and values differ in count")
         data = list(zip(xs, vs))
+    if t in ("column", "bar") and meta.get("x") and len(data) > 1 and all("," in v for _, v in data):
+        xs = [x.strip() for x in meta["x"].split(",")]  # several series over x: grouped columns
+        series = [(k, [num(x) for x in v.split(",")]) for k, v in data]
+        if any(len(s) != len(xs) for _, s in series):
+            raise SpecError("x labels and values differ in count")
+        meta["highlight"] = _norm_hl(meta.get("highlight", ""), xs + [k for k, _ in series])
+        return grouped(meta, xs, series, w, h)
+    if t in ("column", "bar", "slope", "line"):
+        meta["highlight"] = hl = _norm_hl(hl, [k for k, _ in data])
     if t == "column":
         return ann_columns(meta, [(k, num(v)) for k, v in data], w, h)
     if t == "waterfall":
@@ -348,13 +422,15 @@ def _bracket(x1, y1, x2, y2, top, label, color=None):
             + text(mid, top + 5.5, label, F_BODY, color, "middle", "bold"))
 
 
-def _ref_line(name, v, y, w, unit):
-    """Target or mean line across the plot, labelled above its right end on a white tab."""
+def _ref_line(name, v, y, w, unit, below=False):
+    """Target or mean line across the plot, labelled above its right end on a white tab
+    (below it when the bars at the right end rise above the line, as on a zero line under positive bars)."""
     lab = f"{name}: {fmt_num(v, unit)}"
     lw = tw(lab, F_BODY, True) + 10
+    ty = y + 4 if below else y - 24
     return (f"<line x1='0' x2='{w}' y1='{y:.1f}' y2='{y:.1f}' stroke='{INK}' stroke-dasharray='5,4'/>"
-            f"<rect x='{w - lw:.1f}' y='{y - 24:.1f}' width='{lw:.1f}' height='20' fill='{PAPER}'/>"
-            + text(w - 4, y - 8, lab, F_BODY, INK, "end", "bold"))
+            f"<rect x='{w - lw:.1f}' y='{ty:.1f}' width='{lw:.1f}' height='20' fill='{PAPER}'/>"
+            + text(w - 4, ty + 16, lab, F_BODY, INK, "end", "bold"))
 
 
 def ann_columns(meta, data, w, h):
@@ -367,9 +443,13 @@ def ann_columns(meta, data, w, h):
     xl, xrows = _xlabels(labels, slot)  # category labels wrap to the slot, or stagger on two rows when crowded
     top, bottom = 30 + ann_space, 8 + 19 * xrows
     lines = [(l.split(":")[0], num(l.split(":")[1])) for l in meta["line"]]
-    hi = max([v for _, v in data] + [v for _, v in lines]) * 1.05
+    hi = max([0] + [v for _, v in data] + [v for _, v in lines]) * 1.05
+    lo = min([0] + [v for _, v in data] + [v for _, v in lines]) * 1.05
+    if lo < 0:
+        bottom += 24  # room for the value label under the lowest bar
     ph = h - top - bottom
-    Y = lambda v: top + ph - v / hi * ph
+    Y = lambda v: top + ph - (v - lo) / (hi - lo) * ph
+    base = Y(lo) + (24 if lo < 0 else 0)  # category labels sit under the lowest bar, not on the zero line
     bw = min(slot * 0.58, 110)
     X = lambda i: i * slot + slot / 2
     out = []
@@ -382,14 +462,16 @@ def ann_columns(meta, data, w, h):
         x, y = X(i) - bw / 2, Y(v)
         focal = _is_hl(k, hl)
         col = ACCENT if focal else GREY
+        ry, rh = min(y, Y(0)), abs(Y(0) - y)  # a negative bar hangs below the zero line
         if k in fc:
-            out.append(f"<rect {ND} x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='{PAPER}' stroke='{MUTED}' stroke-dasharray='4,3'/>")
+            out.append(f"<rect {ND} x='{x:.1f}' y='{ry:.1f}' width='{bw:.1f}' height='{rh:.1f}' fill='{PAPER}' stroke='{MUTED}' stroke-dasharray='4,3'/>")
         else:
-            out.append(f"<rect {ND} x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='{col}'/>")
-        out.append(text(X(i), y - 7, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal", ND))
-        out += _xlabel_svg(xl[i], X(i), Y(0), w, INK if focal else MUTED, focal)
+            out.append(f"<rect {ND} x='{x:.1f}' y='{ry:.1f}' width='{bw:.1f}' height='{rh:.1f}' fill='{col}'/>")
+        out.append(text(X(i), y - 7 if v >= 0 else y + 19, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal", ND))
+        out += _xlabel_svg(xl[i], X(i), base, w, INK if focal else MUTED, focal)
     out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
-    out += [_ref_line(name, v, Y(v), w, unit) for name, v in lines]
+    # label under the line when the right-hand bars rise through it and nothing hangs below it there
+    out += [_ref_line(name, v, Y(v), w, unit, below=lo < 0 and all(x >= v for _, x in data[-2:])) for name, v in lines]
     vals = dict(data)
 
     def find(lbl):  # "CB2" matches "CB2 (2026–30)"

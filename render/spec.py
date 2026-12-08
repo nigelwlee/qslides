@@ -11,10 +11,11 @@ def parse_specs(md):
     slides = []
     # A slide starts at '### Slide 3', '### Slide A1 (appendix)' or '### Appendix A1'. Any other heading
     # ('## Presenter note', '### Appendix') ends it, so later sections never overwrite the last slide's fields.
-    head = re.compile(r"^#+\s*\**\s*(?:(Slide)\s+([A-Z]?\d+)|(Appendix)\s+([A-Z]?\d+))\b", re.I)
+    # A bold line on its own ('**Slide 3**', '**Slide A1: title**') counts as a heading too: builders write it.
+    head = re.compile(r"^(?:#+\s*\**|\*\*)\s*(?:(Slide)\s+([A-Z]?\d+)|(Appendix)\s+([A-Z]?\d+))\b", re.I)
     blocks, cur_block = [], None
     for line in md.splitlines():
-        if re.match(r"^#+\s", line):
+        if re.match(r"^#+\s", line) or (re.match(r"^\*\*\s*(Slide|Appendix)\s+[A-Z]?\d+\b", line, re.I) and line.rstrip().endswith("**")):
             m = head.match(line)
             if m:
                 sid = (m.group(2) or m.group(4)).upper()
@@ -79,7 +80,12 @@ def words(slide):
 
 
 def num(v):
-    v = str(v).strip().replace(",", "").replace("%", "").replace("$", "").replace("€", "").replace("£", "")
+    v = str(v).strip()
+    if "," in v and not re.fullmatch(r"[^\d]*-?\d{1,3}(,\d{3})+(\.\d+)?[^\d]*", v):
+        # '840,5400' is two values, not 8,405,400: refuse instead of plotting a number nobody printed
+        raise SpecError(f"'{v}' is not one number (commas only as thousands separators); "
+                        "several series need x=... and a chart type that draws them")
+    v = v.replace(",", "").replace("%", "").replace("$", "").replace("€", "").replace("£", "")
     v = re.sub(r"[A-Za-z]+$", "", v)  # 12.4M -> 12.4
     return float(v)
 
