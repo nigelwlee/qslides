@@ -45,11 +45,12 @@ All judging is blind, with shuffled labels. Totals are summed by script, because
 | v5 | **clean Haiku, no help** | /16 | 9.3 | **13.5** | first honest Haiku-only score |
 | v6 | visual-first builder, judged on renders | /18 | (v5 card: 13.2) | **14.5** | glance 0.7 → 1.5; honesty 2.0 → 1.7 |
 | v7 | today's pack: v6 + design rules, chart craft, taste rules, new renderer, number trace; **2 builds per deck** | /16 | 9.0 | **14.2** | preferred on 6 of 6 decks |
-| v7 vs v6 | same 6 decks, both drawn by today's renderer | /18 | v6: 13.7 | **13.8** (builds: 12.8, 14.8) | a tie; 6 of 74 v7 slides hit renderer errors (v6: 0) |
+| v7 vs v6 | same 6 decks, both drawn by today's renderer | /18 | v6: 13.7 | 13.8 (builds: 12.8, 14.8) | first judging; depressed by a bench mistake and a renderer parsing bug |
+| v7 vs v6, re-judged | same builds after fixing the bench and renderer | /18 | v6: 13.9 | **14.8** (builds: 14.3, 15.2) | preferred 7 of 12; better argument, weaker look |
 
 \* v1–v4 runs could call a stronger-model "advisor" 2–3 times per deck. Both arms had it, so the gap was fair, but the absolute scores were "Haiku plus help". **v5 removed it.** That is why v5 reads lower (14.5 → 13.5): the measurement got stricter, not the pack worse. The no-pack arm barely moved (8.7 → 9.3).
 
-**Trend:** the pack is worth about +4 to +5.5 of 16 over plain Haiku. That held without the advisor (v5: +4.2) and with today's pack (v7: +5.2). Against v6, today's pack ties: titles improved, but some new-pattern slides failed to render, and the judges marked those down ([v7 details](../maintainer/bench/results.md)). Gains between versions after v2 are within judge noise. Visual-first planning raised the glance score and cost some honesty, which the lab then studied.
+**Trend:** the pack is worth about +4 to +5.5 of 16 over plain Haiku. That held without the advisor (v5: +4.2) and with today's pack (v7: +5.2). Against v6, today's pack leads by about 1 point once a bench mistake and a renderer parsing bug are fixed (14.8 vs 13.9 of 18): it is better at the argument and weaker at the look ([v7 details](../maintainer/bench/results.md)). Gains between versions after v2 are within judge noise. Visual-first planning raised the glance score and cost some honesty, which the lab then studied.
 
 ## 3. Deck lab: can we make the pack itself better?
 

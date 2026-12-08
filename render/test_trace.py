@@ -28,6 +28,8 @@ case('untraced figure', '### Slide 1\ntitle: Postings rose 41% to 412', ['T1 unt
 case('correct shown sum', '### Slide 2\nannotation: 15.7 + 5.8 = 21.5 km open', [])  # the working is shown, so 21.5 counts as traced
 case('wrong shown sum', '### Slide 2\nannotation: 159.7 + 143 = 312.7 km planned', ['T1 untraced', 'T2 arithmetic'])
 case('shown share chain', '### Slide 2\nannotation: 15.7 + 5.8 = 21.5; 159.7 + 143 = 302.7; 21.5 ÷ 302.7 = 7% open', [])
+case('heading with a name', '### Slide 3: Volume\ntitle: Postings rose 41% to 412', ['T1 untraced', 'T1 untraced'])
+case('appendix heading', '### Appendix A1\ntitle: 412 postings', ['T1 untraced'])
 case('wrong shown share', '### Slide 2\nannotation: 15.7 ÷ 159.7 = 12% open', ['T2 arithmetic'])
 
 fails = 0

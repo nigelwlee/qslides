@@ -65,8 +65,9 @@ def _hit(v, tol, pool):
 
 
 def slides(deck_text):
-    """[(label, text)] split on '### Slide n' headings; text before the first heading is 'deck'."""
-    parts = re.split(r'^###\s+Slide\s+(\S+)\s*$', deck_text, flags=re.M)
+    """[(label, text)] split on '### Slide n', '### Slide A1 (appendix)' or '### Appendix A1' headings;
+    text before the first heading is 'deck'."""
+    parts = re.split(r'^#+\s*\**\s*(?:Slide|Appendix)\s+([A-Z]?\d+)\b.*$', deck_text, flags=re.M | re.I)
     out = [('deck', parts[0])] if parts[0].strip() else []
     out += [(parts[i], parts[i + 1]) for i in range(1, len(parts) - 1, 2)]
     return out

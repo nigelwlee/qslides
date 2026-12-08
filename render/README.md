@@ -10,9 +10,10 @@ python3 render/test_trace.py                         # self-test for the number 
 ```
 
 - **Needs:** Python 3.9+ (standard library only) and Chrome or Chromium for the PNGs. Set `CHROME=/path/to/chrome` if it isn't found.
-- **Reads:** `### Slide <n>` blocks in spec v2 (`pattern:`, `visual:`, `chart_data:`; see `skills/slide-builder`). Older v1 specs (`layout:` + `body:`) render as text rows.
+- **Reads:** `### Slide <n>` blocks (appendix slides as `### Slide A1` or `### Appendix A1`; any other heading, such as `## Presenter note`, ends the slide above it) in spec v2 (`pattern:`, `visual:`, `chart_data:`; see `skills/slide-builder`). Older v1 specs (`layout:` + `body:`) render as text rows.
 - **Patterns:** big-number, before-after, progress, chart (bar, column, line, waterfall, slope, mekko), flow, timeline, pillars, options, matrix, evidence, table, text-rows. Every one is shown in `format-examples.md`.
 - **Honesty guard:** annotations (`diff=`, `cagr=`, `total=`) are recomputed from the data. A mismatch, a Mekko column that doesn't sum to 100%, or a missing field is **not drawn**: the slide shows a red "Not rendered" box with the reason, and the command prints it.
+- **Inputs it forgives:** words after an image file name (`slide-4.png (upper right)`) are a note; a missing image draws a labelled "[image not available]" placeholder and prints `IMAGE MISSING`; `row | a | b` reads as `row: a | b`; a signed % (`-1.4%`) in a panel stat is a change, drawn without a 0–100% bar.
 - **Style:** `skills/board-style` (one sans family, greys + one accent, title top-left, source bottom-left).
 
 Files: `render_deck.py` (CLI), `spec.py` (parser, word count), `patterns.py` (one function per pattern), `slidekit.py` (shared SVG/HTML helpers and the headless-Chrome screenshot).

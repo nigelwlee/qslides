@@ -9,10 +9,26 @@ MULTI = ("visual", "side", "body", "numbers", "notes", "vega")
 def parse_specs(md):
     """Return a list of slide dicts in order. Keys: id ('3' or 'A1') plus any FIELDS found."""
     slides = []
-    pat = r"^#+\s*\**Slide\s+([A-Z]?\d+)\b.*?$(.*?)(?=^#+\s*\**Slide\s+[A-Z]?\d+|\Z)"
-    for m in re.finditer(pat, md, re.M | re.S):
-        data, cur = {"id": m.group(1)}, None
-        for line in m.group(2).splitlines():
+    # A slide starts at '### Slide 3', '### Slide A1 (appendix)' or '### Appendix A1'. Any other heading
+    # ('## Presenter note', '### Appendix') ends it, so later sections never overwrite the last slide's fields.
+    head = re.compile(r"^#+\s*\**\s*(?:(Slide)\s+([A-Z]?\d+)|(Appendix)\s+([A-Z]?\d+))\b", re.I)
+    blocks, cur_block = [], None
+    for line in md.splitlines():
+        if re.match(r"^#+\s", line):
+            m = head.match(line)
+            if m:
+                sid = (m.group(2) or m.group(4)).upper()
+                if m.group(3) and sid[0].isdigit():
+                    sid = "A" + sid  # '### Appendix 2' -> A2
+                cur_block = [sid, []]
+                blocks.append(cur_block)
+            else:
+                cur_block = None
+        elif cur_block is not None:
+            cur_block[1].append(line)
+    for sid, lines in blocks:
+        data, cur = {"id": sid}, None
+        for line in lines:
             clean = line.strip().strip("`").replace("**", "")
             fm = re.match(r"^(%s)\s*:\s*(.*)$" % "|".join(FIELDS), clean, re.I)
             if fm and not line.startswith(("  ", "\t")):
@@ -32,7 +48,11 @@ def items(block):
         line = line.strip().lstrip("-").strip()
         if not line:
             continue
-        role, _, rest = line.partition(":")
+        bar, colon = line.find("|"), line.find(":")
+        if bar > 0 and (colon < 0 or bar < colon) and line[:bar].strip().isalpha():
+            role, rest = line[:bar], line[bar + 1:]  # 'row | a | b' is read as 'row: a | b'
+        else:
+            role, _, rest = line.partition(":")
         if not rest and "|" not in role:
             out.append(("text", [role.strip()], False))
             continue

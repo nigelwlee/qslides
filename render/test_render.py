@@ -84,7 +84,6 @@ ok("data:image/png;base64" in html and "Widths show order" in html, "panels: ren
 ok(words({"pattern": "panels", "visual": good}) <= 60 and "shot" not in " ".join(
     good.split("image=")[0:1]), "panels: image paths don't count as words")
 for name, vis in {
-    "missing image": good.replace("shot.png", "nope.png"),
     "value outside range": good.replace("78-94", "88-94"),
     "part over whole": good.replace("~86% | of viewers watch the top 10 | 78-94", "60 of 54 | cases"),
     "one panel": "  - panel: 1 | Only\n  - stat: 5 | things",
@@ -97,8 +96,27 @@ for name, vis in {
     except SpecError:
         ok(True, f"panels: refuses {name}")
 from render_deck import slide_html  # noqa: E402
-ok("Not rendered" in slide_html({"id": "x", "title": "t", "pattern": "panels", "visual": good.replace("shot.png", "nope.png")}, 1),
-   "panels: a missing image shows 'Not rendered', never a blank box")
+miss = slide_html({"id": "x", "title": "t", "pattern": "panels", "visual": good.replace("shot.png", "nope.png")}, 1)
+ok("Not rendered" not in miss and "[image not available]" in miss and "Source image" in miss,
+   "panels: a missing image draws a labelled placeholder, never a blank box or a failed slide")
+ok("data:image/png;base64" in PATTERNS["panels"]({"visual": good.replace("shot.png", "shot.png (upper right)")}),
+   "images: words after the file name are a note, not part of the path")
+ok("[image not available]" in PATTERNS["panels"]({"visual": good.replace("image=shot.png", "image=source p.9 chart")}),
+   "images: a path with no image file draws a placeholder")
+ok("Not rendered" not in slide_html({"id": "x", "title": "t", "pattern": "panels",
+   "visual": good.replace("~86% | of viewers watch the top 10 | 78-94", "-1.4% | change in volume")}, 1),
+   "panels: a negative % is a change, drawn as a number without a share bar")
+
+# ---- spec parsing: appendix headings and later sections never overwrite the last slide
+from spec import parse_specs, items as _items  # noqa: E402
+deck = """### Slide 1\ntitle: One\n### Slide 2\ntitle: The ask\n### Appendix\n### Appendix A1\ntitle: Scope
+### Slide A2 (appendix)\ntitle: Data\n## Presenter note\ntitle: not a slide\nnotes: nor this"""
+sl = parse_specs(deck.replace("\\n", "\n"))
+ok([s["id"] for s in sl] == ["1", "2", "A1", "A2"] and sl[1]["title"] == "The ask" and sl[3]["title"] == "Data",
+   "spec: '### Appendix A1' is a slide, and '## Presenter note' ends the last one")
+ok(_items("  - row | Cases | 22 of 54")[0] == ("row", ["Cases", "22 of 54"], False),
+   "spec: 'row | a | b' reads as 'row: a | b'")
+ok(_items("  - row: Note | a | b")[0][1] == ["Note", "a", "b"], "spec: 'row: a | b' unchanged")
 
 # ---- themes: tokens swap, and contrast is enforced rather than trusted
 import theme  # noqa: E402

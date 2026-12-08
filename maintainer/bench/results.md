@@ -1,6 +1,6 @@
 # Bench results: real-world decks, Haiku, with vs without the Quartermaster
 
-> Latest: **v7 (today's pack, 2026-12-08), clean Haiku, 2 builds per deck: vs no pack 14.2 vs 9.0 /16 (preferred 6 of 6); vs v6 on the same renderer 13.8 vs 13.7 /18, a tie (builds scored 12.8 and 14.8).** 6 of v7's 74 rendered slides hit renderer error paths (v6: 0), and judges named them in most v7 losses. See v7 below. Earlier sections are kept for history.
+> Latest: **v7 (today's pack, 2026-12-08), clean Haiku, 2 builds per deck: vs no pack 14.2 vs 9.0 /16 (preferred 6 of 6); vs v6, re-judged after fixing the bench and the renderer, 14.8 vs 13.9 /18 (preferred 7 of 12; builds 14.3 and 15.2).** The first v7-vs-v6 judging (13.8 vs 13.7) was depressed by a bench mistake and a renderer parsing bug. See v7 below. Earlier sections are kept for history.
 >
 > **Setup caveat (applies to every run, v1–v3, all arms):** the Haiku runs were Claude Code subagents, and the harness gave each one an `advisor` tool backed by a stronger model, which every run called 2–3 times. All arms had the same access, so the A-vs-B comparison is fair. But the absolute results are "Haiku plus a few reviews by a stronger model", not Haiku alone. A clean Haiku-only re-run (e.g. via the API) is still to do.
 
@@ -341,6 +341,39 @@ Criterion means vs v6 (/2, average of both v7 builds; v6 averaged over both judg
   Haiku also wrote text rows as `Label: text` rather than `row: Label | text`, which renders as a narrow column. The newer patterns (source images, panels) give Haiku more ways to write a spec the renderer refuses.
 - **v6's own score moved** from 14.5 (run 3, December 3 renderer) to 13.7 here (today's renderer, new judge runs): judge noise and renderer changes, so compare only within a run.
 
-### Next
+### Re-judge after fixing the bench and the renderer (same builds, same day)
+A side-by-side of the GAO deck showed that part of the first result was ours, not the pack's:
+- **Bench mistake.** The judge folders lacked the decks' source images, so two correct image references (GAO, PV) drew as "image not found". `render_for_judge.py` now puts them where the specs expect.
+- **Renderer bug.** The parser only knew `### Slide n` headings. Builds that wrote `### Appendix A1` lost their appendix, and the appendix fields overwrote the last main slide, usually the ask. Any later heading (`## Presenter note`) could also spill into the last slide. Rendered slides went from 74 to 99 for v7, and from 66 to 82 for v6.
+- **Renderer fallbacks** (approved as next step 1 below): words after an image file name are a note; a missing image draws a labelled placeholder; `row | a | b` reads as `row: a | b`; a signed % in a panel stat is a change, not a share.
+
+Both arms were re-rendered with the fixed renderer and re-judged blind with the same X/Y mapping ([v6a](runs/judge7r-v6a.md), [v6b](runs/judge7r-v6b.md)). About $3.
+
+| Deck | v7 build 1 vs v6 (/18) | v7 build 2 vs v6 (/18) |
+|---|---|---|
+| GAO ADA briefing | 14 vs **16** | 13 vs **18** |
+| Kenya clean cooking | **15** vs 13 | **16** vs 13 |
+| Bioplastic sorting | 13 vs **15** | 15 vs **16** |
+| Ireland carbon budgets | **14** vs 9 | **15** vs 11 |
+| Mexico auto market | **16** vs 14 | **15** vs 12 |
+| PV circular economy | 14 vs **16** | **17** vs 14 |
+| **Mean** | **14.3** vs 13.8 | **15.2** vs 14.0 |
+| Preferred | 3 of 6 each | v7 4 of 6 |
+
+| | So-what | Logic | Titles | Evidence | Numbers | Honesty | Ask | Usability | Glance |
+|---|---|---|---|---|---|---|---|---|---|
+| v7 | **2.0** | **1.92** | **1.83** | 1.25 | **1.92** | 1.83 | **1.75** | 1.17 | 1.08 |
+| v6 | 1.67 | 1.67 | 1.33 | 1.5 | 1.58 | 1.75 | 1.5 | 1.58 | 1.33 |
+
+- **v7 now leads v6 in both builds** (+0.5 and +1.2; 14.8 vs 13.9 overall, preferred 7 of 12). Still a small gap for one judge per pair, but the direction held in both builds.
+- **v7 is better at the argument** (so-what, logic, titles, numbers, ask) and **worse at the look** (evidence and charts, usability, glance). Judges cite tiny thumbnails of source pages, text-heavy slides and banners that repeat the title.
+- **GAO is still a v7 loss** (14 vs 16, 13 vs 18), now for content: the opening title states a decision GAO never made.
+- **Still not drawn:** 2 v7 slides with two kinds of mini-visual in one panel (a real spec error) and 1 image placeholder (`source p.9 chart`, no file named). v6: 0.
+
+### Next (after the re-judge)
+1. Teach the builder that a source-page thumbnail is unreadable at slide size: crop to the chart, or redraw it from printed values.
+2. Glance and usability: fewer text-only slides; banners must not repeat the title.
+
+### Next (as first written)
 1. Make the renderer degrade instead of refusing: strip a description after an image path; show a captioned placeholder when the image is missing; accept `Label: text` rows; draw a negative share as a plain stat.
 2. Re-render the same v7 builds and re-judge them against v6 (about $3). That isolates the renderer fix from build noise.

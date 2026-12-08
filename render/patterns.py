@@ -6,6 +6,7 @@ data and must match the stated label, or the slide fails to render (SpecError) i
 import base64
 import math
 import re
+import sys
 from pathlib import Path
 from html import escape as esc
 
@@ -777,13 +778,23 @@ def _split_img(parts):
 
 
 def img_tag(path, w, h, alt, extra=""):
-    """A local image embedded as a data URI, cropped to fill w x h. A missing file fails the slide (never a blank box)."""
+    """A local image embedded as a data URI, cropped to fill w x h. Words after the file name ('slide-4.png (upper
+    right)') are a note, not part of the path. A missing or unreadable image draws a labelled placeholder, never a
+    blank box, and is reported on stderr so the polish gate sees it."""
+    m = re.match(r"\s*(.+?\.(?:png|jpe?g|webp|gif|svg))\b\s*[(\[,;:–-]?\s*(.*?)[)\]]?\s*$", path, re.I)
+    note = ""
+    if m:
+        path, note = m.group(1), m.group(2)
     f = Path(path).expanduser()
     f = f if f.is_absolute() else IMG_BASE[0] / f
-    if f.suffix.lower() not in MIME:
-        raise SpecError(f"image '{path}': use png, jpg, webp, gif or svg")
-    if not f.is_file():
-        raise SpecError(f"image not found: {path}")
+    if not m or not f.is_file():
+        why = "not found" if m else "no image file named"
+        print(f"  IMAGE MISSING ({why}): {path}", file=sys.stderr)
+        ww = w if isinstance(w, str) else f"{w}px"
+        return (f"<div style='width:{ww};height:{h}px;display:flex;align-items:center;justify-content:center;text-align:center;"
+                f"padding:8px;box-sizing:border-box;border:1px dashed {MUTED};border-radius:{max(RADIUS - 2, 0)}px;"
+                f"color:{MUTED};font-size:{F_BODY - 2}px;line-height:1.3;{extra}'>Source image: {esc(note or alt if m else path)}"
+                f"<br>[image not available]</div>")
     uri = f"data:{MIME[f.suffix.lower()]};base64," + base64.b64encode(f.read_bytes()).decode()
     ww = w if isinstance(w, str) else f"{w}px"
     return (f"<img src='{uri}' alt='{esc(alt)}' style='display:block;width:{ww};height:{h}px;object-fit:cover;"
@@ -809,9 +820,9 @@ def _stat(p, f, w):
                + text(0, 38, "0", F_BODY, MUTED) + text(w, 38, frac.group(2), F_BODY, MUTED, "end"))
         return out + svg(w, 42, bar)
     if "%" in val:
-        v = num(val.lstrip("~≈<>"))
-        if not 0 <= v <= 100:
-            raise SpecError(f"stat {val}: a share must be 0-100%")
+        v = num(val.lstrip("~≈<>").replace("−", "-"))
+        if not 0 <= v <= 100 or val.lstrip("~≈<> ").startswith(("+", "-", "−")):
+            return out  # a change ('-1.4%', '+120%') is a number, not a share: no 0-100% bar
         x = lambda t: t / 100 * w
         bar = (f"<rect x='0' y='6' width='{w}' height='14' rx='{min(RADIUS, 7)}' fill='{LIGHT}'/>"
                f"<rect x='0' y='6' width='{x(v):.1f}' height='14' rx='{min(RADIUS, 7)}' fill='{ACCENT if f else MUTED}'/>")

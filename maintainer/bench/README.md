@@ -17,7 +17,8 @@ Tests whether the pack improves a **cheap model** on **real** bad decks, not jus
 
    Save the outputs as `runs/<id>/A.md` and `B.md`. (We used Claude Code subagents with `model: haiku`. Any chat app works too.)
 3. **Blind:** copy A and B into `runs/<id>/judge/X.md` and `Y.md` in random order, and remove the word "QUARTERMASTER". Keep the mapping out of the judge's sight.
-4. **Judge:** a stronger model scores X and Y with [judge-rubric.md](judge-rubric.md), using only `input.md`, the slide images and X/Y.
+4. **Render for the judge** (rubric v6 and later): `python3 maintainer/bench/render_for_judge.py <id> runs/<id>/judge/X.md runs/<id>/judge/X` (and Y). It puts the deck's source images where the specs expect them (`<id>/slide-N.png`). Without them a correct image reference renders as a placeholder, and the build is marked down for a harness mistake.
+4b. **Judge:** a stronger model scores X and Y with [judge-rubric.md](judge-rubric.md), using only `input.md`, the slide images and X/Y.
 5. **Render:** `python3 maintainer/bench/render_spec.py <id> B2 <spec-slide> <orig-slide> <out.png>` draws the original slide next to the spec. If the spec has a `chart_data:` line, the chart is drawn from exactly those values (a waterfall's stated total is checked against its steps). Otherwise it's a labelled placeholder. Check every chart value against the source before publishing.
 
 ## Next
