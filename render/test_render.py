@@ -170,5 +170,44 @@ ok(any(r["rule"].startswith("L10") for r in sc.get("1", [])) and not any(r["rule
 ok(any(r["rule"].startswith("L11") for r in sc.get("1", [])) and "2" not in sc and "3" not in sc,
    "lint: two words-only main slides flag the first; pillars with numbers and the last (the ask) are spared")
 
+# ---- label placement (chart lab fixes)
+import re as _re  # noqa: E402
+from labels import rows_1d  # noqa: E402
+from patterns import _xlabels, chart_data, tw, F_BODY  # noqa: E402
+import vegalite  # noqa: E402
+placed, _ = rows_1d([(10, 40), (30, 40), (50, 40), (300, 40)], 0, 400)
+ok([r for r, _ in placed] == [0, 1, 2, 0], "rows_1d: crowded labels step down a row; a clear one stays on row 0")
+ok(rows_1d([(10, 60)] * 4, 0, 400, max_rows=3) is None, "rows_1d: a label that fits no row fails rather than overlapping")
+part, _ = rows_1d([(10, 60)] * 4, 0, 400, max_rows=3, partial=True, first=(3,))
+ok(part[3][0] == 0 and part.count((None, None)) == 1, "rows_1d: partial leaves one label off, and the focal one is always placed")
+
+labs = ["Nissan", "Chevrolet", "Volkswagen", "Toyota", "KIA", "Mazda", "BYD", "Ram", "Ford", "Honda", "Engineering, construction & fees"]
+for n, slot in ((11, 60), (6, 110), (3, 220)):
+    pl, _ = _xlabels(labs[:n], slot)
+    spans = {}
+    for i, (lines, row) in enumerate(pl):
+        wd = max(tw(x, F_BODY, True) for x in lines)
+        for j in range(len(lines)):
+            spans.setdefault(row + j, []).append((i * slot + slot / 2 - wd / 2, i * slot + slot / 2 + wd / 2))
+    clash = any(a[1] > b[0] for sp in spans.values() for a, b in zip(sorted(sp), sorted(sp)[1:]))
+    words = all(" ".join(l).split() == k.split() for (l, _), k in zip(pl, labs))  # no word dropped, even if a 4th line is needed
+    ok(not clash and words and (n == 11 or all(len(l) <= 3 for l, _ in pl)),
+       f"_xlabels: {n} labels in {slot}px slots never touch and keep every word")
+
+m, d = chart_data("type=stacked100; x=Urban,Rural; highlight=LPG; Biomass=0,5.25; Charcoal=10,1.75; LPG=50,50; "
+                  "Electricity=10,10; Biogas=0,3; Ethanol=30,30")
+vl = vegalite.build(m, d, "stacked100", 720, 300)
+rows = vl["datasets"][next(iter(vl["datasets"]))] if "datasets" in vl else next(
+    l.get("data", {}).get("values") for l in [vl] + vl.get("layer", []) if l.get("data", {}).get("values"))
+ok(all(r["v"] != 0 for r in rows), "stacked: a 0 value draws no slice (no sliver, no stray 0%)")
+ok(not any(r["fits"] for r in rows if r["v"] < 4) and all(r["fits"] for r in rows if r["v"] >= 30),
+   "stacked: small slices carry no label; large ones do")
+
+vw = chart({"chart_data": "type=mekko; unit=EUR; highlight=Ford; x=Nissan:197080,Chevrolet:137457,KIA:82046,Ford:38796,Honda:28832; "
+                          "Average price=22727,24103,22924,46960,32531"})
+xs = [float(a) for a in _re.findall(r"<rect[^>]*?width='([\d.]+)'", vw)]
+ok("46,960" in vw and "Ford" in vw and len(xs) >= 5, "mekko: one series of plain values draws a variable-width bar chart")
+ok(max(xs[:5]) / min(xs[:5]) > 5, "mekko: column widths follow the x shares (Nissan about 7x Honda)")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

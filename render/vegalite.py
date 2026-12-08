@@ -174,6 +174,7 @@ def build(meta, data, t, w, h):
                                    "title": unit or None}, "color": color, "order": order}}]
         else:
             norm = t == "stacked100"
+            rows = [r for r in rows if r["v"] != 0]  # a 0 is no slice: drawing it leaves a sliver and a stray '0%'
             for x in xs:  # stack positions computed here, so labels sit mid-segment
                 run = 0.0
                 for r in [r for r in rows if r["x"] == x]:
@@ -181,11 +182,14 @@ def build(meta, data, t, w, h):
                     r["y0"], r["y1"] = run, run + v
                     r["mid"], r["share"] = run + v / 2, r["v"] / totals[x]
                     run += v
+            top = 1.0 if norm else max(totals.values())
+            for r in rows:  # a label only where the slice is tall enough to hold it; small slices stay unlabelled
+                r["fits"] = (r["y1"] - r["y0"]) / top * (h - 60) >= 22  # (the legend names them; never merged into a made-up 'other')
             yenc = {"field": "y1", "type": "quantitative", "title": None,
                     "axis": {"format": "%"} if norm else {"title": unit or None}}
             layer = [{"mark": {"type": "bar", "width": {"band": 0.62}, "stroke": "white", "strokeWidth": 1},
                       "encoding": {"x": xenc, "y": yenc, "y2": {"field": "y0"}, "color": color}},
-                     {"mark": {"type": "text", "fontSize": 16},
+                     {"transform": [{"filter": "datum.fits"}], "mark": {"type": "text", "fontSize": 16},
                       "encoding": {"x": xenc, "y": {"field": "mid", "type": "quantitative"},
                                    "text": {"field": "share" if norm else "v", "type": "quantitative",
                                             "format": ".0%" if norm else ","},

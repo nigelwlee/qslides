@@ -66,6 +66,36 @@ def signed(v, unit=""):
     return ("+" if v > 0 else "−" if v < 0 else "") + fmt_num(abs(v), unit)
 
 
+def numfmt(unit, vals, signed_=False):
+    """An Excel number format that prints values the way fmt_num does, for native PowerPoint data labels."""
+    if DP["n"] is not None:
+        dp = DP["n"]
+    else:
+        dp = max((len(f"{abs(v):.2f}".rstrip("0").split(".")[1]) if abs(v) < 100 and "." in f"{abs(v):.2f}".rstrip("0") else 0)
+                 for v in vals) if vals else 0
+    core = "#,##0" + ("." + "0" * dp if dp else "")
+    pre, suf = "", ""
+    if unit in ("%", "pp"):
+        suf = unit
+    elif unit.startswith(("$", "€", "£")):
+        pre, suf = unit[0], unit[1:]
+    q = lambda t: f'"{t}"' if t else ""
+    pos = q(pre) + core + q(suf)
+    return ('"+"' + pos + ';"−"' + pos + ";" + pos) if signed_ else pos
+
+
+def native(svg_html, spec):
+    """Tag a chart's SVG with what a native PowerPoint chart needs to redraw its data marks (elements with
+    class 'nd'). The PPTX writer puts the native chart under the remaining shapes (labels, arrows, lines),
+    which stay exactly where they are; the PNG path ignores the tag."""
+    import json
+    blob = esc(json.dumps(spec, ensure_ascii=False), quote=True)
+    return svg_html.replace("<svg ", f"<svg data-native=\"{blob}\" ", 1)
+
+
+ND = "class='nd'"
+
+
 def check(stated, calc, what):
     """Stated annotation must match the recomputed value to the precision it was written with."""
     s = str(stated).strip()
@@ -353,10 +383,10 @@ def ann_columns(meta, data, w, h):
         focal = _is_hl(k, hl)
         col = ACCENT if focal else GREY
         if k in fc:
-            out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='{PAPER}' stroke='{MUTED}' stroke-dasharray='4,3'/>")
+            out.append(f"<rect {ND} x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='{PAPER}' stroke='{MUTED}' stroke-dasharray='4,3'/>")
         else:
-            out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='{col}'/>")
-        out.append(text(X(i), y - 7, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal"))
+            out.append(f"<rect {ND} x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{Y(0) - y:.1f}' fill='{col}'/>")
+        out.append(text(X(i), y - 7, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal", ND))
         out += _xlabel_svg(xl[i], X(i), Y(0), w, INK if focal else MUTED, focal)
     out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
     out += [_ref_line(name, v, Y(v), w, unit) for name, v in lines]
@@ -384,7 +414,17 @@ def ann_columns(meta, data, w, h):
         calc = ((vals[b] / vals[a]) ** (1 / (ib - ia)) - 1) * 100
         check(lab, calc, f"CAGR {pair}")
         out.append(_bracket(X(ia), Y(vals[a]) - 24, X(ib), Y(vals[b]) - 24, level, "CAGR " + lab.strip()))
-    return svg(w, h, "".join(out))
+    if any(v < 0 for _, v in data):
+        return svg(w, h, "".join(out))
+    return native(svg(w, h, "".join(out)), {
+        # the frame reaches 30px above the plot (same scale), so a renderer never shrinks the plot to fit labels
+        "kind": "column", "box": [0, top - min(30, top), w, ph + min(30, top)], "max": hi * (ph + min(30, top)) / ph, "gap": round((slot - bw) / bw * 100), "cats": labels,
+        "series": [{"name": meta.get("metric") or "Value", "vals": [v for _, v in data],
+                    "fill": [None if k in fc else (ACCENT if _is_hl(k, hl) else GREY) for k in labels],
+                    "dash": [MUTED if k in fc else None for k in labels],
+                    "labels": {"fmt": numfmt(unit, [v for _, v in data]), "pos": "out",
+                               "color": [ACCENT if _is_hl(k, hl) else INK for k in labels],
+                               "bold": [_is_hl(k, hl) for k in labels]}}]})
 
 
 def ann_waterfall(meta, steps, w, h):
@@ -407,28 +447,33 @@ def ann_waterfall(meta, steps, w, h):
     xl, xrows = _xlabels([k for k, _, _, _ in bars], slot)
     top = 62 if meta.get("total") else 30
     bottom = 8 + 19 * xrows
-    hi = max(max(a, b) for _, a, b, _ in bars) * 1.04
-    lo = 0
+    hi = max(0, max(max(a, b) for _, a, b, _ in bars)) * 1.04
+    lo = min(0, min(min(a, b) for _, a, b, _ in bars))
+    if lo < 0:  # a running total below zero: the scale reaches down to it, with room for the value under that bar
+        lo -= (hi - lo) * 0.12
     ph = h - top - bottom
     Y = lambda v: top + ph - (v - lo) / (hi - lo) * ph
     bw = min(slot * 0.6, 110)
     X = lambda i: i * slot + slot / 2
-    out = []
+    out, cols_ = [], []
     for i, (k, a, b, kind) in enumerate(bars):
         x = X(i) - bw / 2
         focal = _is_hl(k, hl)
         if kind == "base":
             col = INK if not focal else ACCENT
-            label = fmt_num(b, unit)
+            label = fmt_num(b, unit) if b >= 0 else "\u2212" + fmt_num(-b, unit)
         else:  # three roles, the same in every waterfall: totals ink, increases light grey, decreases dark grey
             # (red only with decreases=bad, e.g. a margin bridge where every fall hurts); the named step accent
             down = RED if meta.get("decreases", "").strip().lower() == "bad" else MUTED
             col = ACCENT if focal else (down if b < a else GREY)
             label = signed(b - a, unit)
         y0, y1 = Y(max(a, b)), Y(min(a, b))
-        out.append(f"<rect x='{x:.1f}' y='{y0:.1f}' width='{bw:.1f}' height='{max(1.5, y1 - y0):.1f}' fill='{col}'/>")
-        out.append(text(X(i), y0 - 7, label, F_BODY, ACCENT if focal else INK, "middle", "bold" if focal or kind == "base" else "normal"))
-        out += _xlabel_svg(xl[i], X(i), Y(0), w, INK if focal or kind == "base" else MUTED, focal or kind == "base")
+        cols_.append(col)
+        out.append(f"<rect {ND} x='{x:.1f}' y='{y0:.1f}' width='{bw:.1f}' height='{max(1.5, y1 - y0):.1f}' fill='{col}'/>")
+        below = max(a, b) <= 0 and lo < 0  # a bar wholly under zero carries its value underneath
+        out.append(text(X(i), y1 + 19 if below else y0 - 7, label, F_BODY, ACCENT if focal else INK, "middle",
+                        "bold" if focal or kind == "base" else "normal"))
+        out += _xlabel_svg(xl[i], X(i), Y(lo), w, INK if focal or kind == "base" else MUTED, focal or kind == "base")
         if i < n - 1:
             nxt = b if kind == "step" else b
             out.append(f"<line x1='{x + bw:.1f}' x2='{X(i + 1) - bw / 2:.1f}' y1='{Y(nxt):.1f}' y2='{Y(nxt):.1f}' stroke='{MUTED}' stroke-dasharray='3,3'/>")
@@ -438,18 +483,33 @@ def ann_waterfall(meta, steps, w, h):
             raise SpecError("total= needs start=")
         check(meta["total"], end - s_val, "waterfall total change")
         out.append(_bracket(X(0), Y(s_val) - 22, X(n - 1), Y(end) - 22, 18, meta["total"]))
-    return svg(w, h, "".join(out))
+    if any(min(a, b) < 0 for _, a, b, _ in bars):  # a hidden base can't carry a bar below zero: shapes only
+        return svg(w, h, "".join(out))
+    return native(svg(w, h, "".join(out)), {
+        "kind": "stacked", "box": [0, top, w, ph], "max": hi, "gap": round((slot - bw) / bw * 100),
+        "cats": [k for k, _, _, _ in bars],
+        "series": [{"name": "Base", "vals": [min(a, b) for _, a, b, _ in bars], "hidden": True},
+                   {"name": "Value", "vals": [abs(b - a) for _, a, b, _ in bars], "fill": cols_}]})
 
 
 def _xlabels(labels, slot):
     """Category labels under columns/waterfall bars, all at 16px and horizontal (no rotated text, nothing smaller).
-    Each label wraps to its slot. When a word is wider than the slot (10+ bars, "Volkswagen"), alternate labels
-    drop to a second row, so each has two slots of width. Returns ([(lines, first_row)], rows used)."""
-    fits = lambda ls, room: all(tw(x, F_BODY, True) <= room for x in ls)
-    one = [_wrap(k, max(4, int((slot - 2) / (F_BODY * 0.53)))) for k in labels]
-    if all(fits(ls, slot - 2) and len(ls) <= 2 for ls in one):
+    Each label wraps to its slot, up to 3 lines. When a word is wider than the slot (10+ bars, "Volkswagen"),
+    alternate labels drop to a second row, so each has two slots of width. Widths are estimated on the wide side
+    (bold), so neighbours never touch. Returns ([(lines, first_row)], rows used)."""
+    W = lambda x: tw(x, F_BODY, True) * 1.08
+    fits = lambda ls, room: all(W(x) <= room for x in ls)
+
+    def wrap_to(k, room):  # the widest wrap whose lines all fit, else the narrowest
+        for chars in range(int(room / (F_BODY * 0.5)), 3, -1):
+            ls = _wrap(k, chars)
+            if fits(ls, room):
+                return ls
+        return _wrap(k, 4)
+    one = [wrap_to(k, slot - 8) for k in labels]
+    if all(fits(ls, slot - 8) and len(ls) <= 3 for ls in one):
         return [(ls, 0) for ls in one], max(len(ls) for ls in one)
-    two = [_wrap(k, max(4, int((2 * slot - 14) / (F_BODY * 0.55)))) for k in labels]
+    two = [wrap_to(k, 2 * slot - 16) for k in labels]
     depth = max(len(ls) for ls in two)  # every word is kept: a third line beats a dropped word
     return [(ls, depth * (i % 2)) for i, ls in enumerate(two)], 2 * depth
 
@@ -523,23 +583,39 @@ def ann_bars(meta, data, w, h):
         yc = top + i * row + row / 2
         focal = _is_hl(k, hl)
         col = ACCENT if focal else GREY
-        out.append(f"<rect x='{X(0):.1f}' y='{yc - bh / 2:.1f}' width='{X(v) - X(0):.1f}' height='{bh:.1f}' fill='{col}'/>")
+        out.append(f"<rect {ND} x='{X(0):.1f}' y='{yc - bh / 2:.1f}' width='{X(v) - X(0):.1f}' height='{bh:.1f}' fill='{col}'/>")
         for j, ln in enumerate(ls):  # category outside the bar, left; value outside the bar, right
             out.append(text(lab_w, yc + 6 + (j - (len(ls) - 1) / 2) * 19, ln, F_BODY, INK, "end", "bold" if focal else "normal"))
-        out.append(text(X(v) + 8, yc + 6, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "start", "bold" if focal else "normal"))
+        out.append(text(X(v) + 8, yc + 6, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "start", "bold" if focal else "normal", ND))
     for name, v in lines:
         x = X(v)
         lab = f"{name}: {fmt_num(v, unit)}"
         lx = min(max(x, tw(lab, F_BODY, True) / 2), w - tw(lab, F_BODY, True) / 2)  # keep the label on the slide
         out.append(f"<line x1='{x:.1f}' x2='{x:.1f}' y1='{top - 8}' y2='{top + n * row:.1f}' stroke='{INK}' stroke-dasharray='5,4'/>")
         out.append(text(lx, top - 14, lab, F_BODY, INK, "middle", "bold"))
-    return stage(svg(w, top + n * row + 4, "".join(out)), w, h)
+    rev = data[::-1]  # a native bar chart draws its first category at the bottom
+    body = "".join(out)
+    short = vals_w <= 110  # a long label ('€46,960 estimated value per vehicle') would wrap inside a native chart
+    if not short:
+        body = body.replace(f" {ND}>", ">")  # untag the value texts (only <text> ends with the tag): they stay shapes
+    return stage(native(svg(w, top + n * row + 4, body), {
+        "kind": "bar", "box": [lab_w + 12, top, pw + vals_w, n * row], "max": hi * (pw + vals_w) / pw,  # label room, same scale
+        "gap": round((row - bh) / bh * 100),
+        "cats": [k for k, _ in rev],
+        "series": [{"name": meta.get("metric") or "Value", "vals": [v for _, v in rev],
+                    "fill": [ACCENT if _is_hl(k, hl) else GREY for k, _ in rev],
+                    "labels": {"fmt": numfmt(unit, [v for _, v in rev]), "pos": "out",
+                               "color": [ACCENT if _is_hl(k, hl) else INK for k, _ in rev],
+                               "bold": [_is_hl(k, hl) for k, _ in rev]} if short else None}]}), w, h)
 
 
 def mekko(meta, data, w, h):
-    """type=mekko; x=Product 1:89,Product 2:83 (widths); then Segment=s1,s2 (% of each column, summing to 100)."""
+    """type=mekko; x=Product 1:89,Product 2:83 (widths); then Segment=s1,s2 (% of each column, summing to 100).
+    With one series of plain values (Average price=22727,24103) it is a variable-width bar: width x height = total."""
     cols = [(c.split(":")[0].strip(), num(c.split(":")[1])) for c in meta["x"].split(",")]
     segs = [(k, [num(x) for x in v.split(",")]) for k, v in data]
+    if len(segs) == 1 and len(segs[0][1]) == len(cols) and any(abs(v - 100) > 1 for v in segs[0][1]):
+        return varwidth(meta, cols, segs[0], w, h)
     hl = meta.get("highlight", "")
     for j, (c, _) in enumerate(cols):
         tot = sum(sv[j] for _, sv in segs)
@@ -565,6 +641,49 @@ def mekko(meta, data, w, h):
         out.append(text(x + ww / 2, top - 8, fmt_num(cw, meta.get("unit", "")), F_BODY, INK, "middle", "bold"))
         out.append(text(x + ww / 2, h - 7, c, F_BODY, MUTED, "middle"))
         x += ww
+    return svg(w, h, "".join(out))
+
+
+def varwidth(meta, cols, seg, w, h):
+    """Variable-width bars (a 'bar Mekko'): width = the x share (e.g. units), height = the value (e.g. price).
+    Names sit under each column; one too wide for its column drops to a lower row with a leader line."""
+    from labels import rows_1d
+    name, vals = seg
+    unit, hl = meta.get("unit", ""), meta.get("highlight", "")
+    total = sum(v for _, v in cols)
+    fmt = lambda v: fmt_num(v, unit)
+    names = [(c, tw(c, F_BODY, True) * 1.08) for c, _ in cols]
+    xs, x = [], 0.0
+    for _, cw in cols:
+        xs.append((x, cw / total * w))
+        x += cw / total * w
+    placed = rows_1d([(x0 + ww / 2, nw) for (x0, ww), (_, nw) in zip(xs, names)], 0, w, max_rows=3) \
+        or rows_1d([(x0 + ww / 2, nw) for (x0, ww), (_, nw) in zip(xs, names)], 0, w, max_rows=6, gap=2)
+    if not placed:
+        raise SpecError("varwidth: too many narrow columns to label; group the smallest")
+    pos, nrows = placed
+    vlab = [(x0 + ww / 2, tw(fmt(v), F_BODY, True) * 1.08) for (x0, ww), v in zip(xs, vals)]
+    focal_i = [i for i, (c, _) in enumerate(cols) if _is_hl(c, hl)]
+    vplaced = rows_1d(vlab, 0, w, max_rows=1, gap=6, partial=True, first=focal_i)  # values that don't fit are left off
+    vrows = 1
+    top, bottom = 10 + 20 * max(1, vrows), 10 + 20 * nrows + 6
+    hi = max(vals) * 1.02
+    ph = h - top - bottom
+    Y = lambda v: top + ph - v / hi * ph
+    out = []
+    for i, ((x0, ww), v, (c, _)) in enumerate(zip(xs, vals, cols)):
+        focal = _is_hl(c, hl)
+        out.append(f"<rect x='{x0:.1f}' y='{Y(v):.1f}' width='{ww:.1f}' height='{Y(0) - Y(v):.1f}' "
+                   f"fill='{ACCENT if focal else GREY}' stroke='{PAPER}' stroke-width='2'/>")
+        r, lx = pos[i]
+        ly = Y(0) + 20 + r * 20
+        if r:  # leader from the column's foot to its name
+            out.append(f"<line x1='{x0 + ww / 2:.1f}' x2='{x0 + ww / 2:.1f}' y1='{Y(0) + 3:.1f}' y2='{ly - 14:.1f}' stroke='{MUTED}' stroke-width='1'/>")
+        out.append(text(lx, ly, c, F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal"))
+        vr, vx = vplaced[0][i]
+        if vr is not None:
+            out.append(text(vx, Y(v) - 6, fmt(v), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal"))
+    out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
     return svg(w, h, "".join(out))
 
 
