@@ -136,7 +136,7 @@ chart_data: type=slope; unit=%; x=2023,2024; Us=34>31; Entrants=2>8
 - The ask states **what, how much, return, when, who and the main risk**.
 
 Output, in this order. **Part 1 is what the board sees, so keep it clean:**
-1. **The deck:** all slide specs, with no gate notes inside them.
+1. **The deck:** all slide specs, with no gate notes inside them. (With the renderer: `python3 render/render_deck.py deck.md out --pptx` also gives an editable PowerPoint file with native charts.)
 2. A presenter note: the opening line, the 3 key points, the ask and the likely board questions.
 3. **Working notes** (for the author, after the deck): a one-line gate summary, your assumptions, the open issues, `[DATA NEEDED]` and UNVERIFIED list, and the number ledger.
 4. **Lessons:** up to 5 one-line rules for next time, from any rule that failed on 2+ slides or needed 2 fix rounds (e.g. "Check title hooks against evidence before Gate A"). Tell the user to paste them in with the next deck.

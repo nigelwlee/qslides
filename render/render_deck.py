@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Render a deck of slide specs to one PNG per slide plus an HTML deck.
 
-    python3 render/render_deck.py deck.md [out_dir] [--html-only] [--theme=theme.json]
+    python3 render/render_deck.py deck.md [out_dir] [--html-only] [--theme=theme.json] [--pptx]
+
+--pptx also writes out_dir/deck.pptx: native, editable PowerPoint charts with our checked annotations as
+shapes, and editable text (needs: pip install python-pptx). See render/pptx_out.py.
 
 A theme.json next to the deck (or --theme=) swaps colours, font and corner radius; see render/theme.py.
 
@@ -144,6 +147,17 @@ def main():
             + "".join(panels) + FIT + "</body></html>")
     (out / "deck.html").write_text(deck, encoding="utf-8")
     print(f"wrote {len(slides)} slides to {out}")
+    if "--pptx" in sys.argv:
+        import pptx_out
+        pptx_out._need_pptx()
+        font = slidekit.FONT.split(",")[0].strip().strip("'\"") or "Arial"
+        measured = pptx_out.extract(deck, slidekit.find_chrome())
+        report = pptx_out.write(slides, measured, out / "deck.pptx", src.resolve().parent, font)
+        tot = [0, 0, 0]
+        for sid, a, b, c in report:
+            print(f"pptx slide {sid:>3}  native charts={a}  shapes={b}  pictures={c}")
+            tot = [tot[0] + a, tot[1] + b, tot[2] + c]
+        print(f"wrote {out / 'deck.pptx'}: {tot[0]} native charts, {tot[1]} shapes and text boxes, {tot[2]} pictures")
 
 
 if __name__ == "__main__":
