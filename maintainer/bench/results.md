@@ -1,6 +1,6 @@
 # Bench results: real-world decks, Haiku, with vs without the Quartermaster
 
-> Latest: **v6 (visual-first card, clean Haiku) vs v5, judged blind on rendered slides: 14.5 vs 13.2 /18, preferred on 4 of 6, glance 1.5 vs 0.7; but honesty fell 2.0 → 1.7 and numbers 1.8 → 1.3** (see v6 below; owner decision pending). v5 (clean Haiku, no advisor): 13.5/16 vs 9.3 for no pack. Earlier sections are kept for history.
+> Latest: **v7 (today's pack, 2026-12-08), clean Haiku, 2 builds per deck: vs no pack 14.2 vs 9.0 /16 (preferred 6 of 6); vs v6 on the same renderer 13.8 vs 13.7 /18, a tie (builds scored 12.8 and 14.8).** 6 of v7's 74 rendered slides hit renderer error paths (v6: 0), and judges named them in most v7 losses. See v7 below. Earlier sections are kept for history.
 >
 > **Setup caveat (applies to every run, v1–v3, all arms):** the Haiku runs were Claude Code subagents, and the harness gave each one an `advisor` tool backed by a stronger model, which every run called 2–3 times. All arms had the same access, so the A-vs-B comparison is fair. But the absolute results are "Haiku plus a few reviews by a stronger model", not Haiku alone. A clean Haiku-only re-run (e.g. via the API) is still to do.
 
@@ -297,3 +297,50 @@ The judges' reasons name the target line, big numbers and one-accent pillars.
 - One judge model. Scores for the *same* v5 specs moved by up to ±2 between runs, so per-deck differences of 1–2 points are noise.
 - Blinding is imperfect: v6 specs carry `pattern:` lines.
 - Our renderer still lacks some forms (scatter, Gantt), and v1 specs drawn by it may look worse than a human would build them in PowerPoint.
+
+
+## v7: today's pack, 2 builds per deck (2026-12-08)
+**Question:** what does the current pack (v6 plus design rules and themes, chart-craft and taste rules, the editor's "already known" check, the new renderer and the number trace) score on the same 6 decks?
+
+**Method:** the same clean method as v5 and v6.
+- **Builds:** Haiku, run from a folder outside the repo holding a copy of today's pack (`git archive`, without `maintainer/`), advisor off, Read tool only, **2 builds per deck**. Each build read only `QUARTERMASTER.md`, `input.md` and the 5 slide images. About $0.02 a build.
+- **Comparisons**, each judged blind by Sonnet with X/Y shuffled ([mapping](runs/judge7-mapping.json)):
+  1. v7 build 1 vs **no pack** (`A-clean.md`, the v5 no-pack outputs), text only, v5 rubric (/16). Comparable to v5's 13.5 vs 9.3.
+  2. v7 build 1 and build 2, each vs **v6** (`C6-clean.md`), both rendered by **today's** `render/render_deck.py`, v6 rubric (/18).
+- **Files:** `runs/<deck>/C7-clean.md` (build 1) and `C7b-clean.md` (build 2); judge outputs `runs/judge7-np.md`, `judge7-v6a.md`, `judge7-v6b.md`. Judging cost about $6.
+- **What the builders could use:** with the Read tool only, builders follow the written process. They cannot run the renderer, lint or number trace; we rendered their specs afterwards for judging.
+- **Rerun:** in the first attempt, `input.md` listed images by repo path (`maintainer/bench/runs/...`), so 5 of 12 builds could not open them and built from text alone. Those 5 were rebuilt with deck-relative paths and all judging was redone. The first-attempt files are not used. **Bench folders must rewrite image paths to be relative to the build folder.**
+
+### Results
+| Deck | v7 vs no pack (/16) | v7 build 1 vs v6 (/18) | v7 build 2 vs v6 (/18) |
+|---|---|---|---|
+| GAO ADA briefing | 13 vs 11 | 10 vs **16** | 12 vs **17** |
+| Kenya clean cooking | 14 vs 8 | 14 vs 14 | **16** vs 11 |
+| Bioplastic sorting | 16 vs 7 | 11 vs **14** | 15 vs 16 |
+| Ireland carbon budgets | 14 vs 8 | **15** vs 8 | **15** vs 12 |
+| Mexico auto market | 14 vs 11 | 15 vs 15 | **17** vs 14 |
+| PV circular economy | 14 vs 9 | 12 vs **15** | **14** vs 12 |
+| **Mean** | **14.2 vs 9.0** | 12.8 vs 13.7 | 14.8 vs 13.7 |
+| Preferred | v7 6 of 6 | v6 4 of 6 | v7 4 of 6 |
+
+Criterion means vs v6 (/2, average of both v7 builds; v6 averaged over both judge runs):
+
+| | So-what | Logic | Titles | Evidence | Numbers | Honesty | Ask | Usability | Glance |
+|---|---|---|---|---|---|---|---|---|---|
+| v7 | 1.9 | 1.7 | **1.75** | 1.1 | 1.75 | 1.75 | 1.7 | 1.25 | 1.0 |
+| v6 | 1.75 | 1.75 | 1.17 | 1.33 | 1.67 | 1.67 | 1.6 | 1.6 | 1.17 |
+
+### What it means
+- **Against no pack, the pack's lead held and grew:** +5.2 of 16 (v5: +4.2), preferred on every deck. Different judge runs, so read this as "at least as good as v5", not as a precise gain.
+- **Against v6, it is a tie.** The two v7 builds differ by 2.0 points on average, more than the gap to v6. Titles improved (1.17 → 1.75). Evidence, usability and glance did not.
+- **The losses are mostly render failures.** 6 of 74 rendered v7 slides hit an error path in the renderer, against 0 for v6, and judges cite them in most v7 losses:
+  - an image path that does not exist next to the deck (2), or carries a description (`slide-4.png (upper right)`, `source p.9 chart`) (2);
+  - a negative value in a share-only pattern (`-1.4%`) (1);
+  - a panel with two kinds of mini-visual (1).
+
+  Haiku also wrote text rows as `Label: text` rather than `row: Label | text`, which renders as a narrow column. The newer patterns (source images, panels) give Haiku more ways to write a spec the renderer refuses.
+- **v6's own score moved** from 14.5 (run 3, December 3 renderer) to 13.7 here (today's renderer, new judge runs): judge noise and renderer changes, so compare only within a run.
+
+### Next
+1. Make the renderer degrade instead of refusing: strip a description after an image path; show a captioned placeholder when the image is missing; accept `Label: text` rows; draw a negative share as a plain stat.
+2. Re-render the same v7 builds and re-judge them against v6 (about $3). That isolates the renderer fix from build noise.

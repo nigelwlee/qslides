@@ -44,11 +44,12 @@ All judging is blind, with shuffled labels. Totals are summed by script, because
 | v4 | block only if misleading; streamlined main deck | /16 | (not run) | 14.8 (v3: 14.0) | with help* |
 | v5 | **clean Haiku, no help** | /16 | 9.3 | **13.5** | first honest Haiku-only score |
 | v6 | visual-first builder, judged on renders | /18 | (v5 card: 13.2) | **14.5** | glance 0.7 → 1.5; honesty 2.0 → 1.7 |
-| today | v6 + about 15 commits (design rules, chart craft, taste rules, new renderer, number trace) | /18 | n/a | **not yet benched** | lab round 7 scored it 15.0 on 2 other decks; not comparable |
+| v7 | today's pack: v6 + design rules, chart craft, taste rules, new renderer, number trace; **2 builds per deck** | /16 | 9.0 | **14.2** | preferred on 6 of 6 decks |
+| v7 vs v6 | same 6 decks, both drawn by today's renderer | /18 | v6: 13.7 | **13.8** (builds: 12.8, 14.8) | a tie; 6 of 74 v7 slides hit renderer errors (v6: 0) |
 
 \* v1–v4 runs could call a stronger-model "advisor" 2–3 times per deck. Both arms had it, so the gap was fair, but the absolute scores were "Haiku plus help". **v5 removed it.** That is why v5 reads lower (14.5 → 13.5): the measurement got stricter, not the pack worse. The no-pack arm barely moved (8.7 → 9.3).
 
-**Trend:** the pack is worth about +4 to +5.5 of 16 over plain Haiku, and that held without the advisor (+4.2). Gains between versions after v2 are within judge noise. Visual-first planning raised the glance score and cost some honesty, which the lab then studied.
+**Trend:** the pack is worth about +4 to +5.5 of 16 over plain Haiku. That held without the advisor (v5: +4.2) and with today's pack (v7: +5.2). Against v6, today's pack ties: titles improved, but some new-pattern slides failed to render, and the judges marked those down ([v7 details](../maintainer/bench/results.md)). Gains between versions after v2 are within judge noise. Visual-first planning raised the glance score and cost some honesty, which the lab then studied.
 
 ## 3. Deck lab: can we make the pack itself better?
 
