@@ -27,29 +27,62 @@ All judging is blind, with shuffled labels. Totals are summed by script, because
 **Trend:** catch rate has been 100% on planted defects since the first run. The problems were severity (fixed by the "block only if it could mislead the board" rule) and taste judgements that need the rendered picture.
 
 ## 2. Bench: 6 real decks, Haiku, with vs without the pack
-| Version | What changed | Without | With | Preferred |
-|---|---|---|---|---|
-| v1 (/16) | first card | 9.2 | 14.2 | 6/6 |
-| v2 (/16) | clean deck first, `chart_data` lines | 8.8 | 14.3 | 6/6 |
-| v3 (/16) | seven checker hats | 8.7 | 14.5 | v3 4/6 vs v2 |
-| v4 (/16) | block only if misleading; streamlined main deck | (v3 14.0) | 14.8 | v4 3, v3 2, tie 1 |
-| v5 (/16) | clean Haiku, no stronger-model advisor | 9.3 | 13.5 | |
-| v6 (/18, rendered) | visual-first builder | (v5 13.2) | 14.5 | 4/6; honesty fell 2.0 → 1.7 |
 
-**Trend:** the pack is worth about +4 to +5.5 of 16 over plain Haiku, and that held without the advisor (+4.2). Version-to-version gains after v2 are within judge noise (±1 per deck). Visual-first planning raised the glance score and cost honesty, a trade the lab then studied.
+### How a bench score is made
+1. Haiku (the cheapest model) rebuilds each of 6 real public decks twice: once with no instructions beyond the task, once with the pack.
+2. A blind Sonnet judge sees the original deck and both outputs, labelled X and Y in random order.
+3. The judge scores each output on **8 criteria, 0–2 each = 16**: so-what, storyline, action titles, evidence and charts, number integrity, honesty, decision/ask, board usability ([rubric](../maintainer/bench/judge-rubric.md)).
+4. **From v6:** a 9th criterion, the **3-second glance**, scored by looking at the rendered PNGs = **18** ([rubric v6](../maintainer/bench/judge-rubric-v6.md)).
+5. Scores are averaged over the 6 decks. There is one build and one judge per arm, so ±1 per deck is noise.
 
-## 3. Deck lab: what beat the pack, and what didn't
+### Results
+| Version | What changed | Scale | Without the pack | With the pack | Notes |
+|---|---|---|---|---|---|
+| v1 | first card | /16 | 9.2 | 14.2 | with stronger-model help* |
+| v2 | clean deck first, `chart_data` lines | /16 | 8.8 | 14.3 | with help* |
+| v3 | seven checker hats | /16 | 8.7 | 14.5 | with help* |
+| v4 | block only if misleading; streamlined main deck | /16 | (not run) | 14.8 (v3: 14.0) | with help* |
+| v5 | **clean Haiku, no help** | /16 | 9.3 | **13.5** | first honest Haiku-only score |
+| v6 | visual-first builder, judged on renders | /18 | (v5 card: 13.2) | **14.5** | glance 0.7 → 1.5; honesty 2.0 → 1.7 |
+| today | v6 + about 15 commits (design rules, chart craft, taste rules, new renderer, number trace) | /18 | n/a | **not yet benched** | lab round 7 scored it 15.0 on 2 other decks; not comparable |
+
+\* v1–v4 runs could call a stronger-model "advisor" 2–3 times per deck. Both arms had it, so the gap was fair, but the absolute scores were "Haiku plus help". **v5 removed it.** That is why v5 reads lower (14.5 → 13.5): the measurement got stricter, not the pack worse. The no-pack arm barely moved (8.7 → 9.3).
+
+**Trend:** the pack is worth about +4 to +5.5 of 16 over plain Haiku, and that held without the advisor (+4.2). Gains between versions after v2 are within judge noise. Visual-first planning raised the glance score and cost some honesty, which the lab then studied.
+
+## 3. Deck lab: can we make the pack itself better?
+
+**Explained simply.** The bench asks "is the pack better than nothing?". The lab asks "can we make the pack better?". It works like a bake-off:
+- We write a new recipe: a different outline prompt, writer prompt, renderer, or a whole new combination.
+- We bake the same cakes (decks) with today's recipe and the new one.
+- 3 judges who don't know which is which score both (a partner, a graphics editor and a skeptic).
+- **Practice cakes** (tuning decks) are ones we shaped the recipe on. **New cakes** (fresh decks) are ones it has never seen. A recipe only counts if it wins on new cakes.
+
+**What happened:** new prompt recipes often won on the practice cakes, then came out about even on new ones. The new *oven*, the renderer that draws the slides, won every time: with blind judges, on new decks, and in the owner's own taste test. So the oven went into the pack and the recipes didn't.
+
+| What we tried | Better than today's pack on decks it never saw? | Kept? |
+|---|---|---|
+| New renderer (draws the slides) | **Yes**: 6.7 vs 4.0 of 8 on identical specs; owner's eye 6–0 | **Yes** (in `render/`) |
+| Visual-first outline + number check | No: +2.4 on practice decks, +0.6 ± 1.7 on fresh ones; honesty fell | No |
+| "Draw the brief" slide writer | No: inside the noise | No |
+| Whole combined system (outline + checks + writer) | No: even with today's pack once both had the new renderer (−1.2, +1.2) | No |
+| Best of 2 builds with a picker | Not shown: the picker chose the cautious build | No |
+| "Every ask needs evidence" rule | Works in a unit test (4 of 4 problem storylines caught, 0 false flags) but only inside the combined system so far | Not yet |
+
+<details><summary>Round by round</summary>
+
 | Round | Question | Result (of 18 unless noted) |
 |---|---|---|
 | r1 | Outline variants (3 tuning decks) | Visual brief + number check 14.0 (/16) vs current 12.6; honesty 1.94 vs 1.61 |
-| r2 | Slide-writer variants | "Draw the brief" writer 15.3 vs 14.9; inside the noise |
-| r3 | Renderer variants (same specs, /8) | Editorial-balance renderer **6.7** vs current 4.0; preferred 20 of 27; defects halved |
-| r4 | Integrated system N vs pack (tuning) | **15.6 vs 13.2** (+2.4); the renderer alone was worth about +0.4 |
-| r4 | Same, held out (Mexico) | 13.2 vs 12.2 (+1.0) |
+| r2 | Slide-writer variants | "Draw the brief" writer 15.3 vs 14.9 |
+| r3 | Renderer variants (same specs, /8) | New renderer 6.7 vs current 4.0; preferred 20 of 27; defects halved |
+| r4 | Integrated system vs pack | Tuning 15.6 vs 13.2 (renderer alone about +0.4); held-out Mexico 13.2 vs 12.2 |
 | r5 | Same, 3 fresh decks | +0.6 ± 1.7 (3 wins, 3 losses); honesty 1.56 vs 1.94 |
-| r6 | Combined system S vs pack, 2 fresh decks | Jakarta 15.7 vs 13.7; food waste 17.3 vs 12.7 (best of 2). Honesty fell on Jakarta |
-| r7a/b | Ask-evidence rule, unit test on stored storylines | v3 caught the target overreach in 4 of 4 problem storylines; 0 wrong tags on clean decks |
-| r7 | S + v3 rules vs **pack with the new renderer**, 2 fresh decks | labour market 13.3 / 14.3 vs 15.0; salt 15.7 / 16.7 vs 15.0. **Not merged** |
+| r6 | Combined system vs pack (old renderer), 2 fresh decks | Jakarta 15.7 vs 13.7; food waste 17.3 vs 12.7 (best of 2); honesty fell on Jakarta |
+| r7a/b | Ask-evidence rule, unit test | v3 caught all 4 problem storylines; 0 wrong tags on clean decks |
+| r7 | Combined + rule vs pack **with the new renderer**, 2 fresh decks | Labour market 13.3 / 14.3 vs 15.0; salt 15.7 / 16.7 vs 15.0 |
+
+</details>
 
 Owner taste check (8 pairs, identical words, only the drawing differs): new renderer 6, current 0, ties 2.
 
