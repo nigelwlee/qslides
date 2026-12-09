@@ -282,7 +282,8 @@ def resolve(name, labels):
     bare = lambda s: re.sub(r"\s*\([^)]*\)\s*$", "", s.split(": ", 1)[-1]).strip().casefold()
     for test in (lambda k: k.casefold() == p.casefold(), lambda k: bare(k) == bare(p),
                  lambda k: re.match(re.escape(bare(p)) + r"(\s|\(|-|$)", bare(k)),
-                 lambda k: bare(k).endswith(" " + bare(p))):  # 'Standard' -> 'FMR standard'
+                 lambda k: bare(k).endswith(" " + bare(p)),  # 'Standard' -> 'FMR standard'
+                 lambda k: re.sub(r"[\W_]+", "", k).casefold() == re.sub(r"[\W_]+", "", p).casefold()):  # 'α10' -> 'α=10'
         hits = [k for k in labels if test(k)]
         if len(hits) == 1:
             return hits[0]
@@ -323,7 +324,7 @@ def grouped(meta, xs, series, w, h):
     Y = lambda v: top + ph - v / hi * ph
     slot = w / nx
     bw = min(slot * 0.72 / ns, 90)
-    shades = [GREY, "#C7CCD4", "#6B7280", "#D9DDE3"]
+    shades = ["#6B7280", GREY, "#374151", LIGHT]  # each series its own shade, so the legend tells them apart
     out, legend_x = [], 0
     for j, (name, _) in enumerate(series):
         col = ACCENT if _is_hl(name, hl) else shades[j % len(shades)]
@@ -341,10 +342,34 @@ def grouped(meta, xs, series, w, h):
             col = ACCENT if _is_hl(name, hl) else shades[j % len(shades)]
             bx = cx - ns * bw / 2 + j * bw + 2
             out.append(f"<rect x='{bx:.1f}' y='{Y(v):.1f}' width='{bw - 4:.1f}' height='{Y(0) - Y(v):.1f}' fill='{col}'/>")
-            out.append(text(bx + (bw - 4) / 2, Y(v) - 7, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal"))
+            lab = fmt_num(v, unit)
+            fs = max(11, min(F_BODY, int(F_BODY * (bw + 6) / max(1, tw(lab, F_BODY)))))  # never wider than its column
+            out.append(text(bx + (bw - 4) / 2, Y(v) - 7, lab, fs, ACCENT if focal else INK, "middle", "bold" if focal else "normal"))
         out.append(text(cx, Y(0) + 22, x, F_BODY, INK if _is_hl(x, hl) else MUTED, "middle", "bold" if _is_hl(x, hl) else "normal"))
     out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
     out += [_ref_line(name, v, Y(v), w, unit) for name, v in lines]
+    names = [n for n, _ in series]
+    for d in meta.get("diff", []):  # diff=2030:High>Low:+342%: a bracket between two columns of one group
+        try:
+            g, pair, lab = [x.strip() for x in d.split(":", 2)]
+            i = xs.index(resolve(g, xs)) if resolve(g, xs) else None
+            a_, b_ = [resolve(x.strip(), names) for x in pair.split(">")]
+            if i is None or not a_ or not b_:
+                raise SpecError(f"diff {d}: names no group or series")
+            va, vb = series[names.index(a_)][1][i], series[names.index(b_)][1][i]
+            pct = lab.endswith("%")
+            calc = lambda p, q: (q / p - 1) * 100 if pct else q - p
+            try:
+                check(lab, calc(vb, va), f"diff {d}")
+            except SpecError:
+                check(lab, calc(va, vb), f"diff {d}")
+            cx = i * slot + slot / 2 + ns * bw / 2 + 10
+            y1, y2 = Y(va), Y(vb)
+            out.append(f"<path d='M{cx - 6:.1f},{y1:.1f} H{cx:.1f} V{y2:.1f} H{cx - 6:.1f}' fill='none' stroke='{ACCENT}' stroke-width='2'/>")
+            gx = i * slot + slot / 2  # label above the group's value labels, inside its own slot
+            out.append(text(gx, min(y1, y2) - 36, lab, F_BODY, ACCENT, "middle", "bold"))
+        except (SpecError, ValueError, ZeroDivisionError) as e:
+            print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
     return svg(w, h, "".join(out))
 
 

@@ -270,5 +270,12 @@ from slidekit import spread  # noqa: E402
 _sp = spread([300, 302, 304, 100], 21, 40, 310)
 ok(max(_sp) <= 310 and min(abs(a - b) for i, a in enumerate(_sp) for b in _sp[i + 1:]) >= 20.9, "slope labels: spread keeps clustered labels apart and inside the box")
 
+ok(chart_data("type=column; line=Break-even:0 at 2.4% PLA; 1%=-170; 3%=83")[0]["line"] == ["Break-even at 2.4% PLA:0"],
+   "line=: a reference line written with words ('Break-even:0 at 2.4% PLA') reads its number (was refused)")
+_g = "type=column; highlight=2030; diff=2030:α10>α5.4:+342%; x=2020,2030,2040; α=5.4: 28300,840000,5400000; α=10: 2600,190000,4500000"
+ok(chart_data(_g)[1][0][0] == "α=5.4", "series named with '=' ('α=5.4: 28300,…') keeps its name (was refused)")
+_gs = chart({"chart_data": _g})
+ok("+342%" in _gs and "#6B7280" in _gs and "Not rendered" not in _gs, "grouped columns: series get distinct shades and diff= draws its gap ('α10' names 'α=10')")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

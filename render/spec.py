@@ -122,7 +122,10 @@ def chart_data(line):
             continue
         k, v = [x.strip() for x in part.split("=", 1)]
         kl = k.lower()
-        if kl in ("line", "diff", "cagr"):
+        if kl == "line":
+            m = re.match(r"^([^:]*):\s*([-+−]?[\d.,]+)\s+(\D.*)$", v)
+            meta[kl].append(f"{m.group(1)} {m.group(3)}:{m.group(2)}".strip() if m else v)  # 'Break-even:0 at 2.4% PLA' -> 'Break-even at 2.4% PLA:0'
+        elif kl in ("diff", "cagr"):
             meta[kl].append(v)
         elif kl == "ref":  # v1 spelling of a reference line: ref=15.8 (note) -> line=Reference:15.8
             m = re.match(r"^[-+]?[\d.,]+", v)
@@ -138,6 +141,9 @@ def chart_data(line):
             meta["_ignored"].append(f"{k}={v}")  # 'label=…', 'marker=…', 'note=…': words, not a bar
         else:
             k, v = [x.strip() for x in part.rsplit("=", 1)]
+            m = re.match(r"^([^:,]+?):\s*([-+−]?[\d.]+(?:\s*,\s*[-+−]?[\d.]+)+)$", v)
+            if m and meta.get("x"):  # 'α=5.4: 28300,840000': a series named 'α=5.4', its values after the colon
+                k, v = f"{k}={m.group(1).strip()}", m.group(2)
             data.append((k, v))
     ser = split_list(meta.pop("series", "")) if meta.get("series") else []
     if ser and not meta.get("x") and data and all(len(split_list(v)) == len(ser) for _, v in data):
