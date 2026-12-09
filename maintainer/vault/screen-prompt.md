@@ -9,6 +9,13 @@ Score 0–4 each:
 - **clean**: no clutter, decoration or text wall; white space used well.
 - **reuse**: the composition would work for many other decks and topics (not a one-off map or photo collage).
 
+House rules that good consulting slides keep (use them when scoring):
+- one analytical unit per page; detail goes to a footnote or appendix;
+- an austere palette: 2–3 colours plus greys, no shadows, gradients or decoration;
+- a source line under every exhibit;
+- shapes, charts and text aligned to a clear grid;
+- the form fits the job: waterfall for bridges, Mekko for share by segment, Gantt for roadmaps, 100% stacked bars for share of total, scatter for two variables; a pie only rarely.
+
 Verdict: STRONG (worth a recipe: total >= 15 and proof >= 3), OK (good ideas, flawed), WEAK (don't copy).
 
 Also give:
