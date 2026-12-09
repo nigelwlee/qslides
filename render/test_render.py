@@ -312,5 +312,19 @@ except Exception:
 ok(_gref, "chart_data: grouped bars mixed with other rows are refused, not guessed")
 ok(chart_data("type=column; x=2030,2040; α=5.4=840,5400; α=10=190,4500")[1][0][0] == "α=5.4", "a series name holding '=' still reads")
 
+# ---- vault recipes: every recipe spec renders with no dropped annotation and passes lint (no fix rows)
+import io as _io, contextlib as _cl, re as _re, tempfile as _tf  # noqa: E402
+from lint_slides import lint as _lint  # noqa: E402
+for _rp in sorted((HERE.parent / "vault" / "recipes").glob("*.md")):
+    _sp = _re.search(r"```\n(### Slide.*?)```", _rp.read_text(encoding="utf-8"), _re.S).group(1)
+    with _tf.TemporaryDirectory() as _d:
+        (Path(_d) / "deck.md").write_text(_sp, encoding="utf-8")
+        _err = _io.StringIO()
+        with _cl.redirect_stderr(_err):
+            _res = _lint(Path(_d) / "deck.md")
+    _fix = [f["rule"] for k, fs in _res.items() if not k.startswith("__cov_") for f in fs if f["sev"] == "fix"]
+    ok(not _fix and "DROPPED" not in _err.getvalue(),
+       f"vault recipe {_rp.stem}: renders clean and passes lint ({_fix[:1] or _err.getvalue().strip()[:80]})")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

@@ -73,6 +73,29 @@ def _colors(names, meta):
     return [SHADES[i % len(SHADES)] for i in range(len(names))]
 
 
+def _lum(hexc):
+    r, g, b = (int(hexc.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+
+
+def _on(fill):
+    """Text colour for a label inside a fill: ink if it reads at 4.5:1, else white."""
+    try:
+        ink = (max(_lum(fill), _lum(INK)) + 0.05) / (min(_lum(fill), _lum(INK)) + 0.05)
+    except ValueError:
+        return INK
+    return INK if ink >= 4.5 else "white"
+
+
+def _legend(names, w):
+    """Legend in one row if it fits the chart width, else as many columns as fit (never cut off at the edge)."""
+    item = lambda n: len(n) * 9 + 34  # 16px label + square + gap
+    if sum(item(n) for n in names) <= w - 10:
+        return {}
+    return {"legend": {"columns": max(1, int((w - 10) // max(item(n) for n in names)))}}
+
+
 def _fmt(v, unit=""):
     s = f"{v:,.2f}".rstrip("0").rstrip(".")
     return f"{s}%" if unit == "%" else s
@@ -170,7 +193,8 @@ def build(meta, data, t, w, h):
                               "color": {"condition": {"test": f"datum.v > {min(vals) + 0.6 * (max(vals) - min(vals))}",
                                                       "value": "white"}, "value": INK}}}]}
         totals = {x: sum(r["v"] for r in rows if r["x"] == x) for x in xs}
-        color = {"field": "s", "type": "nominal", "sort": names, "scale": {"domain": names, "range": _colors(names, meta)}}
+        cols = _colors(names, meta)
+        color = {"field": "s", "type": "nominal", "sort": names, "scale": {"domain": names, "range": cols}, **_legend(names, w)}
         order = {"field": "o", "type": "quantitative"}
         for r in rows:
             r["o"] = names.index(r["s"])
@@ -189,8 +213,12 @@ def build(meta, data, t, w, h):
                     r["mid"], r["share"] = run + v / 2, r["v"] / totals[x]
                     run += v
             top = 1.0 if norm else max(totals.values())
-            for r in rows:  # a label only where the slice is tall enough to hold it; small slices stay unlabelled
-                r["fits"] = (r["y1"] - r["y0"]) / top * (h - 60) >= 22  # (the legend names them; never merged into a made-up 'other')
+            bar_w = 0.62 * (w - 90) / len(xs)
+            for r in rows:  # a label only where the slice is tall and wide enough to hold it; small slices stay unlabelled
+                txt = f"{r['share']:.0%}" if norm else f"{r['v']:,.10g}"
+                r["fits"] = ((r["y1"] - r["y0"]) / top * (h - 60) >= 22  # (the legend names them; never merged into a made-up 'other')
+                             and len(txt) * 9.5 + 6 <= bar_w)
+                r["fg"] = _on(cols[names.index(r["s"])])
             yenc = {"field": "y1", "type": "quantitative", "title": None,
                     "axis": {"format": "%"} if norm else {"title": unit or None}}
             layer = [{"mark": {"type": "bar", "width": {"band": 0.62}, "stroke": "white", "strokeWidth": 1},
@@ -199,8 +227,7 @@ def build(meta, data, t, w, h):
                       "encoding": {"x": xenc, "y": {"field": "mid", "type": "quantitative"},
                                    "text": {"field": "share" if norm else "v", "type": "quantitative",
                                             "format": ".0%" if norm else ","},
-                                   "color": {"condition": {"test": f"indexof({json.dumps(hl)}, datum.s) >= 0",
-                                                           "value": "white"}, "value": INK}}}]
+                                   "color": {"field": "fg", "type": "nominal", "scale": None}}}]
             if not norm:  # totals on top, think-cell style
                 layer.append({"data": {"values": [{"x": x, "tot": v} for x, v in totals.items()]},
                               "mark": {"type": "text", "dy": -9, "fontWeight": "bold", "fontSize": 16},
@@ -338,9 +365,12 @@ def _total_annotations(meta, xs, totals, t):
             except (SpecError, ValueError, ZeroDivisionError) as e:
                 print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
                 continue
-            label = f"{'CAGR ' if kind == 'cagr' else ''}{stated.strip()} vs {a}"
-            out.append({"data": {"values": [{"x": b, "tot": totals[b], "t": label}]},
-                        "mark": {"type": "text", "dy": -28, "fontWeight": "bold", "fontSize": 16, "color": ACCENT},
+            label = f"{'CAGR ' if kind == 'cagr' else ''}{a}–{b}: {stated.strip()}"
+            # placed over the earlier column at the height of the tallest one: on a rising chart that corner is empty,
+            # and a label centred over B ran into its neighbours' totals
+            out.append({"data": {"values": [{"x": a, "tot": max(totals.values()), "t": label}]},
+                        "mark": {"type": "text", "align": "left", "dx": -20, "dy": -9 - 22 * len(out), "fontWeight": "bold",
+                                 "fontSize": 16, "color": ACCENT_TEXT},
                         "encoding": {"x": {"field": "x", "type": "ordinal", "sort": xs}, "y": {"field": "tot", "type": "quantitative"},
                                      "text": {"field": "t"}}})
     return out

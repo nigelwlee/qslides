@@ -867,9 +867,21 @@ def mekko(meta, data, w, h):
         tot = sum(sv[j] for _, sv in segs)
         if abs(tot - 100) > 1:
             raise SpecError(f"mekko column '{c}' sums to {tot:g}%, not 100%")
-    lab_w, top, bottom = max(tw(k) for k, _ in segs) + 14, 28, 28
-    pw, ph = w - lab_w, h - top - bottom
+    from labels import rows_1d
+    lab_w, top = max(tw(k) for k, _ in segs) + 14, 28
+    pw = w - lab_w
     total = sum(v for _, v in cols)
+    spans, x = [], lab_w
+    for _, cw in cols:
+        spans.append((x + cw / total * pw / 2, 0))
+        x += cw / total * pw
+    names = [(cx, tw(c, F_BODY) * 1.08) for (cx, _), (c, _) in zip(spans, cols)]
+    placed = rows_1d(names, lab_w, w, max_rows=3)  # a name wider than its column drops a row, with a leader
+    if not placed:
+        raise SpecError("mekko: too many narrow columns to label; group the smallest")
+    pos, nrows = placed
+    bottom = 8 + 20 * nrows + 2
+    ph = h - top - bottom
     out, x = [], lab_w
     shades = [GREY, LIGHT, "#AEB4BE", "#DADDE2", "#9CA3AF"]
     for j, (c, cw) in enumerate(cols):
@@ -885,7 +897,11 @@ def mekko(meta, data, w, h):
                 out.append(text(lab_w - 8, y + hh / 2 + 6, k, F_BODY, ACCENT if focal else INK, "end", "bold" if focal else "normal"))
             y += hh
         out.append(text(x + ww / 2, top - 8, fmt_num(cw, meta.get("unit", "")), F_BODY, INK, "middle", "bold"))
-        out.append(text(x + ww / 2, h - 7, c, F_BODY, MUTED, "middle"))
+        r, lx = pos[j]
+        ly = top + ph + 20 + r * 20
+        if r:  # leader from the column's foot to its name
+            out.append(f"<line x1='{x + ww / 2:.1f}' x2='{x + ww / 2:.1f}' y1='{top + ph + 3:.1f}' y2='{ly - 14:.1f}' stroke='{MUTED}' stroke-width='1'/>")
+        out.append(text(lx, ly, c, F_BODY, MUTED, "middle"))
         x += ww
     return svg(w, h, "".join(out))
 

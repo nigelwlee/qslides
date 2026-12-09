@@ -1,0 +1,29 @@
+# Renderer gaps, ranked by approved slides that need them
+
+From the triage of 42 owner-approved vault slides (Dec 2026): 7 reproducible today, 33 partly, 2 out of reach.
+A gap counts only where it carries meaning; cosmetic differences (dark theme, icons) don't count.
+
+| # | Gap | Slides | What it is |
+|---|---|---|---|
+| 1 | anchored-callout | 10 | a short text box tied to a bar or point by a leader line (driver notes on a bridge, events on a line) |
+| 2 | line-annotations | 6 | on `type=line`: reference line, actual/forecast divider with dashed forecast, CAGR or difference labels |
+| 3 | small-multiples | 6 | 2–4 small charts on one slide sharing a scale, building to one conclusion |
+| 4 | axis-break | 6 | a break mark on one very long bar or a far-off value, so the rest stay readable |
+| 5 | stacked-100-rows | 4 | horizontal (100%) stacked bars, one row per category, segment labels inside |
+| 6 | range-values | 4 | a value given as a range (a–b) drawn as a bar with a range cap and label |
+| 7 | paired-charts | 4 | two charts sharing one category axis (two metrics per row) |
+| 8 | phase-bands | 4 | shaded or bracketed spans over groups of columns or a time window, with a header |
+| 9 | growth-multiple-arrows | 3 | ×N arrows linking one total to the next |
+| 10 | chip-row | 3 | a row of small per-column values (share, ratio) under or over the columns |
+| – | 2 each | | diverging-bars, side-kpi-panel, horizontal-waterfall, highlight-band |
+| – | 1 each | | event-markers, legend-pill, matrix-2x2 bars, threshold-colouring, combo-bar-line, branching-flow, shaded-gap, gantt-phases |
+
+**Build order:** anchored-callout → line-annotations → small-multiples → axis-break → range-values / stacked-100-rows.
+Each lands behind a test in `render/test_render.py` and the corpus gate (221 decks, 0 refused).
+
+**Fixed while building the first recipes** (existing charts):
+- stacked: segment labels too wide for a narrow column are left off (they spilled out, white on white);
+- stacked: label colour follows the fill (ink, or white on dark grey and the accent) to keep 4.5:1 contrast;
+- stacked: a legend too wide for the chart wraps into columns instead of being cut off;
+- stacked: the CAGR / difference label sits over the earlier column at the tallest total's height, reading "CAGR 2020–2030: +31%";
+- mekko: a column name wider than its column drops to a lower row with a leader line instead of being clipped.
