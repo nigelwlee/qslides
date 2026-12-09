@@ -12,7 +12,7 @@ from html import escape as esc
 
 from slidekit import ACCENT, GREY, INK, LIGHT, MUTED, RED, hbar, line_chart, slope, svg, text  # noqa: F401
 from slidekit import ACCENT_TEXT, BG, FONT, ON_ACCENT, PAPER, PALE_ACCENT, RADIUS  # noqa: F401  (theme.apply rebinds)
-from spec import SpecError, chart_data, items, num
+from spec import split_list, SpecError, chart_data, items, num
 
 CW, CH = 728, 290      # content area of an 800x450 slide (render_deck passes a smaller h under a tall header)
 SIDE_W, GAP = 244, 28  # optional side panel (chart left, short points right)
@@ -273,16 +273,28 @@ def _is_hl(k, hl):
     return bool(hl) and k in [x.strip() for x in re.split(r",(?![^()]*\))", hl)]
 
 
+def resolve(name, labels):
+    """The one label that a short or loose name means, or None. In order: exact; any case; the text after
+    'Group: ' or without a '(note)'; a unique start ('CB4' -> 'CB4 2036–40', 'KNCTS' -> 'KNCTS-based mix')."""
+    p = name.strip()
+    if p in labels:
+        return p
+    bare = lambda s: re.sub(r"\s*\([^)]*\)\s*$", "", s.split(": ", 1)[-1]).strip().casefold()
+    for test in (lambda k: k.casefold() == p.casefold(), lambda k: bare(k) == bare(p),
+                 lambda k: re.match(re.escape(bare(p)) + r"(\s|\(|-|$)", bare(k)),
+                 lambda k: bare(k).endswith(" " + bare(p))):  # 'Standard' -> 'FMR standard'
+        hits = [k for k in labels if test(k)]
+        if len(hits) == 1:
+            return hits[0]
+    return None
+
+
 def _norm_hl(hl, labels):
     """'Army and Air Force' names two bars: split on and/& only when the whole phrase is not itself a label
     and every piece is one. A highlight that names no label at all is refused, not silently dropped."""
     if not hl:
         return hl
-    def full(p):  # 'CB4' names 'CB4 2036–40 (provisional)' when it is the only label starting that way
-        if p in labels:
-            return p
-        hits = [k for k in labels if re.match(re.escape(p) + r"(\s|\(|-|$)", k)]
-        return hits[0] if len(hits) == 1 else None
+    full = lambda p: resolve(p, labels)
     out = []
     for part in [x.strip() for x in re.split(r",(?![^()]*\))", hl) if x.strip()]:
         pieces = [p.strip() for p in re.split(r"\s+(?:and|&)\s+", part) if p.strip()]
@@ -346,6 +358,9 @@ def chart(slide, w=CW, h=CH):
         return (f"<div style='width:{w}px;height:{min(h, 200)}px;border:2px dashed {GREY};display:flex;align-items:center;"
                 f"justify-content:center;text-align:center;padding:20px;color:{MUTED};font-size:{F_BODY}px'>Chart not drawn: no printed values.<br>{esc(note)}</div>")
     meta, data = cd
+    for k in meta.pop("_ignored", []):
+        if not k.lower().startswith(("label=", "title=", "subtitle=", "sort", "source=")):  # harmless: drawn elsewhere or implied
+            print(f"  KEY IGNORED: '{k[:60]}' is not chart data", file=sys.stderr)
     t = meta.get("type", "column").lower()
     import vegalite
     vt = vegalite.vega_type(t)
@@ -363,20 +378,20 @@ def chart(slide, w=CW, h=CH):
 def _chart(meta, data, t, w, h):
     unit, hl = meta.get("unit", ""), meta.get("highlight", "")
     if t in ("column", "bar") and meta.get("x") and len(data) == 1 and "," in data[0][1]:
-        xs = [x.strip() for x in meta["x"].split(",")]  # one series over x: 'x=Q1,Q2,Q3; Share=15.00,15.91,15.34'
+        xs = split_list(meta["x"])  # one series over x: 'x=Q1,Q2,Q3; Share=15.00,15.91,15.34'
         vs = [v.strip() for v in data[0][1].split(",")]
         if len(xs) != len(vs):
             raise SpecError("x labels and values differ in count")
         data = list(zip(xs, vs))
     if t in ("column", "bar") and meta.get("x") and len(data) > 1 and all("," in v for _, v in data):
-        xs = [x.strip() for x in meta["x"].split(",")]  # several series over x: grouped columns
+        xs = split_list(meta["x"])  # several series over x: grouped columns
         series = [(k, [num(x) for x in v.split(",")]) for k, v in data]
         if any(len(s) != len(xs) for _, s in series):
             raise SpecError("x labels and values differ in count")
         meta["highlight"] = _norm_hl(meta.get("highlight", ""), xs + [k for k, _ in series])
         return grouped(meta, xs, series, w, h)
     if t in ("column", "bar", "slope", "line"):  # a line's highlight may name a series or an x point
-        xs_ = [x.strip() for x in meta.get("x", "").split(",") if x.strip()] if t == "line" else []
+        xs_ = split_list(meta.get("x", "")) if t == "line" else []
         meta["highlight"] = hl = _norm_hl(hl, [k for k, _ in data] + xs_)
     if t == "column":
         return ann_columns(meta, [(k, num(v)) for k, v in data], w, h)
@@ -385,13 +400,13 @@ def _chart(meta, data, t, w, h):
         if not meta.get("start") and data and not data[0][1].lstrip().startswith(("+", "-", "−")):
             meta["start"] = f"{data[0][0]}:{data[0][1]}"  # v1: first unsigned value is the base
             data = data[1:]
-        is_sub = lambda v: v.strip().lower() == "sub"  # 'Gross margin=sub': a subtotal bar at the running total
+        is_sub = lambda v: bool(re.match(r"\s*sub\s*(:|$)", v, re.I))  # 'Gross margin=sub' or 'sub:36.86': a subtotal bar
         if data and data[-1][0].lower() in ("total", "end", "final") and not data[-1][1].lstrip().startswith(("+", "-", "−")):
             e_lab, e_val = data.pop()  # v1: a closing 'Total=40.5' bar; check it against the steps
             calc = num(meta["start"].split(":")[1]) + sum(num(v) for _, v in data if not is_sub(v))
             check(e_val, calc, f"waterfall end '{e_lab}'")
             meta.setdefault("end", e_lab)
-        return ann_waterfall(meta, [(k, "sub" if is_sub(v) else num(v)) for k, v in data], w, h)
+        return ann_waterfall(meta, [(k, v.strip().lower().replace(" ", "") if is_sub(v) else num(v)) for k, v in data], w, h)
     if t == "bar":
         if meta["diff"] or meta["cagr"]:  # brackets are drawn on columns; horizontal bars would drop them silently
             print("  NOTE: type=bar with diff= or cagr= drawn as columns, so the bracket shows", file=sys.stderr)
@@ -407,7 +422,9 @@ def _chart(meta, data, t, w, h):
         xs = [x.strip() for x in meta.get("x", "Before,After").split(",")]
         return slope(rows, xs[0], xs[-1], w, h, lo - pad, hi + pad, lambda v: fmt_num(v, unit))
     if t == "line":
-        xs = [x.strip() for x in meta["x"].split(",")]
+        xs = split_list(meta["x"])
+        for d in meta["diff"] + meta["cagr"]:  # a line chart draws no brackets: say so rather than fail
+            print(f"  ANNOTATION DROPPED: '{d}' (a line chart draws no brackets; use a column chart)", file=sys.stderr)
         series = [(k, [num(x) for x in v.split(",")]) for k, v in data]
         vals = [x for _, s in series for x in s]
         lo, hi = min(0, min(vals)), max(vals) * 1.1
@@ -479,33 +496,50 @@ def ann_columns(meta, data, w, h):
     out += [_ref_line(name, v, Y(v), w, unit, below=lo < 0 and all(x >= v for _, x in data[-2:])) for name, v in lines]
     vals = dict(data)
 
-    def find(lbl):  # "CB2" matches "CB2 (2026–30)"
-        if lbl in vals:
-            return lbl
-        hits = [k for k in vals if k.split(" ")[0].split("(")[0] == lbl or k.startswith((lbl + " ", lbl + "-"))]
-        if len(hits) != 1:
+    refs = dict(lines)
+
+    def find(lbl):  # one matcher for every annotation ('CB2' -> 'CB2 (2026–30)'); a reference line counts too
+        k = resolve(lbl, labels) or resolve(lbl, list(refs))
+        if not k:
             raise SpecError(f"annotation refers to a missing label: {lbl}")
-        return hits[0]
+        return k
+    val = lambda k: vals[k] if k in vals else refs[k]
     level = top - 26
-    for d in meta["diff"]:  # diff=2018>2024:+450%
+    for d in meta["diff"]:  # diff=2018>2024:+450%; a bracket that doesn't check is dropped, not the chart
         pair, _, lab = d.partition(":")
-        a, b = [find(s.strip()) for s in pair.split(">")]
-        pct = lab.strip().endswith("%")
-        calc = (vals[b] / vals[a] - 1) * 100 if pct else vals[b] - vals[a]
         try:
-            check(lab, calc, f"diff {pair}")
-        except SpecError:  # 'A>B:+36%' also reads as 'A is 36% above B': accept that reading when its sum checks
-            rev = (vals[a] / vals[b] - 1) * 100 if pct else vals[a] - vals[b]
-            check(lab, rev, f"diff {pair}")
-            a, b = b, a
+            a, b = [find(s.strip()) for s in pair.split(">")]
+            pct = lab.strip().endswith("%")
+            calc = (val(b) / val(a) - 1) * 100 if pct else val(b) - val(a)
+            try:
+                check(lab, calc, f"diff {pair}")
+            except SpecError:  # 'A>B:+36%' also reads as 'A is 36% above B': accept that reading when its sum checks
+                rev = (val(a) / val(b) - 1) * 100 if pct else val(a) - val(b)
+                check(lab, rev, f"diff {pair}")
+                a, b = b, a
+        except SpecError as e:
+            print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
+            continue
+        if a in refs or b in refs:  # a bar against a target line: a gap marker beside the bar, from the line to its top
+            bar, ref = (b, a) if a in refs else (a, b)
+            x = X(labels.index(bar)) + bw / 2 + 8
+            y1, y2 = Y(refs[ref]), Y(vals[bar])
+            out.append(f"<path d='M{x - 4:.1f},{y1:.1f} H{x + 4:.1f} M{x:.1f},{y1:.1f} V{y2:.1f} M{x - 4:.1f},{y2:.1f} H{x + 4:.1f}' "
+                       f"fill='none' stroke='{INK}' stroke-width='1.4'/>")
+            out.append(text(x + 8, (y1 + y2) / 2 + 6, lab.strip(), F_BODY, INK, "start", "bold"))
+            continue
         out.append(_bracket(X(labels.index(a)), Y(vals[a]) - 24, X(labels.index(b)), Y(vals[b]) - 24, level, lab.strip()))
         level -= 46
     for c in meta["cagr"]:  # cagr=2018>2024:+33%  (labels must be years or the count of periods is the gap)
         pair, _, lab = c.partition(":")
-        a, b = [find(s.strip()) for s in pair.split(">")]
-        ia, ib = labels.index(a), labels.index(b)
-        calc = ((vals[b] / vals[a]) ** (1 / (ib - ia)) - 1) * 100
-        check(lab, calc, f"CAGR {pair}")
+        try:
+            a, b = [find(s.strip()) for s in pair.split(">")]
+            ia, ib = labels.index(a), labels.index(b)
+            calc = ((vals[b] / vals[a]) ** (1 / (ib - ia)) - 1) * 100
+            check(lab, calc, f"CAGR {pair}")
+        except (SpecError, ValueError, ZeroDivisionError) as e:
+            print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
+            continue
         out.append(_bracket(X(ia), Y(vals[a]) - 24, X(ib), Y(vals[b]) - 24, level, "CAGR " + lab.strip()))
     if any(v < 0 for _, v in data):
         return svg(w, h, "".join(out))
@@ -528,7 +562,12 @@ def ann_waterfall(meta, steps, w, h):
     e_lab = meta.get("end", "Total")
     run, bars = s_val, ([(s_lab, 0, s_val, "base")] if start else [])
     for k, v in steps:
-        if v == "sub":  # subtotal: a full bar at the running total, styled like the start and end totals
+        if isinstance(v, str):  # subtotal: a full bar at the running total, styled like the start and end totals
+            if ":" in v:  # 'sub:36.86' states it; the drawn bar is always the running total
+                try:
+                    check(v.split(":", 1)[1], run, f"subtotal {k}")
+                except SpecError as e:
+                    print(f"  NOTE: {e}; the bar shows the running total", file=sys.stderr)
             bars.append((k, 0, run, "base"))
             continue
         bars.append((k, run, run + v, "step"))
@@ -571,11 +610,17 @@ def ann_waterfall(meta, steps, w, h):
             nxt = b if kind == "step" else b
             out.append(f"<line x1='{x + bw:.1f}' x2='{X(i + 1) - bw / 2:.1f}' y1='{Y(nxt):.1f}' y2='{Y(nxt):.1f}' stroke='{MUTED}' stroke-dasharray='3,3'/>")
     out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
-    if meta.get("total"):
-        if not start:
-            raise SpecError("total= needs start=")
-        check(meta["total"], end - s_val, "waterfall total change")
-        out.append(_bracket(X(0), Y(s_val) - 22, X(n - 1), Y(end) - 22, 18, meta["total"]))
+    if meta.get("total"):  # the change start -> end; a stated end total ('total=40.55') is accepted too
+        try:
+            if not start:
+                raise SpecError("total= needs start=")
+            try:
+                check(meta["total"], end - s_val, "waterfall total change")
+                out.append(_bracket(X(0), Y(s_val) - 22, X(n - 1), Y(end) - 22, 18, meta["total"]))
+            except SpecError:
+                check(meta["total"], end, "waterfall total")  # it is the end value, already labelled on its bar
+        except SpecError as e:
+            print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
     if any(min(a, b) < 0 for _, a, b, _ in bars):  # a hidden base can't carry a bar below zero: shapes only
         return svg(w, h, "".join(out))
     return native(svg(w, h, "".join(out)), {

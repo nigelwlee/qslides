@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Renderer self-test: python3 render/test_render.py (Vega-Lite chart types need headless Chrome)."""
+import contextlib
+import io
 import sys
 from pathlib import Path
 
@@ -34,19 +36,21 @@ for s in specs:
         ok(False, f"renders: {s['id']}: {e}")
 ok(seen >= set(PATTERNS), f"every pattern has an example (missing: {sorted(set(PATTERNS) - seen) or 'none'})")
 
-# 2. Honesty guard: annotations that don't match the data are refused, not drawn.
+# 2. Honesty guard. A wrong annotation is never drawn: the chart is drawn without it (and a warning says so).
+for name, cd, wrong in (("diff", "type=column; diff=A>B:+50%; A=10; B=12", "+50%"),          # really +20%
+                        ("cagr", "type=column; cagr=2020>2022:+30%; 2020=100; 2022=121", "+30%"),  # really +10%
+                        ("total", "type=waterfall; start=Start:50; Step=+10; end=End; total=+15", "+15"),
+                        ("stacked diff", "type=stacked; x=2023,2025; Retail=8,8; Online=2,5; diff=2023>2025:+50%", "+50%")):
+    with contextlib.redirect_stderr(io.StringIO()):
+        _m = chart({"chart_data": cd})
+    ok(wrong not in _m and "<svg" in _m, f"a wrong {name} is dropped and the chart still drawn")
+# Data that doesn't hold refuses the chart: the bars themselves would mislead.
 bad = {
-    "diff": "type=column; diff=A>B:+50%; A=10; B=12",               # really +20%
-    "cagr": "type=column; cagr=2020>2022:+30%; 2020=100; 2022=121",  # really +10%
-    "total": "type=waterfall; start=Start:50; Step=+10; end=End; total=+15",
     "mekko": "type=mekko; x=P1:10; S1=60; S2=30",                    # sums to 90%
-}
-bad.update({
-    "stacked diff": "type=stacked; x=2023,2025; Retail=8,8; Online=2,5; diff=2023>2025:+50%",  # really +30%
     "pie shares": "type=pie; unit=%; A=50; B=30",                                                 # sums to 80
     "gantt order": "type=gantt; Build=2026-08>2026-03",                                            # ends before it starts
     "stacked count": "type=stacked; x=Q1,Q2; A=1,2,3",                                             # 3 values, 2 labels
-})
+}
 for name, cd in bad.items():
     try:
         chart({"chart_data": cd})
@@ -226,10 +230,9 @@ _m = chart({"chart_data": "type=bar; unit=bn USD; diff=Low>High:+38%; High=2.18;
 ok("+38%" in _m, "a horizontal bar chart with diff= is drawn as columns so the bracket shows")
 _m = chart({"chart_data": "type=column; diff=High>Low:+38%; High=2.18; Low=1.58"})
 ok("+38%" in _m, "diff=A>B:+n also reads as 'A is n above B' when that is the reading whose sum checks")
-try:
-    chart({"chart_data": "type=column; diff=High>Low:+50%; High=2.18; Low=1.58"}); ok(False, "a diff that checks in neither reading is refused")
-except SpecError:
-    ok(True, "a diff that checks in neither reading is refused")
+with contextlib.redirect_stderr(io.StringIO()):
+    _m = chart({"chart_data": "type=column; diff=High>Low:+50%; High=2.18; Low=1.58"})
+ok("+50%" not in _m and "2.18" in _m, "a diff that checks in neither reading is dropped; the chart is drawn")
 _m = chart({"chart_data": "type=bar; highlight=Marines; Army=33; Navy=17"})
 ok("Army" in _m and f"fill='{_A}'" not in _m, "a highlight naming no bar is dropped (with a warning); the chart is still drawn")
 n = chart({"chart_data": "type=column; unit=€/t; highlight=1%; 0.12%=-906; 1%=-170; 3%=83"})

@@ -43,5 +43,7 @@ ok(words(s) > words({k: v for k, v in s.items() if k != "driver"}), "driver word
 ok("Why:" not in slide_html(parse_specs(GOOD.replace("driver: LPG", "driver: n/a — LPG"))[1], 2), "driver: n/a is not drawn")
 REF = HEAD + "### Slide 2\ntitle: Two services miss\nshow: Army 33 and Air Force 31 months vs the 15.8-month standard\npattern: chart\nchart_data: type=bar; unit=months; highlight=Army,Air Force; line=Standard:15.8; Army=33; Air Force=31; Navy=17\ndriver: n/a — the standard is the comparison\n" + TAIL
 ok(rules(REF) == [], "bars against a reference line (line=) need no diff bracket")
+ok(rules(GOOD.replace("diff=Target>Mix:+38%", "diff=Target>Mix:+50%")) == ["S5"], "a bracket whose sum doesn't check (dropped by the renderer): S5")
+ok(rules(GOOD.replace("highlight=Mix;", "highlight=Mix; marker=Break-even:2.4;")) == ["S5"], "an unknown chart key (ignored by the renderer): S5")
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

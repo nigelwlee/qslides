@@ -62,7 +62,18 @@ def layout(slide):
 def content(slide, h=CH):
     slide = v1_upgrade(slide)
     name = ((slide.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")  # "chart (column)" -> chart
-    fn = PATTERNS.get(name, text_rows)
+    fn0 = PATTERNS.get(name, text_rows)
+
+    def fn(s, w_, h_):
+        """A pattern whose lines don't fit its shape shows the slide's own lines as text rows, not an error box.
+        Charts still refuse: a chart whose numbers don't hold must not be drawn."""
+        try:
+            return fn0(s, w_, h_)
+        except (SpecError, ValueError, IndexError) as e:
+            if name == "chart" or fn0 is text_rows:
+                raise
+            print(f"  PATTERN FALLBACK: {name} drawn as text rows ({str(e)[:90]})", file=sys.stderr)
+            return text_rows(s, w_, h_)
     if slide.get("side") and slide["side"].strip().lower() not in ("none", "n/a", "-"):
         # long side points get a wider column (up to 1/3 more) before anything is shrunk to fit
         sw = next((x for x in (SIDE_W, SIDE_W + 40, SIDE_W + 80) if side_height(slide, x - (GAP - 8) - 1) <= h), SIDE_W + 80)

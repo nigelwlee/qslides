@@ -106,7 +106,7 @@ def chart_data(line):
     line = (line or "").strip().strip("`")
     if not line or line.lower().startswith(("none", "n/a")):
         return None
-    meta, data = {"line": [], "diff": [], "cagr": []}, []
+    meta, data = {"line": [], "diff": [], "cagr": [], "_ignored": []}, []
     for part in [p.strip() for p in line.split(";") if p.strip()]:
         if "=" not in part:
             continue
@@ -124,10 +124,22 @@ def chart_data(line):
             data.append((k, v))  # 'Total=40.5' is a bar, not the 'total=+n' annotation
         elif kl in ("type", "unit", "highlight", "x", "axes", "bins", "decreases") + ANNOT:
             meta[kl] = v
+        elif kl in NOT_DATA or not re.search(r"\d|^\s*sub\s*$", v, re.I):
+            meta["_ignored"].append(f"{k}={v}")  # 'label=…', 'marker=…', 'note=…': words, not a bar
         else:
             k, v = [x.strip() for x in part.rsplit("=", 1)]
             data.append((k, v))
     return meta, data
+
+
+# keys builders write that are not data: drawn elsewhere (label = the subtitle line) or not at all
+NOT_DATA = ("label", "title", "subtitle", "note", "notes", "source", "marker", "markers", "annotation", "callout",
+            "sort", "sorted", "order", "color", "colour", "format", "axis", "legend", "period", "base", "scale")
+
+
+def split_list(v):
+    """'a, b, c (x, y)' -> ['a', 'b', 'c (x, y)']: commas inside brackets don't split."""
+    return [x.strip() for x in re.split(r",(?![^()]*\))", v or "") if x.strip()]
 
 
 class SpecError(ValueError):

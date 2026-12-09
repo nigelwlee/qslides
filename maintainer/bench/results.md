@@ -526,3 +526,42 @@ The v10 text is kept as a patch in the maintainer's scratch folder.
 **Kenya first passed in this round**, 2 of 3, through the driver field plus the bar fix. In every case it passes, the drivers use printed values (LPG 89% vs 50%, ethanol 1% vs 30%).
 
 **Lesson:** each of the last three rounds was sunk by the renderer or by the check, not by the pack text. Fix the renderer's silent failures before testing more pack rules.
+
+## Why the renderer kept breaking, and the fix (2026-12-09)
+**Measured, not guessed.** Every slide from 155 past builder decks (1,189 slides, benches 7–12) went through the renderer with `maintainer/bench/corpus.py`:
+- **33 slides were refused** (an error box instead of a picture), about 1 deck in 5.
+- **69 bar charts had lost their gap bracket**, with no warning, before today's bar fix.
+
+| Cause | Refused | Example |
+|---|---|---|
+| Unknown keys parsed as data | 9 | `label=…`, `marker=Break-even:2.4`, `TIC=sub:36.86` |
+| Pattern lines that don't fit the pattern (error box) | 8 | panels with one panel, evidence with no quote |
+| A bracket to a reference line, not a bar | 5 | `diff=Standard>Army:+17.2` |
+| One wrong bracket or total refused the whole chart | 4 | `diff=Labour>Maintenance:+0.42` (the data gives 0.41) |
+| Shape mismatches and crashes | 7 | `stacked100` of one bar with no `x=`; a comma inside `x=(…)` crashed a line chart |
+
+**Root causes:**
+1. **The input format was strict and loose in the wrong places.** It was loose where it mattered: unknown keys became data. It was strict where it should forgive: one bad bracket killed the chart.
+2. **Each chart type had its own annotation code**, so support was patchy and failures were silent: the `diff=` drops on bars, crashes on lines.
+3. **Builders never see the renderer.** The first feedback came from a judge looking at a picture, one bug at a time.
+4. **The renderer was tested on the wrong inputs.** The 110-slide snapshot holds specs written to suit it. Three of this session's bugs were mine, from changing strictness without running real builder output.
+
+**Fixes (all with tests):**
+- The parser ignores keys that hold no number, with a warning.
+- One name matcher serves every highlight, bracket and reference.
+- A bracket can point at a reference line; it draws a gap marker beside the bar.
+- A bracket or total that doesn't check is dropped, never drawn. This applies to Vega charts too.
+- A waterfall subtotal can state its value (`sub:36.86`, checked), and a stated end total is accepted.
+- A list's commas inside brackets don't split it.
+- A one-bar stacked chart needs no `x=`.
+- A text pattern that doesn't fit is drawn as text rows.
+- Line-chart value labels are placed by checking candidates. The checks, worst first:
+  1. never on the wrong side of zero;
+  2. never cut off;
+  3. never on another label;
+  4. never nearer another point than their own;
+  5. never touching the line.
+  A crowded chart gets a second row.
+- The story check (S5) reports every drop.
+
+**Result on the same corpus: 33 refused → 0.** Every drop is named in a warning. In the 110-slide snapshot, 2 slides changed, both better: an error box became text rows, and line labels no longer collide.

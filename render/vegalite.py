@@ -21,6 +21,7 @@ diff=A>B:+n% and cagr=A>B:+n% on column totals, each recomputed and refused if w
 import hashlib
 import html
 import json
+import sys
 import re
 import subprocess
 import tempfile
@@ -141,8 +142,10 @@ def build(meta, data, t, w, h):
         return {**base, "data": {"values": rows}, "layer": [pt] + labs + _ref_layers(meta, "y")}
 
     if t in ("stacked", "stacked100", "area", "heatmap"):
-        xs = [x.strip() for x in meta.get("x", "").split(",") if x.strip()]
+        xs = [x.strip() for x in re.split(r",(?![^()]*\))", meta.get("x", "")) if x.strip()]
         ser = _series(data)
+        if not xs and all(len(vs) == 1 for _, vs in ser):  # 'Firewood=70; Clean=30': one stacked bar
+            xs = [meta.get("unit", "") or "Share"]
         if not xs:
             raise SpecError(f"{t} needs x=<categories>")
         rows = []
@@ -313,20 +316,25 @@ def _check_sum(rows):
 def _total_annotations(meta, xs, totals, t):
     """diff=A>B:+n% / cagr=A>B:+n% on column totals; checked, then drawn as a label over B."""
     out = []
-    if t == "stacked100" and (meta.get("diff") or meta.get("cagr")):
-        raise SpecError("diff/cagr on a 100% chart compare totals that are hidden; use stacked")
+    if t == "stacked100" and (meta.get("diff") or meta.get("cagr")):  # same rule as every chart: drop the mark, keep the chart
+        print("  ANNOTATION DROPPED: diff/cagr on a 100% chart compare totals that are hidden; use stacked", file=sys.stderr)
+        return out
     for kind in ("diff", "cagr"):
         for d in meta.get(kind, []):
             pair, _, stated = d.rpartition(":")
             a, b = [x.strip() for x in pair.split(">")]
-            if a not in totals or b not in totals:
-                raise SpecError(f"{kind} refers to a missing x label: {pair}")
-            if kind == "diff":
-                calc = (totals[b] / totals[a] - 1) * 100 if stated.strip().endswith("%") else totals[b] - totals[a]
-            else:
-                yrs = num(b) - num(a)
-                calc = ((totals[b] / totals[a]) ** (1 / yrs) - 1) * 100
-            _check(stated, calc, f"{kind} {pair}")
+            try:
+                if a not in totals or b not in totals:
+                    raise SpecError(f"{kind} refers to a missing x label: {pair}")
+                if kind == "diff":
+                    calc = (totals[b] / totals[a] - 1) * 100 if stated.strip().endswith("%") else totals[b] - totals[a]
+                else:
+                    yrs = num(b) - num(a)
+                    calc = ((totals[b] / totals[a]) ** (1 / yrs) - 1) * 100
+                _check(stated, calc, f"{kind} {pair}")
+            except (SpecError, ValueError, ZeroDivisionError) as e:
+                print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
+                continue
             label = f"{'CAGR ' if kind == 'cagr' else ''}{stated.strip()} vs {a}"
             out.append({"data": {"values": [{"x": b, "tot": totals[b], "t": label}]},
                         "mark": {"type": "text", "dy": -28, "fontWeight": "bold", "fontSize": 16, "color": ACCENT},

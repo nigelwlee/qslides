@@ -56,7 +56,8 @@ def lost_mark(s):
             chart(s)
     except (SpecError, ValueError, KeyError, IndexError) as e:
         return str(e)
-    return next((ln.strip() for ln in err.getvalue().splitlines() if "HIGHLIGHT IGNORED" in ln), "")
+    return next((ln.strip() for ln in err.getvalue().splitlines()
+                 if any(k in ln for k in ("HIGHLIGHT IGNORED", "ANNOTATION DROPPED", "KEY IGNORED"))), "")
 
 
 def check(slides):
@@ -81,7 +82,8 @@ def check(slides):
         if gap and not ends and CHANGE.search(show + " " + (s.get("title") or "")) and not has_driver(s):
             rows.append((sid, "S3 no driver", show, "add driver: <what drives this gap, with printed values>, or driver: [DATA NEEDED: what drives it]"))
         if pat == "chart" and s.get("chart_data") and (why := lost_mark(s)):
-            rows.append((sid, "S5 chart mark lost", why, "name the bar exactly as its label (highlight=Army, not 'Army (33 months)'), and make the diff the sum of the two values"))
+            rows.append((sid, "S5 chart mark lost", why, "use the bar's exact label (highlight=Army, not 'Army (33 months)'); make diff= the sum of the two values; "
+                         "put words in the visual 'label:' line, not in chart_data"))
         if pat == "evidence" and not re.search(r"\d", s.get("visual") or ""):
             rows.append((sid, "S4 quote-only proof", (s.get("title") or "")[:70], "prove the claim with a number or picture and let the quote support it; "
                          "with no figure, make it a risk with [DATA NEEDED] or move it to the appendix"))

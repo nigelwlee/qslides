@@ -129,6 +129,55 @@ def _wrap_px(s, width, size):
     return lines + [cur]
 
 
+def place_labels(vals, X, Y, fmt, w, bottom, zero=None, keep_out=None):
+    """Value labels for a line's points, each at the first candidate spot that clears the other labels, the line,
+    the zero line, the series name and the chart edges. The first candidate follows the line's shape (up-left on a
+    climb, up-right on a fall, above a peak, below a dip); a label never sits on the wrong side of zero, where a
+    positive value would read as negative. Returns (x, baseline_y, anchor, text) per point."""
+    n, pts = len(vals), [(X(i), Y(v)) for i, v in enumerate(vals)]
+    placed = [keep_out] if keep_out else []
+
+    def box(x, y, anc, lw):
+        x0 = x - lw if anc == "end" else x - lw / 2 if anc == "middle" else x
+        return (x0, y - 14, x0 + lw, y + 4)
+
+    def on_line(b):
+        return any(b[0] - 2 <= x1 + (x2 - x1) * t / 12 <= b[2] + 2 and b[1] - 2 <= y1 + (y2 - y1) * t / 12 <= b[3] + 2
+                   for (x1, y1), (x2, y2) in zip(pts, pts[1:]) for t in range(13))
+
+    def cost(b, v, i):  # worst first: misread sign, cut off, on another label, read as a neighbour's, touching the line
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        d = lambda p: math.hypot(cx - p[0], cy - p[1])
+        c = 5 * any(d(p) < d(pts[i]) - 2 for j, p in enumerate(pts) if j != i)
+        if zero is not None:
+            c += 40 * ((v >= 0 and b[3] > zero + 2) or (v < 0 and b[1] < zero - 2)) + 6 * (b[1] - 1 <= zero <= b[3] + 1)
+        c += 20 * (b[0] < 0 or b[2] > w or b[1] < 0 or b[3] > bottom)
+        c += 10 * any(not (b[2] < p[0] - 4 or b[0] > p[2] + 4 or b[3] <= p[1] or b[1] >= p[3]) for p in placed)
+        return c + 3 * on_line(b)
+
+    out = []
+    for i, v in enumerate(vals):
+        a, b_ = v - (vals[i - 1] if i else v), (vals[i + 1] if i < n - 1 else v) - v
+        s, lw, x0, y0 = fmt(v), len(fmt(v)) * 16 * 0.55, X(i), Y(v)
+        if i == 0 and b_:  # the first point: beside it, on the side away from the line
+            first = (x0 + 10, y0 - 4, "start") if b_ > 0 else (x0 - 4, y0 - 12, "start")
+        elif a > 0 and b_ > 0:
+            first = (x0 - 8, y0 - 6, "end")
+        elif a < 0 and b_ < 0:
+            first = (x0 + 8, y0 - 6, "start")
+        elif a <= 0 and b_ >= 0 and (a or b_):
+            first = (x0, y0 + 26, "middle")
+        else:
+            first = (x0, y0 - 12, "middle")
+        cands = [first, (x0, y0 - 12, "middle"), (x0, y0 + 26, "middle"), (x0 - 8, y0 - 6, "end"), (x0 + 8, y0 - 6, "start"),
+                 (x0 - 8, y0 + 22, "end"), (x0 + 8, y0 + 22, "start"), (x0 + 10, y0 + 6, "start"), (x0 - 10, y0 + 6, "end"),
+                 (x0, y0 - 32, "middle"), (x0, y0 + 46, "middle")]  # a second row, 20px off the first
+        best = min(cands, key=lambda c: (cost(box(*c, lw), v, i), cands.index(c)))
+        placed.append(box(*best, lw))
+        out.append((*best, s))
+    return out
+
+
 def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=None, markers=False,
                point_labels=False, fmt=str, axis_labels=None):
     """series: (name, values, color, width, label_bold)."""
@@ -138,6 +187,10 @@ def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=No
     if point_labels:  # the first point's value label and x label are centred on it: keep both inside the chart
         left = max(left, max(len(fmt(s[1][0])) for s in series) * 9 * 0.55 + 6, len(str(labels[0])) * 16 * 0.3 + 4)
     top_ = 26 if point_labels else 10
+    if point_labels:  # labels wider than the gap between points: headroom for a second row, so they can alternate
+        lab_w = max(len(fmt(v)) for s in series for v in s[1]) * 16 * 0.55
+        if lab_w > (w - left - pad_r) / max(len(labels) - 1, 1) - 6:
+            top_ = 46
     pw, ph = w - left - pad_r, h - bottom - top_
     n = len(labels)
     X = lambda i: left + i * pw / (n - 1)
@@ -162,27 +215,11 @@ def line_chart(series, labels, w, h, lo, hi, end_labels=True, pad_r=150, grid=No
         if markers:
             for i, v in enumerate(vals):
                 out.append(f"<circle cx='{X(i):.1f}' cy='{Y(v):.1f}' r='4' fill='{col}' stroke='{PAPER}'/>")
-        if point_labels:  # place each label off the line: up-left on a climb, up-right on a fall, above a peak, below a dip
-            gap = pw / max(n - 1, 1)
-            last_above = None
-            for i, v in enumerate(vals):
-                a, b = v - (vals[i - 1] if i else v), (vals[i + 1] if i < n - 1 else v) - v
-                lw = len(fmt(v)) * 16 * 0.55
-                if i == 0 and b:  # the first point: beside it, on the side away from the line
-                    x, y, anc = (X(i) + 10, Y(v) - 4, "start") if b > 0 else (X(i) - 4, Y(v) - 12, "start")
-                elif a > 0 and b > 0:
-                    x, y, anc = X(i) - 8, Y(v) - 6, "end"
-                elif a < 0 and b < 0:
-                    x, y, anc = X(i) + 8, Y(v) - 6, "start"
-                elif a <= 0 and b >= 0 and (a or b):
-                    x, y, anc = X(i), Y(v) + 26, "middle"
-                else:
-                    x, y, anc = X(i), Y(v) - 12, "middle"
-                    if last_above == i - 1 and lw > gap - 6:  # crowded neighbour above: drop this one below
-                        y = Y(v) + 26
-                    else:
-                        last_above = i
-                out.append(text(x, y, fmt(v), 16, INK, anc))
+        if point_labels:  # each label goes where nothing else is (see place_labels)
+            name_box = (X(n - 1) + 10, ends[k] - 14, X(n - 1) + 10 + len(name) * 16 * 0.55, ends[k] + 4) if end_labels else None
+            zero = Y(0) if lo < 0 < hi else None
+            for x, y, anc, s in place_labels(vals, X, Y, fmt, w, top_ + ph, zero, name_box):
+                out.append(text(x, y, s, 16, INK, anc))
         if end_labels:
             out.append(text(X(n - 1) + 10, ends[k], name, 16, col if bold else MUTED,
                             "start", "bold" if bold else "normal"))
