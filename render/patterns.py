@@ -33,12 +33,14 @@ def stage(inner, w, h, justify="safe center", gap=0):
     # Optical centre: the free space splits 1 : 1.35 (a touch above true centre) and the space under the title is
     # capped at TOP_CAP, so a small block on a sparse slide doesn't float far from its title; the rest of the free
     # space goes below. Both spacers shrink to zero first, so a too-tall block still runs down (never up), as 'safe' did.
+    # min-height, and a block that never shrinks below its content: a too-tall block grows the stage, so the slide's
+    # auto-fit sees the overflow and shrinks the whole slide, instead of the block spilling into the 'Why' strip
     if justify != "safe center":
-        return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;justify-content:{justify};"
+        return (f"<div style='width:{w}px;min-height:{h}px;display:flex;flex-direction:column;justify-content:{justify};"
                 f"gap:{gap}px'>{inner}</div>")
-    return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column'>"
+    return (f"<div style='width:{w}px;min-height:{h}px;display:flex;flex-direction:column'>"
             f"<div style='flex:1 1 0;min-height:0;max-height:{TOP_CAP}px'></div>"
-            f"<div style='flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:{gap}px'>{inner}</div>"
+            f"<div style='flex:0 0 auto;display:flex;flex-direction:column;gap:{gap}px'>{inner}</div>"
             f"<div style='flex:1.35 1 0;min-height:0'></div></div>")
 
 

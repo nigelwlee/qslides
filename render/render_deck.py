@@ -124,7 +124,8 @@ document.querySelectorAll('.good .c').forEach(c => {
   if (src && src.offsetHeight > 16) c.style.bottom = Math.max(44, src.offsetHeight + 16 + 10) + 'px';
   const cs = getComputedStyle(c), box = ['top', 'left', 'right', 'bottom'].map(k => [k, parseFloat(cs[k])]);
   let s = 1;
-  while ((c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1) && s > 0.6) {
+  // a few px past the box is invisible (it sits in the margin above the source line): shrink only for real overflow
+  while ((c.scrollHeight > c.clientHeight + 8 || c.scrollWidth > c.clientWidth + 1) && s > 0.6) {
     s -= 0.05; c.style.zoom = s;
     // Chrome scales a zoomed box's own offsets too: undo that so the box stays put under the title and above the source
     box.forEach(([k, v]) => { c.style[k] = (v / s) + 'px'; });
