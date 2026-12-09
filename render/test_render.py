@@ -171,8 +171,16 @@ sc = spec_checks([{"id": "1", "title": "DOD lacks assurance it found all violati
                   {"id": "3", "title": "t", "pattern": "text-rows", "visual": "  - row: a | b"}])
 ok(any(r["rule"].startswith("L10") for r in sc.get("1", [])) and not any(r["rule"].startswith("L10") for r in sc.get("2", [])),
    "lint: a banner that repeats the title is flagged; one with new information is not")
-ok(any(r["rule"].startswith("L11") for r in sc.get("1", [])) and "2" not in sc and "3" not in sc,
+_nl12 = lambda sid: [r for r in sc.get(sid, []) if not r["rule"].startswith("L12")]
+ok(any(r["rule"].startswith("L11") for r in sc.get("1", [])) and not _nl12("2") and not _nl12("3"),
    "lint: two words-only main slides flag the first; pillars with numbers and the last (the ask) are spared")
+_mk = lambda i, p, cd=None: {"id": str(i), "pattern": p, "title": f"t{i}", **({"chart_data": cd} if cd else {})}
+_l12 = spec_checks([_mk(1, "big-number"), _mk(2, "chart", "type=bar; A=1; B=2"), _mk(3, "chart", "type=bar; A=1; B=2"),
+                    _mk(4, "chart", "type=bar; A=1; B=3"), _mk(5, "panels"), _mk(6, "panels"), _mk(7, "chart", "type=line; x=1,2; A=1,2"),
+                    {"id": "A1", "pattern": "panels"}])
+_r12 = {(k, r["sev"]) for k, v in _l12.items() for r in v if r["rule"].startswith("L12")}
+ok(_r12 == {("4", "fix"), ("6", "polish")},
+   f"lint L12: three bar charts in a row is a fix, two adjacent panels slides is polish, appendix ignored (got {_r12})")
 
 # ---- label placement (chart lab fixes)
 import re as _re  # noqa: E402

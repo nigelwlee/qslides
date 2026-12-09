@@ -33,6 +33,13 @@ Score 0–4 on each criterion. 4 means it matches the best you have seen.
 - **B Labelling:** direct labels and readable text, with nothing cut off, overlapping or redundant (legends, axes).
 - **F Focus:** one thing draws the eye, it's the thing that proves the title, and the clutter is gone.
 
+## Part 4: Deck, for each deck
+- **V Visual variety (0–4):** does each slide get the layout that proves its title? 0 means one or two layouts repeat, above all several in a row.
+- **Verdict:** could this deck go to the board as it is?
+  - `ready`: no slide would mislead or embarrass; at most one or two small fixes.
+  - `edit=<minutes>`: usable after editing; estimate the minutes a skilled analyst would need, with the source to hand.
+  - `rebuild`: fixing it would take about as long as building it again.
+
 ## Also report, for each deck
 - **Invented numbers:** any figure not in, or derivable from, the source.
 - **Arithmetic errors.**
@@ -45,6 +52,8 @@ X STORY: G=<0-4> L=<0-4> I=<0-4> S=<0-4> D=<0-4>
 Y STORY: G=<0-4> L=<0-4> I=<0-4> S=<0-4> D=<0-4>
 X CHARTS: T=<0-4|na> P=<0-4|na> B=<0-4|na> F=<0-4|na>
 Y CHARTS: T=<0-4|na> P=<0-4|na> B=<0-4|na> F=<0-4|na>
+X DECK: V=<0-4> | VERDICT=<ready|edit=<minutes>|rebuild>
+Y DECK: V=<0-4> | VERDICT=<ready|edit=<minutes>|rebuild>
 X: invented=<n> | arith_errors=<n>
 Y: invented=<n> | arith_errors=<n>
 NOTES: <up to 5 short bullets: the biggest differences>

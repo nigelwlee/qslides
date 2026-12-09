@@ -11,6 +11,8 @@ T1 untraced: a figure that is not in the source and is not a share, ratio or gro
    Sums and differences are not auto-derived (with many source numbers, pairwise sums match almost anything),
    so a derived figure is flagged unless its sum is shown in the deck ("15.7 + 5.8 = 21.5"), which counts as traced.
 T2 arithmetic: a sum shown on the slide ("15.7 + 5.8 = 21.5", "21.5 ÷ 302.7 = 7%") that does not compute.
+T3 inconsistent: the same metric and period listed with different values on different slides, from each slide's
+   `numbers:` field (value | unit | metric | period). One figure, one value everywhere in the deck.
 
 Limits: values printed only inside a source chart image are not in source text, so they flag as untraced
 (transcribe them into the source, or check against the image). Meaning (base, period, scope, overclaim) is the
@@ -123,8 +125,56 @@ def check(source_text, deck_text):
             if not ok:
                 rows.append({'rule': 'T2 arithmetic', 'slide': label, 'quote': m.group(0).strip(),
                              'fix': f'Computes to {got:.{max(dec, 1)}f}{m.group(5)}. Correct the figure or the sum'})
+    rows += consistency(deck_text)
     for i, r in enumerate(rows, 1):
         r['id'] = f'TR{i}'
+    return rows
+
+
+NUMS_FIELD = re.compile(r'^numbers:[ \t]*(.*(?:\n[ \t]+(?![a-z_]+:\s).*)*)', re.M)
+
+
+_STOP = {'printed', 'source', 'per', 'the', 'and', 'for', 'from', 'with', 'derived', 'calculated', 'total', 'count'}
+
+
+def _norm(t):
+    return re.sub(r'[^a-z0-9%]+', ' ', (t or '').lower()).strip()
+
+
+def consistency(deck_text):
+    """T3: the same (metric, unit, period) with different values on different slides. A metric that one slide
+    itself lists with two values ('deaths avoided' for two scenarios) has several values by design: skipped."""
+    entries = []
+    for label, text in slides(deck_text):
+        m = NUMS_FIELD.search(text)
+        if not m:
+            continue
+        for entry in re.split(r';|\n', m.group(1)):
+            parts = [p.strip() for p in entry.split('|')]
+            if len(parts) < 3:
+                continue
+            vals = numbers(YEAR_RANGE.sub(r'\1', parts[0]))
+            if len(vals) != 1 or re.search(r'[+×x÷/*=]|\d\s*[−-]\s*\d', parts[0]):
+                continue  # 'Net 89+7+3+1' or '10,871 − 7,988' is working, not one figure
+            raw, v, kind, tol = vals[0]
+            # builders order the fields 'value | unit | metric' or 'value | metric | unit': key on the words of both
+            words = frozenset(w for w in re.findall(r'[a-z]{3,}', (parts[1] + ' ' + parts[2]).lower()) if w not in _STOP)
+            if len(words) < 2:
+                continue  # 'gap', 'share': too generic to say two slides mean the same figure
+            per = _norm(parts[3]) if len(parts) > 3 and re.search(r'\d', parts[3]) else ''  # 'printed' is a note, not a period
+            entries.append((label, (words, kind), raw, v, tol, per, max(parts[1], parts[2], key=len)))
+    multi = {k for k in {e[1] for e in entries}
+             if any(len({round(e[3], 9) for e in entries if e[1] == k and e[0] == l}) > 1 for l in {e[0] for e in entries})}
+    seen, rows = {}, []
+    for label, key, raw, v, tol, per, name in entries:
+        if key in multi:
+            continue
+        for (l0, raw0, v0, tol0, per0) in seen.get(key, []):
+            if l0 != label and (per == per0 or not per or not per0) and abs(v - v0) > max(tol, tol0) + 1e-9:
+                rows.append({'rule': 'T3 inconsistent', 'slide': label, 'quote': f"{name}: {raw} here, {raw0} on slide {l0}",
+                             'fix': 'One figure, one value: use the source value on every slide, or name the metrics apart'})
+                break
+        seen.setdefault(key, []).append((label, raw, v, tol, per))
     return rows
 
 

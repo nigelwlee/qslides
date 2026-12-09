@@ -42,5 +42,18 @@ for name, deck, want in CASES:
 _tn = check("Sales reach US$106 trillion by 2033.", "### Slide 1\nside: US$106tn market by 2033")
 print(('PASS' if not _tn else 'FAIL') + " tn means trillion" + ('' if not _tn else f": got {_tn}"))
 fails += bool(_tn)
+# T3: one figure, one value across the deck (from the numbers: fields)
+_n = lambda sid, v: f"### Slide {sid}\nnumbers:      {v} | postings | job postings | 2024\n"
+for name, deck, want in [
+        ('same figure, same value', _n(1, 157) + _n(2, 157), []),
+        ('same figure, two values', _n(1, 157) + _n(2, 218), ['T3 inconsistent']),
+        ('fields in the other order', "### Slide 1\nnumbers: 157 | postings | job postings | 2024\n### Slide 2\nnumbers: 218 | job postings | postings | 2024\n", ['T3 inconsistent']),
+        ('different periods', _n(1, 157) + "### Slide 2\nnumbers: 218 | postings | job postings | 2023\n", []),
+        ('two values on one slide by design', "### Slide 1\nnumbers: 157 | postings | job postings; 218 | postings | job postings\n" + _n(2, 218), []),
+        ('working is not a figure', _n(1, 157) + "### Slide 2\nnumbers: 157 + 218 | postings | job postings | 2024\n", [])]:
+    got = sorted(r['rule'] for r in check(SOURCE, deck) if r['rule'].startswith('T3'))
+    ok = got == want
+    fails += not ok
+    print(f"{'PASS' if ok else 'FAIL'} T3 {name}" + ('' if ok else f": got {got}, want {want}"))
 print('\nALL PASS' if not fails else f'\n{fails} FAILED')
 sys.exit(1 if fails else 0)

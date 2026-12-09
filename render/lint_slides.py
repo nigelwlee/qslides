@@ -18,6 +18,8 @@ Checks (thresholds from board-style; contrast and tell detection adapted from th
   L9 thumbnail   an image cropped to <60% of itself, or a whole page shrunk below 45%: unreadable at slide size
   L10 banner     a `top:` banner that mostly repeats the title
   L11 text-only  more than one main slide whose only visual is words (polish)
+  L12 layout run three main slides in a row with the same layout (fix), or two adjacent non-chart slides with the
+                 same layout (polish): a deck that repeats one layout reads as a template, not an argument
 """
 import json
 import re
@@ -240,10 +242,41 @@ def spec_checks(slides):
         wordy = pat in ("text-rows", "evidence") or (pat == "pillars" and not re.search(r"\d|image=", vis))
         if wordy and not sid.startswith("A"):
             text_only.append(sid)
+    out = _layout_runs(slides, out)
     if len(text_only) > 1:
         for sid in text_only[:-1]:  # the last is often the ask, which may be rows of text
             out.setdefault(sid, []).append({"sev": "polish", "rule": "L11 text-only slide", "quote": f"slides {', '.join(text_only)} show only words",
                                             "fix": "show the proof: a number, chart or image as the focal element; keep one words-only slide at most"})
+    return out
+
+
+def _layout(s):
+    from spec import chart_data, SpecError
+    pat = ((s.get("pattern") or "text-rows").strip().lower().split() or ["text-rows"])[0].strip(",;()")
+    if pat == "chart":
+        try:
+            pat += ":" + ((chart_data(s.get("chart_data")) or ({},))[0].get("type") or "").lower()
+        except SpecError:
+            pass
+    return pat
+
+
+def _layout_runs(slides, out):
+    """L12: the same layout three times in a row (fix); two adjacent non-chart slides alike (polish)."""
+    main = [s for s in slides if str(s["id"]).isdigit()]
+    ks = [_layout(s) for s in main]
+    flagged = set()
+    for i in range(len(ks) - 2):
+        if ks[i] == ks[i + 1] == ks[i + 2]:
+            sid = str(main[i + 2]["id"])
+            flagged.update({i, i + 1, i + 2})
+            out.setdefault(sid, []).append({"sev": "fix", "rule": "L12 layout run", "quote": f"slides {main[i]['id']}-{sid} are all {ks[i]}",
+                                            "fix": "vary the picture: pick the layout that proves each title (chart, big number, before-after, panels, table)"})
+    for i in range(len(ks) - 1):
+        if ks[i] == ks[i + 1] and not ks[i].startswith("chart") and not {i, i + 1} <= flagged:
+            sid = str(main[i + 1]["id"])
+            out.setdefault(sid, []).append({"sev": "polish", "rule": "L12 layout repeat", "quote": f"slides {main[i]['id']} and {sid} are both {ks[i]}",
+                                            "fix": "if the two proofs differ in kind, give the second its own layout"})
     return out
 
 
