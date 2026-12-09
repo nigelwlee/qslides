@@ -446,3 +446,31 @@ Five slide issues became cases in `cases/`: the owner's Kenya slide 3 review, pl
 | kenya-s3 (two big numbers hide the gap and its cause) | story + chart | 0/2 | 0/2 |
 
 The "old renderer" column comes from the bench judge's notes, not a rerun. Three of v9's five evidence losses were renderer bugs, not the story. The open cases need pack rules (owner approval): a gap between two values is a chart with the gap marked, plus what the metric means and what drives it; and a quote never proves a claim alone.
+
+## v10: dropped at the case test (2026-12-09)
+**Change tried:**
+- two values whose gap is the point become a column or bar chart with the gap marked, never two big numbers (the chooser's old row, "one number that matters → avoid a chart of 2 points", pushed builders to big numbers);
+- every gain, gap or change says what the metric means and what drives it;
+- a quote never proves a main-slide claim alone.
+
+**Rule** (set before any build or score): Kenya s3 and solar s5 must pass (≥2 of 3 builds), and the locked cases must hold. Only then run the full bench (v10 vs v9, 6 decks × 3 builds).
+
+| Case | v9 | v10 |
+|---|---|---|
+| solar-s5 (quote-only) | 1/2 | **3/3** |
+| solar-s2 | 1/2 | 2/3 |
+| gao-s3 (locked) | 2/2 | 2/3 |
+| bioplastic-s3 (locked) | 2/2 | 2/3 |
+| kenya-s3 | 0/2 | **0/3** |
+
+**Verdict: DROP.** Kenya is a required target, so the pack text was reverted and the full bench was not run.
+
+**Notes:**
+- **Renderer bugs:** the first scoring hit two renderer bugs from this session's fixes: a line chart's x-point highlight was refused, and a bracket named "KNCTS" for the bar "KNCTS-based mix". Both are fixed. The scores above are a re-score of the same builds, with no new builds.
+- **Kenya:** v10 moved the picture. 2 of 3 builds drew a column chart with a bracket, against none before. But they bracketed the deaths gap (+36%), not the USD gap. No build put the driver (LPG 89 vs 50) on the slide; one left it in the speaker notes.
+- **Next try:**
+  - the driver must be on the slide itself, checked at Gate C;
+  - keep v10's chart and quote rules;
+  - reword the Kenya case before scoring, so that either gap (USD or deaths) counts as "marked".
+
+The v10 text is kept as a patch in the maintainer's scratch folder.

@@ -233,5 +233,9 @@ ok(len(hs) >= 3 and min(hs[:3]) > 5 and "−€906/t" in n, "columns: negative b
 _bold = parse_specs("**Slide 3**\n```\ntitle: Army takes twice the standard\npattern: chart\n```\n\n**Slide A1**\ntitle: Method\n")
 ok([x["id"] for x in _bold] == ["3", "A1"] and _bold[0]["pattern"] == "chart", "spec: '**Slide 3**' bold headings start slides (gao build 2 never rendered)")
 
+ok("Not rendered" not in chart({"chart_data": "type=line; unit=€/t; highlight=3%; x=1%,3%,5%; Net result=-170,83,149"}), "line: a highlight naming an x point is accepted")
+_d = chart({"chart_data": "type=column; diff=KNCTS>Net-benefit:+0.60; KNCTS-based mix=1.58; Net-benefit mix=2.18"})
+ok("+0.60" in _d, "diff: 'KNCTS' names the bar 'KNCTS-based mix'")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

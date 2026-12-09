@@ -281,7 +281,7 @@ def _norm_hl(hl, labels):
     def full(p):  # 'CB4' names 'CB4 2036–40 (provisional)' when it is the only label starting that way
         if p in labels:
             return p
-        hits = [k for k in labels if re.match(re.escape(p) + r"(\s|\(|$)", k)]
+        hits = [k for k in labels if re.match(re.escape(p) + r"(\s|\(|-|$)", k)]
         return hits[0] if len(hits) == 1 else None
     out = []
     for part in [x.strip() for x in re.split(r",(?![^()]*\))", hl) if x.strip()]:
@@ -374,8 +374,9 @@ def _chart(meta, data, t, w, h):
             raise SpecError("x labels and values differ in count")
         meta["highlight"] = _norm_hl(meta.get("highlight", ""), xs + [k for k, _ in series])
         return grouped(meta, xs, series, w, h)
-    if t in ("column", "bar", "slope", "line"):
-        meta["highlight"] = hl = _norm_hl(hl, [k for k, _ in data])
+    if t in ("column", "bar", "slope", "line"):  # a line's highlight may name a series or an x point
+        xs_ = [x.strip() for x in meta.get("x", "").split(",") if x.strip()] if t == "line" else []
+        meta["highlight"] = hl = _norm_hl(hl, [k for k, _ in data] + xs_)
     if t == "column":
         return ann_columns(meta, [(k, num(v)) for k, v in data], w, h)
     if t == "waterfall":
@@ -477,7 +478,7 @@ def ann_columns(meta, data, w, h):
     def find(lbl):  # "CB2" matches "CB2 (2026–30)"
         if lbl in vals:
             return lbl
-        hits = [k for k in vals if k.split(" ")[0].split("(")[0] == lbl or k.startswith(lbl + " ")]
+        hits = [k for k in vals if k.split(" ")[0].split("(")[0] == lbl or k.startswith((lbl + " ", lbl + "-"))]
         if len(hits) != 1:
             raise SpecError(f"annotation refers to a missing label: {lbl}")
         return hits[0]
