@@ -250,18 +250,27 @@ def options(slide, w=CW, h=CH):
     for p, _ in opts:
         if len(p) != len(crit) + 2:
             raise SpecError(f"option '{p[0]}' needs a name, {len(crit)} scores (0-4) and a verdict")
-    head = "".join(f"<th style='font-size:{F_BODY}px;color:{MUTED};font-weight:700;padding:0 8px 8px;text-align:center'>{esc(c)}</th>"
+    def score(s):
+        try:
+            v = num(s)
+            return v if 0 <= v <= 4 and re.fullmatch(r"\s*[0-4](\.\d+)?\s*", s) else None
+        except SpecError:
+            return None
+    scored = all(score(s) is not None for p, _ in opts for s in p[1:-1])  # all 0-4: Harvey balls; else words as written
+    head = "".join(f"<th style='font-size:{F_BODY}px;color:{MUTED};font-weight:700;padding:0 8px 8px;text-align:{'center' if scored else 'left'};vertical-align:bottom'>{esc(c)}</th>"
                    for c in crit)
     rows = []
     for p, f in opts:
         col = ACCENT if f else INK
-        cells = "".join(f"<td style='text-align:center;padding:12px 8px'>{harvey(num(s), 24, col)}</td>" for s in p[1:-1])
+        cells = "".join(f"<td style='text-align:center;padding:12px 8px'>{harvey(num(s), 24, col)}</td>" if scored else
+                        f"<td style='padding:12px 8px;font-size:{F_BODY}px;color:{ACCENT_TEXT if f else INK};vertical-align:top'>{esc(s)}</td>"
+                        for s in p[1:-1])
         rows.append(f"<tr style='border-top:1px solid {LIGHT};{'background:' + SOFT if f else ''}'>"
                     f"<td style='padding:12px 10px;font-size:{F_BODY}px;font-weight:700;color:{ACCENT_TEXT if f else INK};"
                     f"border-left:4px solid {ACCENT if f else 'transparent'}'>{esc(p[0])}</td>{cells}"
                     f"<td style='padding:12px 10px;font-size:{F_BODY}px;color:{ACCENT_TEXT if f else INK};font-weight:{700 if f else 400}'>{esc(p[-1])}</td></tr>")
     legend = (f"<div style='font-size:{F_BODY}px;color:{MUTED};margin-top:12px'>{harvey(0, 14, MUTED)} {esc(scale[0])} "
-              f"&nbsp;→&nbsp; {harvey(4, 14, MUTED)} {esc(scale[1] if len(scale) > 1 else '')}</div>") if scale else ""
+              f"&nbsp;→&nbsp; {harvey(4, 14, MUTED)} {esc(scale[1] if len(scale) > 1 else '')}</div>") if scale and scored else ""
     return stage(f"<div style='width:{w}px'><table style='border-collapse:collapse;width:100%'>"
                  f"<tr><th></th>{head}<th style='font-size:{F_BODY}px;color:{MUTED};text-align:left;padding:0 10px 8px'>Verdict</th></tr>"
                  f"{''.join(rows)}</table>{legend}</div>", w, h)

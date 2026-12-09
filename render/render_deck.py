@@ -78,7 +78,9 @@ def content(slide, h=CH):
         # long side points get a wider column (up to 1/3 more) before anything is shrunk to fit
         sw = next((x for x in (SIDE_W, SIDE_W + 40, SIDE_W + 80) if side_height(slide, x - (GAP - 8) - 1) <= h), SIDE_W + 80)
         # 'safe center': a side column taller than the area runs down (and the auto-fit shrinks it), never up into the title
-        return (f"<div style='display:flex;gap:{GAP}px;height:{h}px'>{fn(slide, CW - sw - GAP, h)}"
+        # min-height, not height: a side column taller than the area grows the box, so the auto-fit sees it and
+        # shrinks the whole slide, instead of the column running into the 'Why' strip below
+        return (f"<div style='display:flex;gap:{GAP}px;min-height:{h}px'>{fn(slide, CW - sw - GAP, h)}"
                 f"<div style='border-left:1px solid #E5E7EB;padding-left:{GAP - 8}px;display:flex;flex-direction:column;"
                 f"justify-content:safe center'>{side(slide, sw - (GAP - 8) - 1)}</div></div>")
     return fn(slide, CW, h)

@@ -277,5 +277,13 @@ ok(chart_data(_g)[1][0][0] == "α=5.4", "series named with '=' ('α=5.4: 28300,�
 _gs = chart({"chart_data": _g})
 ok("+342%" in _gs and "#6B7280" in _gs and "Not rendered" not in _gs, "grouped columns: series get distinct shades and diff= draws its gap ('α10' names 'α=10')")
 
+from patterns import options  # noqa: E402
+_ov = "criteria: Gaps addressed | Cost\noption: Status quo | 0 of 4 closed | [DATA NEEDED] | Rejected\noption: Targeted | 3 of 4 | [DATA NEEDED] | Recommended | focal"
+try:
+    _oh = options({"visual": _ov, "pattern": "options"}); _ook = "0 of 4 closed" in _oh and "Recommended" in _oh
+except Exception:
+    _ook = False
+ok(_ook, "options: text ratings (no 0-4 scores in the source) are drawn as words, not dropped to a text list")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
