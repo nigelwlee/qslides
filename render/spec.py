@@ -2,7 +2,7 @@
 import re
 
 FIELDS = ("title", "so_what", "show", "relationship", "pattern", "focal", "visual", "side", "layout", "body",
-          "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver")
+          "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver", "label")
 MULTI = ("visual", "side", "body", "numbers", "notes", "vega")
 # visual item lines a builder sometimes writes at the top level, with no 'visual:' above them
 LOOSE = ("header", "row", "stat", "step", "tier", "pillar", "panel", "milestone", "task", "quote", "before", "after")
@@ -59,6 +59,8 @@ def items(block):
         bar, colon = line.find("|"), line.find(":")
         if bar > 0 and (colon < 0 or bar < colon) and line[:bar].strip().isalpha():
             role, rest = line[:bar], line[bar + 1:]  # 'row | a | b' is read as 'row: a | b'
+        elif bar > 0 and (colon < 0 or bar < colon):
+            role, rest = "", line  # '22 of 54 (41%) | took over 30 months': no role, the parts are the content
         else:
             role, _, rest = line.partition(":")
         if not rest and "|" not in role:

@@ -285,5 +285,14 @@ except Exception:
     _ook = False
 ok(_ook, "options: text ratings (no 0-4 scores in the source) are drawn as words, not dropped to a text list")
 
+from spec import items, parse_specs  # noqa: E402
+ok(items("- 22 of 54 (41%) | took over 30 months")[0][1] == ["22 of 54 (41%)", "took over 30 months"],
+   "items: a line with no role ('22 of 54 | took…') keeps its parts (side points were drawn empty)")
+_ps = parse_specs("### Slide 1\ntitle: T\nlabel: Average months, FY2006-07\npattern: chart\nchart_data: type=column; a=1; b=2\n")
+from render_deck import sub_line  # noqa: E402
+ok(sub_line(_ps[0]) == "Average months, FY2006-07", "label: written as its own field is drawn as the subtitle (was dropped)")
+_rl = chart({"chart_data": "type=column; unit=months; highlight=Army,Air Force; line=FMR timeframe:15.8; diff=FMR timeframe>Army:+17.2; diff=FMR timeframe>Air Force:+15.2; Army=33; Air Force=31"}, 900, 420)
+ok("x2='26' y1='10'" in _rl, "reference line: when bars cross it everywhere, its label moves to a key above the plot, not over a bar")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

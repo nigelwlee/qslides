@@ -478,15 +478,35 @@ def _bracket(x1, y1, x2, y2, top, label, color=None):
             + text(mid, top + 5.5, label, F_BODY, color, "middle", "bold"))
 
 
-def _ref_line(name, v, y, w, unit, below=False):
+def _ref_line(name, v, y, w, unit, below=False, busy=()):
     """Target or mean line across the plot, labelled above its right end on a white tab
-    (below it when the bars at the right end rise above the line, as on a zero line under positive bars)."""
+    (below it when the bars at the right end rise above the line, as on a zero line under positive bars).
+    busy: the x spans that marks occupy where the label would sit (bars rising through the line, gap brackets);
+    the label takes the right end if it is clear, else the widest clear gap, never a white hole through a bar."""
     lab = f"{name}: {fmt_num(v, unit)}"
     lw = tw(lab, F_BODY, True) + 10
     ty = y + 4 if below else y - 24
+    x1 = w  # the label's right edge
+    if busy:
+        edges, free, at = sorted(busy), [], 0
+        for a, b in edges:
+            if a > at:
+                free.append((at, a))
+            at = max(at, b)
+        if at < w:
+            free.append((at, w))
+        if not (free and free[-1][1] >= w - 1 and free[-1][1] - free[-1][0] >= lw):
+            fits = [g for g in free if g[1] - g[0] >= lw + 8]
+            if fits:
+                g = max(fits, key=lambda g: g[1] - g[0])
+                x1 = (g[0] + g[1] + lw) / 2
+            else:  # nowhere on the line is clear: a key above the plot (dashes + label), as a chart legend would
+                return (f"<line x1='0' x2='{w}' y1='{y:.1f}' y2='{y:.1f}' stroke='{INK}' stroke-dasharray='5,4'/>"
+                        f"<line x1='0' x2='26' y1='10' y2='10' stroke='{INK}' stroke-dasharray='5,4'/>"
+                        + text(34, 16, lab, F_BODY, INK, "start", "bold"))
     return (f"<line x1='0' x2='{w}' y1='{y:.1f}' y2='{y:.1f}' stroke='{INK}' stroke-dasharray='5,4'/>"
-            f"<rect x='{w - lw:.1f}' y='{ty:.1f}' width='{lw:.1f}' height='20' fill='{PAPER}'/>"
-            + text(w - 4, ty + 16, lab, F_BODY, INK, "end", "bold"))
+            f"<rect x='{x1 - lw:.1f}' y='{ty:.1f}' width='{lw:.1f}' height='20' fill='{PAPER}'/>"
+            + text(x1 - 4, ty + 16, lab, F_BODY, INK, "end", "bold"))
 
 
 def ann_columns(meta, data, w, h):
@@ -533,7 +553,16 @@ def ann_columns(meta, data, w, h):
         out.append(f"<rect x='{w - zw:.1f}' y='{zy:.1f}' width='{zw:.1f}' height='20' fill='{PAPER}'/>"
                    + text(w - 4, zy + 16, zl, F_BODY, MUTED, "end"))
     # label under the line when the right-hand bars rise through it and nothing hangs below it there
-    out += [_ref_line(name, v, Y(v), w, unit, below=lo < 0 and all(x >= v for _, x in data[-2:])) for name, v in lines]
+    for name, v in lines:
+        below = lo < 0 and all(x >= v for _, x in data[-2:])
+        # marks in the label's band: bars that rise past the line (or fall past it, for a label below), plus room
+        # for a gap bracket and its number beside any bar a diff= touches
+        b0 = Y(v) + 4 if below else Y(v) - 24  # the label's band, 20px tall
+        hits = lambda x: min(Y(x), Y(0)) < b0 + 20 and max(Y(x), Y(0)) > b0  # the bar overlaps that band
+        # a gap marker sits 8px right of its bar with its number 8px beyond: reserve that much
+        gap_w = 24 + max([tw(d.rpartition(":")[2].strip(), F_BODY, True) for d in meta["diff"]] or [0]) if meta["diff"] else 4
+        busy = [(X(i) - bw / 2 - 4, X(i) + bw / 2 + gap_w) for i, (_, x) in enumerate(data) if hits(x)]
+        out.append(_ref_line(name, v, Y(v), w, unit, below=below, busy=busy))
     vals = dict(data)
 
     refs = dict(lines)

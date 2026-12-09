@@ -94,7 +94,7 @@ def budget(slide):
 def sub_line(slide):
     """Subtitle under the title: the chart/visual label + unit, taken from the `visual` 'label:' line if any."""
     lab = next((p[0] for r, p, _ in items(slide.get("visual")) if r == "label"), "")
-    return lab
+    return lab or (slide.get("label") or "").strip()  # 'label:' written as a field of its own, not inside visual:
 
 
 def slide_html(slide, page_no):
