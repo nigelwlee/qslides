@@ -93,9 +93,12 @@ def num(v):
         # '840,5400' is two values, not 8,405,400: refuse instead of plotting a number nobody printed
         raise SpecError(f"'{v}' is not one number (commas only as thousands separators); "
                         "several series need x=... and a chart type that draws them")
-    v = v.replace(",", "").replace("%", "").replace("$", "").replace("€", "").replace("£", "")
-    v = re.sub(r"[A-Za-z]+$", "", v)  # 12.4M -> 12.4
-    return float(v)
+    s = v.replace(",", "").replace("−", "-").replace("$", "").replace("€", "").replace("£", "")
+    # one number, with any unit after it: 12.4M, 6.4×, +20 pp, 142 €/t. A second number (a range) is not one value.
+    m = re.fullmatch(r"\s*([+-]?\d*\.?\d+)\s*([^\d]*)", s)
+    if not m:
+        raise SpecError(f"'{v}' is not one number")
+    return float(m.group(1))
 
 
 ANNOT = ("line", "diff", "cagr", "total", "forecast", "start", "end")

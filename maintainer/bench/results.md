@@ -565,3 +565,28 @@ The v10 text is kept as a patch in the maintainer's scratch folder.
 - The story check (S5) reports every drop.
 
 **Result on the same corpus: 33 refused → 0.** Every drop is named in a warning. In the 110-slide snapshot, 2 slides changed, both better: an error box became text rows, and line labels no longer collide.
+
+## v14: v12's pack text on the fixed renderer, fresh builds (2026-12-09)
+**Setup:** rule written first; 18 new Haiku builds, then the one-round Gate B fix; nothing tuned after seeing them.
+
+| Case | v12 text on earlier builds (v13) | v14 (fresh builds) |
+|---|---|---|
+| gao-s3 (locked) | 3/3 | **3/3** |
+| bioplastic-s3 (locked) | 1/3 | **2/3** |
+| kenya-s3 | 2/3 | **1/3** |
+| solar-s5 | 3/3 | **1/3** |
+| solar-s2 | 0/3 | 1/3 |
+
+**Verdict: DROP**, since Kenya and solar-s5 are required. The pack text stays at v9.
+
+**The renderer is no longer the failure.** Both locked cases held. On the fresh builds the corpus check refused 1 slide of 126, a new slip: `6.4×` as a value. That's now fixed, and the number reader takes any unit after one number. Corpus: 0 refused out of 1,315 slides; the snapshot is unchanged.
+
+**The case test itself is too noisy to decide pack changes.** The same pack text on two independent sets of 3 builds gave:
+- Kenya: 2/3, then 1/3 (3 of 6 pooled);
+- solar-s5: 3/3, then 1/3 (4 of 6 pooled).
+
+With 3 builds, "passes ≥2 of 3" can't tell a 50% slide from a 70% one. The failures that remain are story choices:
+- Kenya: a build bracketed the emissions gap instead of the health gap; another gave no deaths figures.
+- solar-s5: the [DATA NEEDED] risk sat in notes, not on the slide.
+
+**Next:** decide pack changes on more builds, at least 6 per case deck, with a pass-rate threshold set beforehand. Or make the cases cheaper to run (rebuild only the case's slide), not more rules.
