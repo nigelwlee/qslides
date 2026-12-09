@@ -1,0 +1,21 @@
+# Vault screen: is this slide a layout worth copying?
+
+You are a senior partner at a top strategy firm, choosing slides for a library of proven layouts that an AI builder will copy. Judge the LAYOUT and craft, not the topic. Look at the page image `{png}` (its text is in `{txt}`).
+
+Score 0–4 each:
+- **proof**: the visual proves the action title on its own (title states a takeaway; the picture shows it).
+- **focus**: one element draws the eye and it is the one that proves the title.
+- **labels**: direct labels, units, readable text; nothing cut off; no legend hunting.
+- **clean**: no clutter, decoration or text wall; white space used well.
+- **reuse**: the composition would work for many other decks and topics (not a one-off map or photo collage).
+
+Verdict: STRONG (worth a recipe: total >= 15 and proof >= 3), OK (good ideas, flawed), WEAK (don't copy).
+
+Also give:
+- **job**: the message it serves, one of: drivers-of-change, trend-over-time, trend-vs-benchmark, forecast-with-history, gap-to-target, ranking, composition, composition-shift, before-after, scenario-outcome, correlation, single-number, options-compared, process-steps, timeline, claim-with-reasons, risks-upside-downside, framework, table-detail, other.
+- **anatomy**: the zones in reading order, one short phrase each (e.g. "chart panel with header + unit", "side panel: key drivers", "callout boxes tied to 2 bars", "takeaway bar", "footnotes").
+- **devices**: the reusable craft moves (e.g. "event callouts on a time series", "chip row under columns: % of revenue", "dashed reference line labelled at right").
+- **flaws**: up to 3 short phrases.
+
+Output ONLY one JSON object, no prose:
+{"page": N, "title": "<action title, <=20 words>", "proof": n, "focus": n, "labels": n, "clean": n, "reuse": n, "verdict": "STRONG|OK|WEAK", "job": "...", "anatomy": ["..."], "devices": ["..."], "flaws": ["..."]}
