@@ -393,6 +393,9 @@ def _chart(meta, data, t, w, h):
             meta.setdefault("end", e_lab)
         return ann_waterfall(meta, [(k, "sub" if is_sub(v) else num(v)) for k, v in data], w, h)
     if t == "bar":
+        if meta["diff"] or meta["cagr"]:  # brackets are drawn on columns; horizontal bars would drop them silently
+            print("  NOTE: type=bar with diff= or cagr= drawn as columns, so the bracket shows", file=sys.stderr)
+            return ann_columns(meta, [(k, num(v)) for k, v in data], w, h)
         return ann_bars(meta, [(k, num(v)) for k, v in data], w, h)
     if t == "mekko":
         return mekko(meta, data, w, h)
@@ -487,8 +490,14 @@ def ann_columns(meta, data, w, h):
     for d in meta["diff"]:  # diff=2018>2024:+450%
         pair, _, lab = d.partition(":")
         a, b = [find(s.strip()) for s in pair.split(">")]
-        calc = (vals[b] / vals[a] - 1) * 100 if lab.strip().endswith("%") else vals[b] - vals[a]
-        check(lab, calc, f"diff {pair}")
+        pct = lab.strip().endswith("%")
+        calc = (vals[b] / vals[a] - 1) * 100 if pct else vals[b] - vals[a]
+        try:
+            check(lab, calc, f"diff {pair}")
+        except SpecError:  # 'A>B:+36%' also reads as 'A is 36% above B': accept that reading when its sum checks
+            rev = (vals[a] / vals[b] - 1) * 100 if pct else vals[a] - vals[b]
+            check(lab, rev, f"diff {pair}")
+            a, b = b, a
         out.append(_bracket(X(labels.index(a)), Y(vals[a]) - 24, X(labels.index(b)), Y(vals[b]) - 24, level, lab.strip()))
         level -= 46
     for c in meta["cagr"]:  # cagr=2018>2024:+33%  (labels must be years or the count of periods is the gap)

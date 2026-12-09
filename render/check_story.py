@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Story check: python3 render/check_story.py deck.md   (stdlib only; exit 1 on any finding)
+
+Experimental: not yet called by the pack. Tried at Gate B in bench v12/v13 (maintainer/bench/results.md).
+
+Pack rules that cheap models skip when they are only written down, checked from the spec:
+  S1 gap as big numbers  a main slide whose `show` compares two or more numbers ("2.18 vs 1.58") is drawn as
+                         big-number or before-after: draw it as a column or bar chart with the gap marked.
+  S2 gap not marked      a column or bar chart for such a `show` has no `diff=` bracket (a highlight colours a bar
+                         but doesn't show the gap). A `line=` reference (a target or standard) already marks it.
+  S3 no driver           a main slide whose `show` is a gain, gap or change has no `driver:` line. Write what drives
+                         it, with printed values (drawn as "Why: …"), or `driver: [DATA NEEDED: …]`, or, when the
+                         slide is itself the driver or the source gives none, `driver: n/a — <reason>` (not drawn).
+  S4 quote-only proof    a main slide whose only proof is a quotation (pattern evidence, no number in the visual).
+  S5 chart mark lost     a `highlight=` or `diff=` the renderer would drop or refuse (names no bar, or a sum that
+                         doesn't check), so the chart shows no focal point or isn't drawn.
+Findings print as checker rows (| id | checker | slide | severity | rule | quote | fix |). They are leads tied to
+pack rules, so the builder fixes them in the same round; a reason to keep the slide as it is goes in `notes`.
+"""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import contextlib  # noqa: E402
+import io  # noqa: E402
+
+from patterns import chart  # noqa: E402
+from spec import SpecError, chart_data, parse_specs  # noqa: E402
+
+NUM = r"[-+−]?\d[\d,]*(?:\.\d+)?"
+COMPARE = re.compile(r"\bvs\.?\b|\bversus\b|\bagainst\b|\bcompared (?:with|to)\b|\bthan\b|→|->|\bfrom\b.*\bto\b", re.I)
+CHANGE = re.compile(r"\bgap\b|\bmore\b|\bless\b|\bfewer\b|\bhigher\b|\blower\b|\bup\b|\bdown\b|\brise|\bfell\b|\bfall|"
+                    r"\bgrew\b|\bgrow|\bincrease|\bdecrease|\bcut\b|\bdrop|[×x]\b|%", re.I)
+
+
+def is_gap(show):
+    """A `show` that compares numbers: at least two figures and a comparison word. Two shares that add up to
+    about 100% are parts of one whole (70% vs 30%), not a gap between two things."""
+    nums = re.findall(NUM, show or "")
+    if len(nums) < 2 or not COMPARE.search(show or ""):
+        return False
+    pcts = [float(x.replace(",", "").replace("−", "-")) for x in re.findall(r"(" + NUM + r")\s*%", show)]
+    return not (len(pcts) == 2 and 98 <= sum(pcts) <= 102)
+
+
+def has_driver(s):
+    return bool((s.get("driver") or "").strip())  # 'n/a — reason' answers the check; it just isn't drawn
+
+
+def lost_mark(s):
+    """Why the renderer would drop or refuse this chart's highlight or bracket, or ''."""
+    err = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(err):
+            chart(s)
+    except (SpecError, ValueError, KeyError, IndexError) as e:
+        return str(e)
+    return next((ln.strip() for ln in err.getvalue().splitlines() if "HIGHLIGHT IGNORED" in ln), "")
+
+
+def check(slides):
+    rows = []
+    main = [str(s.get("id", "")) for s in slides if str(s.get("id", "")).isdigit()]
+    for s in slides:
+        sid = str(s.get("id", ""))
+        if not sid.isdigit():
+            continue  # appendix slides carry detail, not the story
+        ends = sid in (main[0], main[-1])  # the exec summary and the ask restate gaps proved elsewhere
+        show = s.get("show") or ""
+        pat = ((s.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")
+        cd = chart_data(s.get("chart_data"))
+        meta = cd[0] if cd else {}
+        ctype = meta.get("type", "").lower()
+        gap = is_gap(show)
+        if gap and not ends and pat in ("big-number", "before-after"):
+            rows.append((sid, "S1 gap as big numbers", show, "draw it as a column or bar chart of the compared values, with "
+                         "the gap marked (diff=A>B:+n, or highlight= the winner); keep big-number for one headline figure"))
+        if gap and pat == "chart" and any(t in ctype for t in ("column", "bar")) and not meta.get("diff") and not meta.get("line"):
+            rows.append((sid, "S2 gap not marked", s.get("chart_data", "")[:80], "add diff=From>To:+n (the gap, worked out from the two values) so a bracket shows it"))
+        if gap and not ends and CHANGE.search(show + " " + (s.get("title") or "")) and not has_driver(s):
+            rows.append((sid, "S3 no driver", show, "add driver: <what drives this gap, with printed values>, or driver: [DATA NEEDED: what drives it]"))
+        if pat == "chart" and s.get("chart_data") and (why := lost_mark(s)):
+            rows.append((sid, "S5 chart mark lost", why, "name the bar exactly as its label (highlight=Army, not 'Army (33 months)'), and make the diff the sum of the two values"))
+        if pat == "evidence" and not re.search(r"\d", s.get("visual") or ""):
+            rows.append((sid, "S4 quote-only proof", (s.get("title") or "")[:70], "prove the claim with a number or picture and let the quote support it; "
+                         "with no figure, make it a risk with [DATA NEEDED] or move it to the appendix"))
+    return rows
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    rows = check(parse_specs(Path(sys.argv[1]).read_text(encoding="utf-8")))
+    print(f"CHECK story: {'FAIL' if rows else 'PASS'}")
+    for i, (sid, rule, quote, fix) in enumerate(rows, 1):
+        q = quote.replace("|", "/").replace("\n", " ")[:90]
+        print(f"| S{i} | story | {sid} | fix | {rule} | {q} | {fix} |")
+    sys.exit(1 if rows else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -497,3 +497,32 @@ The v10 text is kept as a patch in the maintainer's scratch folder.
 **Renderer changes:**
 - Two v11 charts were lost because the renderer refused a free-text highlight ("2040 (slope 5.4)"). The renderer now draws the chart without the highlight and prints a warning.
 - The judge harness now reads only the judge's first JSON object.
+
+## v12 and v13: a code check at Gate B, dropped at the case test (2026-12-09)
+**Change tried:**
+- v11's rules, with the driver as a spec field (`driver:`, drawn under the picture as "Why: …");
+- a code check, `render/check_story.py`, flags five problems: S1 a gap drawn as big numbers, S2 a gap chart with no `diff=`, S3 no driver, S4 a quote as the only proof, S5 a highlight or bracket the renderer would drop.
+
+**Bench Gate B:** after the one-shot Haiku build, one Haiku fix call gets only the flagged slides, and they are spliced back in. The rules were written before each run.
+
+**Renderer fixes found on the way** (kept, with tests; 110-slide snapshot unchanged):
+- **Bar brackets:** a horizontal bar chart silently dropped `diff=`. This alone caused 2 of v11's 3 Kenya failures. A bar chart with `diff=` now draws as columns.
+- **Either diff reading:** `diff=A>B:+36%` is now accepted in either reading ("from A to B" or "A is 36% above B"), whichever makes the stated sum check. Builders wrote both.
+
+| Case | v9 | v11 | v12 builds, before fix round | v12 (fix round) | v13 (S2 fixed) |
+|---|---|---|---|---|---|
+| kenya-s3 | 0/2 | 0/3 | **2/3** | 2/3 | **2/3** |
+| solar-s5 | 1/2 | 3/3 | 3/3 | 3/3 | 3/3 |
+| gao-s3 (locked) | 2/2 | 2/3 | 3/3 | **0/3** | 3/3 |
+| bioplastic-s3 (locked) | 2/2 | 1/3 | 1/3 | 1/3 | **1/3** |
+| solar-s2 | 1/2 | 1/3 | 1/3 | 1/3 | 0/3 |
+
+**Verdict: DROP both.** The pack text was reverted and kept as a patch. `check_story.py` stays, but the pack doesn't call it.
+
+**Why:**
+- **v12:** S2 flagged bars drawn against a reference line. The fix round then bracketed the line's name, and every GAO chart failed to render. S2 now skips charts with `line=`.
+- **v13:** bioplastic failed once on a chart the fix round broke (one round isn't enough to repair it), and once on a label fix of mine that put a positive value under the zero line. That label fix was reverted.
+
+**Kenya first passed in this round**, 2 of 3, through the driver field plus the bar fix. In every case it passes, the drivers use printed values (LPG 89% vs 50%, ethanol 1% vs 30%).
+
+**Lesson:** each of the last three rounds was sunk by the renderer or by the check, not by the pack text. Fix the renderer's silent failures before testing more pack rules.

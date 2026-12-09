@@ -222,6 +222,14 @@ ok(all(v in g for v in (">840<", ">5,400<", ">190<", ">4,500<")) and "8,405,400"
    "grouped columns: two series over x draw each printed value, never a sum")
 b = chart({"chart_data": "type=bar; unit=months; highlight=Army and Air Force; Army=33; Air Force=31; Navy=17"})
 ok(b.count(f"fill='{_A}'") >= 2, "highlight 'Army and Air Force' marks both bars")
+_m = chart({"chart_data": "type=bar; unit=bn USD; diff=Low>High:+38%; High=2.18; Low=1.58"})
+ok("+38%" in _m, "a horizontal bar chart with diff= is drawn as columns so the bracket shows")
+_m = chart({"chart_data": "type=column; diff=High>Low:+38%; High=2.18; Low=1.58"})
+ok("+38%" in _m, "diff=A>B:+n also reads as 'A is n above B' when that is the reading whose sum checks")
+try:
+    chart({"chart_data": "type=column; diff=High>Low:+50%; High=2.18; Low=1.58"}); ok(False, "a diff that checks in neither reading is refused")
+except SpecError:
+    ok(True, "a diff that checks in neither reading is refused")
 _m = chart({"chart_data": "type=bar; highlight=Marines; Army=33; Navy=17"})
 ok("Army" in _m and f"fill='{_A}'" not in _m, "a highlight naming no bar is dropped (with a warning); the chart is still drawn")
 n = chart({"chart_data": "type=column; unit=€/t; highlight=1%; 0.12%=-906; 1%=-170; 3%=83"})

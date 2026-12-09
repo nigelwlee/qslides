@@ -2,7 +2,7 @@
 import re
 
 FIELDS = ("title", "so_what", "show", "relationship", "pattern", "focal", "visual", "side", "layout", "body",
-          "chart_data", "vega", "chart", "callout", "numbers", "source", "notes")
+          "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver")
 MULTI = ("visual", "side", "body", "numbers", "notes", "vega")
 
 
@@ -65,6 +65,12 @@ def items(block):
     return out
 
 
+def drawn_driver(slide):
+    """The `driver:` text to draw as 'Why: …', or '' when absent or answered 'n/a — <reason>'."""
+    d = (slide.get("driver") or "").strip()
+    return "" if re.match(r"(none|n/?a|-)\b", d, re.I) or not d else d
+
+
 def words(slide):
     """Words of running text on the slide, for the word budget. Not counted: title, source, notes, numbers,
     and labels (the first part of a multi-part line, e.g. a step, pillar or axis name)."""
@@ -76,6 +82,8 @@ def words(slide):
     text = " ".join(" ".join(p) for p in parts)
     if not slide.get("visual"):
         text += " " + slide.get("body", "")
+    if drawn_driver(slide):
+        text += " " + drawn_driver(slide)  # drawn on the slide as the 'Why' line
     return len(re.findall(r"[A-Za-z][A-Za-z'’-]*", text))
 
 

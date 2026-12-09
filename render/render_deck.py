@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from patterns import CH, CW, GAP, IMG_BASE, PATTERNS, SIDE_W, side, side_height, text_rows  # noqa: E402
 from slidekit import CSS, INK, MUTED, RED, good, screenshot  # noqa: E402
-from spec import SpecError, items, parse_specs, words  # noqa: E402
+from spec import SpecError, drawn_driver, items, parse_specs, words  # noqa: E402
 import slidekit  # noqa: E402
 import theme  # noqa: E402
 
@@ -86,8 +86,14 @@ def sub_line(slide):
 
 def slide_html(slide, page_no):
     top, h = layout(slide)
+    drv = drawn_driver(slide)  # what drives a gain or gap, drawn so it can't hide in the notes
     try:
-        body = content(slide, h)
+        if drv:  # a 'Why' strip under the picture; the picture gives up its height
+            dh = 30 if len(drv) < 95 else 50
+            body = (content(slide, h - dh - 10) + f"<div style='margin-top:10px;height:{dh}px;border-top:1px solid #E5E7EB;"
+                    f"padding-top:7px;font-size:15px;line-height:1.35;color:{INK}'><b>Why:</b> {esc(drv)}</div>")
+        else:
+            body = content(slide, h)
     except (SpecError, ValueError, KeyError, IndexError) as e:
         body = (f"<div style='border:2px dashed {RED};padding:16px;color:{RED};font-size:14px'>"
                 f"Not rendered: {esc(str(e))}</div>")
