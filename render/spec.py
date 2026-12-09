@@ -119,9 +119,16 @@ def chart_data(line):
     if not line or line.lower().startswith(("none", "n/a")):
         return None
     meta, data = {"line": [], "diff": [], "cagr": [], "_ignored": []}, []
+    groups = []  # 'Net-benefit: LPG=89, Biogas=7': one bar per group, one segment per name
     for part in [p.strip() for p in line.split(";") if p.strip()]:
         if "=" not in part:
             continue
+        gm = re.match(r"^([^=:]+):\s*(.+=.+)$", part)
+        if gm:
+            pairs = [x.split("=", 1) for x in split_list(gm.group(2))]
+            if all(len(x) == 2 and re.fullmatch(r"\s*[-+−]?[\d.,]+\s*%?\s*", x[1]) for x in pairs):
+                groups.append((gm.group(1).strip(), [(k.strip(), v.strip().rstrip("%").strip()) for k, v in pairs]))
+                continue
         k, v = [x.strip() for x in part.split("=", 1)]
         kl = k.lower()
         if kl == "line":
@@ -147,6 +154,19 @@ def chart_data(line):
             if m and meta.get("x"):  # 'α=5.4: 28300,840000': a series named 'α=5.4', its values after the colon
                 k, v = f"{k}={m.group(1).strip()}", m.group(2)
             data.append((k, v))
+    if groups:
+        if data or meta.get("x"):
+            raise SpecError("chart_data mixes 'Group: a=1, b=2' bars with other data rows; write one form")
+        names = list(dict.fromkeys(k for _, kv in groups for k, _ in kv))
+        if len(groups) > 1 and not str(meta.get("type", "")).lower().startswith("stacked"):
+            missing = [(g, n) for g, kv in groups for n in names if n not in dict(kv)]
+            if missing:
+                raise SpecError(f"'{missing[0][0]}' has no value for '{missing[0][1]}': give every group every series")
+        meta["x"] = ",".join(g for g, _ in groups)  # a segment a group doesn't list is 0 of that stack
+        data = [(n, ",".join(dict(kv).get(n, "0") for _, kv in groups)) for n in names]
+    bad = next((k for k, _ in data if re.search(r"=\s*[-+−]?[\d.]+\s*,", k)), None)
+    if bad:  # 'LPG=89, Biogas=7, Ethanol' as one label: a list of pairs misread; never draw it ('α=5.4' is fine)
+        raise SpecError(f"'{bad[:50]}' is not one label: write 'Label=value' pairs separated by ';'")
     ser = split_list(meta.pop("series", "")) if meta.get("series") else []
     if ser and not meta.get("x") and data and all(len(split_list(v)) == len(ser) for _, v in data):
         # 'series=In use,Expected; Payee validation=28,39; Wallets=7,35': one row per category, one value per

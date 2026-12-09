@@ -3,11 +3,13 @@
     python3 maintainer/bench/judge7.py run <work_dir> <deck_id> <source_dir> <ref.md> <ref_png_dir> <cand.md> <cand_png_dir>
     python3 maintainer/bench/judge7.py test
 
+Set JUDGE_AUDIENCE to the brief (audience and decision) both decks were built for.
 source_dir holds input.md and the images it lists (copied as orig/). Writes <work_dir>/run1, run2 and result.json:
 {"pref": mean preference from the candidate's side (-2..+2), "runs": [...], "story": {"cand": {...}, "ref": {...}},
  "charts": {...}, "invented": n, "arith": n}. Positive pref = candidate better than the reference.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -63,8 +65,10 @@ def _setup(d, source_dir, xs, ys):
 
 
 def _judge(d):
+    aud = os.environ.get("JUDGE_AUDIENCE", "").strip()  # the brief both decks were built for, so neither is judged off-brief
+    pr = PROMPT + (f" Both decks were built for this brief: {aud}." if aud else "")
     r = subprocess.run(["claude", "-p", "--model", "sonnet", "--tools", "Read", "--strict-mcp-config", "--mcp-config",
-                        '{"mcpServers":{}}', "--no-session-persistence", "--output-format", "json", PROMPT],
+                        '{"mcpServers":{}}', "--no-session-persistence", "--output-format", "json", pr],
                        cwd=d, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     t = json.loads(r.stdout)["result"]
     (d / "verdict.md").write_text(t, encoding="utf-8")

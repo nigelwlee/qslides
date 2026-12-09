@@ -294,5 +294,15 @@ ok(sub_line(_ps[0]) == "Average months, FY2006-07", "label: written as its own f
 _rl = chart({"chart_data": "type=column; unit=months; highlight=Army,Air Force; line=FMR timeframe:15.8; diff=FMR timeframe>Army:+17.2; diff=FMR timeframe>Air Force:+15.2; Army=33; Air Force=31"}, 640, 420)
 ok("x2='26' y1='10'" in _rl, "reference line: when bars cross it everywhere, its label moves to a key above the plot, not over a bar")
 
+_gm, _gd = chart_data("type=stacked100; highlight=LPG; Net-benefit: LPG=89, Biogas=7, Ethanol=1; Target mix: LPG=50, Ethanol=30")
+ok(_gm["x"] == "Net-benefit,Target mix" and ("LPG", "89,50") in _gd and ("Biogas", "7,0") in _gd,
+   "chart_data: 'Group: a=1, b=2' bars read one bar per group (was misread into two stray values and drawn as 33/67)")
+try:
+    chart_data("type=column; x=2030,2040; Net: LPG=89, Biogas=7; extra=3"); _gref = False
+except Exception:
+    _gref = True
+ok(_gref, "chart_data: grouped bars mixed with other rows are refused, not guessed")
+ok(chart_data("type=column; x=2030,2040; α=5.4=840,5400; α=10=190,4500")[1][0][0] == "α=5.4", "a series name holding '=' still reads")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
