@@ -290,8 +290,9 @@ def _norm_hl(hl, labels):
             out += [full(p) for p in pieces]
         else:
             out.append(full(part) or part)
-    if not any(p in labels for p in out):
-        raise SpecError(f"highlight '{hl}' matches no label (labels: {', '.join(labels)})")
+    if not any(p in labels for p in out):  # draw the chart without a highlight rather than lose the chart
+        print(f"  HIGHLIGHT IGNORED: '{hl}' matches no label ({', '.join(labels)})", file=sys.stderr)
+        return ""
     return ",".join(out)
 
 

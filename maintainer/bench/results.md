@@ -474,3 +474,26 @@ The "old renderer" column comes from the bench judge's notes, not a rerun. Three
   - reword the Kenya case before scoring, so that either gap (USD or deaths) counts as "marked".
 
 The v10 text is kept as a patch in the maintainer's scratch folder.
+
+## v11: dropped at the case test (2026-12-09)
+**Change tried:** v10's rules, plus "the driver goes on the slide itself, never only in the notes", checked at Gate C.
+
+**Kenya case reworded before scoring:** either gap counts (USD or deaths), and the driver must be on the slide itself. The rule was otherwise the same as v10's.
+
+| Case | v9 | v10 | v11 |
+|---|---|---|---|
+| solar-s5 | 1/2 | 3/3 | 3/3 |
+| gao-s3 (locked) | 2/2 | 2/3 | 2/3 |
+| bioplastic-s3 (locked) | 2/2 | 2/3 | 1/3 |
+| solar-s2 | 1/2 | 2/3 | 1/3 |
+| kenya-s3 | 0/2 | 0/3 | **0/3** |
+
+**Verdict: DROP.** The pack text was reverted.
+
+**Kenya:** all 3 builds drew bars, against 0/2 in v9. But builds 1 and 2 left the gap unmarked, and build 3 left the driver off the slide.
+
+**Lesson:** prose rules move Haiku partway, and each build still skips one piece. The next attempt should be a code check that sends the slide back (Gate B), not more text.
+
+**Renderer changes:**
+- Two v11 charts were lost because the renderer refused a free-text highlight ("2040 (slope 5.4)"). The renderer now draws the chart without the highlight and prints a warning.
+- The judge harness now reads only the judge's first JSON object.

@@ -222,10 +222,8 @@ ok(all(v in g for v in (">840<", ">5,400<", ">190<", ">4,500<")) and "8,405,400"
    "grouped columns: two series over x draw each printed value, never a sum")
 b = chart({"chart_data": "type=bar; unit=months; highlight=Army and Air Force; Army=33; Air Force=31; Navy=17"})
 ok(b.count(f"fill='{_A}'") >= 2, "highlight 'Army and Air Force' marks both bars")
-try:
-    chart({"chart_data": "type=bar; highlight=Marines; Army=33; Navy=17"}); ok(False, "a highlight naming no bar is refused")
-except SpecError:
-    ok(True, "a highlight naming no bar is refused")
+_m = chart({"chart_data": "type=bar; highlight=Marines; Army=33; Navy=17"})
+ok("Army" in _m and f"fill='{_A}'" not in _m, "a highlight naming no bar is dropped (with a warning); the chart is still drawn")
 n = chart({"chart_data": "type=column; unit=€/t; highlight=1%; 0.12%=-906; 1%=-170; 3%=83"})
 hs = [float(x) for x in re.findall(r"<rect [^>]*height='([\d.]+)'", n)]
 ok(len(hs) >= 3 and min(hs[:3]) > 5 and "−€906/t" in n, "columns: negative bars are drawn below zero with a true minus")

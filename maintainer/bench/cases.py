@@ -181,7 +181,7 @@ def judge(case, s, spec_path, png, work):
                        env={**os.environ, "CLAUDE_CODE_DISABLE_ADVISOR_TOOL": "1"}, timeout=900)
     try:
         text = json.loads(r.stdout)["result"]
-        res = json.loads(re.search(r"\{.*\}", text, re.S).group(0))["results"]
+        res = json.JSONDecoder().raw_decode(text[text.index("{"):])[0]["results"]  # first JSON object only
         return {x["id"]: x for x in res}
     except Exception as e:  # noqa: BLE001
         return {a["id"]: {"pass": None, "why": f"judge failed: {e}"[:120]} for a in todo}
