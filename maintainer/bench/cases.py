@@ -26,6 +26,7 @@ Case file:
     - judge: <one plain-English pass/fail statement>
 """
 import json
+import math
 import os
 import re
 import shutil
@@ -193,6 +194,15 @@ def find_spec(build_dir, deck):
     return hits[0] if hits else None
 
 
+def wilson(k, n, z=1.96):
+    """95% range for a pass rate seen as k of n builds. 2/3 -> 21%-94%: why 3 builds can't decide a change."""
+    if not n:
+        return 0.0, 1.0
+    p, d = k / n, 1 + z * z / n
+    c, h = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, c - h), min(1.0, c + h)
+
+
 def run(label, build_dirs, case_ids, use_judge):
     scratch = Path(os.environ.get("SCRATCH") or sys.exit("set SCRATCH to a folder outside this repo"))
     out_dir = scratch / "cases" / label
@@ -221,14 +231,16 @@ def run(label, build_dirs, case_ids, use_judge):
             res["build"] = bi + 1
             res["pass"] = all(r["pass"] is True for r in res["results"])
             rows.append(res)
-        need = 2 if len(rows) >= 2 else 1
+        need = math.ceil(len(rows) * 2 / 3)  # 2 of 3, 4 of 6: a case passes in two thirds of builds
         passed = sum(r["pass"] for r in rows)
+        lo, hi = wilson(passed, len(rows))
         report["cases"][cid] = {"builds": rows, "passed": passed, "of": len(rows), "pass": passed >= need,
+                                "ci95": [round(lo, 2), round(hi, 2)],
                                 "unjudged": any(r["pass"] is None for row in rows for r in row["results"])}
     (out_dir / "results.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
     for cid, c in report["cases"].items():
         flag = "PASS" if c["pass"] else ("UNJUDGED" if c["unjudged"] else "FAIL")
-        print(f"{flag:9} {cid:18} {c['passed']}/{c['of']} builds")
+        print(f"{flag:9} {cid:18} {c['passed']}/{c['of']} builds  (true pass rate likely {c['ci95'][0]:.0%}–{c['ci95'][1]:.0%})")
         for row in c["builds"]:
             bad = [f"{r['id']} {r['what'][:50]} ({r['why']})" for r in row["results"] if r["pass"] is not True]
             print(f"   build {row['build']}: slide {row['slide']}  " + ("all pass" if not bad else "; ".join(bad)))

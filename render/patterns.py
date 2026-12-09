@@ -492,6 +492,12 @@ def ann_columns(meta, data, w, h):
         out.append(text(X(i), y - 7 if v >= 0 else y + 19, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal", ND))
         out += _xlabel_svg(xl[i], X(i), base, w, INK if focal else MUTED, focal)
     out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
+    if lo < 0 and not any(v == 0 for _, v in lines):  # bars both sides of zero: say where zero is, as the line chart does
+        zl = fmt_num(0, unit)
+        zw = tw(zl, F_BODY) + 10
+        zy = Y(0) + 4 if data[-1][1] >= 0 else Y(0) - 24  # the side the right-hand bar leaves free
+        out.append(f"<rect x='{w - zw:.1f}' y='{zy:.1f}' width='{zw:.1f}' height='20' fill='{PAPER}'/>"
+                   + text(w - 4, zy + 16, zl, F_BODY, MUTED, "end"))
     # label under the line when the right-hand bars rise through it and nothing hangs below it there
     out += [_ref_line(name, v, Y(v), w, unit, below=lo < 0 and all(x >= v for _, x in data[-2:])) for name, v in lines]
     vals = dict(data)

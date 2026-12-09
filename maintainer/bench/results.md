@@ -590,3 +590,28 @@ With 3 builds, "passes ≥2 of 3" can't tell a 50% slide from a 70% one. The fai
 - solar-s5: the [DATA NEEDED] risk sat in notes, not on the slide.
 
 **Next:** decide pack changes on more builds, at least 6 per case deck, with a pass-rate threshold set beforehand. Or make the cases cheaper to run (rebuild only the case's slide), not more rules.
+
+## v15: the larger case test, v14 text vs v9 text, 6 builds each (2026-12-09)
+**Setup:** rule written first. 4 case decks × 6 builds per arm (24 new builds), scored with the same renderer and judge. The decision is on pooled passes over 5 cases (out of 30). `cases.py` now prints a 95% range for every pass rate and passes a case at two thirds of builds.
+
+| Case | v9 (6 builds) | v14 (6 builds) |
+|---|---|---|
+| kenya-s3 | **0/6** (0–39%) | 2/6 (10–70%) |
+| solar-s5 | 4/6 | 4/6 |
+| solar-s2 | 2/6 | 3/6 |
+| gao-s3 (locked) | 4/6 | 5/6 |
+| bioplastic-s3 (locked) | 5/6 | **3/6** |
+| **Pooled** | **15/30** | **17/30** |
+
+**Verdict: DROP.** v14 leads by +2, not the +5 the rule needs, and bioplastic falls to 3/6. The pack text stays at v9.
+
+**What the data says:**
+- **v9 never passes Kenya.** Its builds draw panels, big numbers or tables. v14 sometimes charts the gap, but 2 of 6 builds still fell back to panels, and one bracketed the emissions gap.
+- **Elsewhere v14 and v9 look the same within the noise.** The extra pack text isn't buying much beyond Kenya.
+- **2 of v14's 3 bioplastic failures were a renderer gap:** column charts didn't label their zero line, while line charts did. Fixed, so both types label zero. Even counting both as passes, v14 would lead by +4, still short of +5.
+
+**Corpus:** 0 refused of 1,502 slides. The snapshot is unchanged.
+
+**What this means for pack changes:**
+- **Prose has stopped helping:** four rounds of written rules (v10–v14) move one case and leave the rest within noise.
+- **Kenya's real failure is the choice of picture.** The builder picks panels or big numbers for a two-value gap. That's a choice a code check can catch. It already does (S1), but only on the specs the fix round sees. Panels holding two compared figures aren't flagged yet.
