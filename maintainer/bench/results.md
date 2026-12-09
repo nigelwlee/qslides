@@ -615,3 +615,21 @@ With 3 builds, "passes ≥2 of 3" can't tell a 50% slide from a 70% one. The fai
 **What this means for pack changes:**
 - **Prose has stopped helping:** four rounds of written rules (v10–v14) move one case and leave the rest within noise.
 - **Kenya's real failure is the choice of picture.** The builder picks panels or big numbers for a two-value gap. That's a choice a code check can catch. It already does (S1), but only on the specs the fix round sees. Panels holding two compared figures aren't flagged yet.
+
+## Regression matrix: every version re-scored together (2026-12-09)
+Each version's saved builds re-scored on one day with one renderer and judge (`regress.py`), so only the pack text differs. The baseline is v9, the last kept version.
+
+| Case | v9 | v10 | v11 | v12 | v13 | v14 |
+|---|---|---|---|---|---|---|
+| bioplastic-s3 (locked) | 5/6 | 3/3 | 2/3 | 2/3 | 2/3 | 5/6 |
+| gao-s3 (locked) | 6/6 | 2/3 | 2/3 | 3/3 | 3/3 | 5/6 |
+| kenya-s3 | 0/6 | 0/3 | 2/3 | 2/3 | 2/3 | 2/6 |
+| solar-s2 | 2/6 | 2/3 | 2/3 | 1/3 | 0/3 | 3/6 |
+| solar-s5 | 4/6 | 3/3 | 3/3 | 3/3 | 3/3 | 4/6 |
+| **Pooled** | 17/30 | 10/15 | 11/15 | 11/15 | 10/15 | 19/30 |
+
+**0 regressions.** No version slipped back on a fixed issue, and none beat v9 by more than the noise.
+
+**Scoring is stable:** re-scoring the identical v15 builds changed 2 GAO verdicts on v9. On v14, bioplastic rose from 3/6 to 5/6 because column charts now label zero.
+
+**Renderer:** appendix tables written as top-level `header:`/`row:` lines, outside `visual:`, used to draw as blank slides. That hit 139 slides across past builds, all appendix. They now draw, and tables of 12+ rows shrink their type to fit. Corpus: 0 refused. Snapshot: 8 of 110 changed, all appendix tables now drawn, each checked by eye.

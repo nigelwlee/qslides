@@ -993,12 +993,20 @@ def table(slide, w=CW, h=CH):
     rows = [(p, f) for r, p, f in it if r == "row"]
     al = lambda i: "right" if i > 0 and _numeric_col(rows, i) else "left"   # numbers right, text left (board-style)
     ncol = max([len(head or [])] + [len(p) for p, _ in rows])
-    est = sum(21 * max(max(1, -(-int(tw(c)) // int(w / ncol - 24))) for c in p) for p, _ in rows)
-    pad = max(5, min(13, int((h - 44 - est) / max(len(rows), 1) / 2)))  # row padding, not type size, absorbs the fit
-    th = "".join(f"<th style='text-align:{al(i)};font-size:{F_BODY}px;color:{MUTED};padding:6px 10px'>{esc(c)}</th>"
+    fs = F_BODY
+    while True:  # row padding absorbs the fit first; only a long table (12+ rows) shrinks its type, never below 10px
+        lh = 21 * fs / F_BODY  # 21px a line at body size, as before
+        est = sum(lh * max(max(1, -(-int(tw(c, fs)) // int(w / ncol - 24))) for c in p) for p, _ in rows)
+        head_h = 44 * fs / F_BODY
+        pad = int((h - head_h - est) / max(len(rows), 1) / 2)
+        if pad >= 5 or fs <= 10 or len(rows) < 12:
+            break
+        fs -= 1
+    pad = max(5 if fs == F_BODY else 2, min(13, pad))
+    th = "".join(f"<th style='text-align:{al(i)};font-size:{fs}px;color:{MUTED};padding:{6 if fs == F_BODY else 3}px 10px'>{esc(c)}</th>"
                  for i, c in enumerate(head or []))
     tr = "".join(f"<tr style='border-top:1px solid {LIGHT};{'background:' + SOFT if f else ''}'>"
-                 + "".join(f"<td style='text-align:{al(i)};padding:{pad}px 10px;font-size:{F_BODY}px;line-height:1.3;"
+                 + "".join(f"<td style='text-align:{al(i)};padding:{pad}px 10px;font-size:{fs}px;line-height:1.3;"
                            f"color:{ACCENT_TEXT if f else INK};font-weight:{700 if f or i == 0 else 400}'>{esc(c)}</td>" for i, c in enumerate(p))
                  + "</tr>" for p, f in rows)
     return stage(f"<table style='border-collapse:collapse;width:{w}px'><tr>{th}</tr>{tr}</table>", w, h)

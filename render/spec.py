@@ -4,6 +4,8 @@ import re
 FIELDS = ("title", "so_what", "show", "relationship", "pattern", "focal", "visual", "side", "layout", "body",
           "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver")
 MULTI = ("visual", "side", "body", "numbers", "notes", "vega")
+# visual item lines a builder sometimes writes at the top level, with no 'visual:' above them
+LOOSE = ("header", "row", "stat", "step", "tier", "pillar", "panel", "milestone", "task", "quote", "before", "after")
 
 
 def parse_specs(md):
@@ -28,7 +30,7 @@ def parse_specs(md):
         elif cur_block is not None:
             cur_block[1].append(line)
     for sid, lines in blocks:
-        data, cur = {"id": sid}, None
+        data, cur, loose = {"id": sid}, None, []
         for line in lines:
             clean = line.strip().strip("`").replace("**", "")
             fm = re.match(r"^(%s)\s*:\s*(.*)$" % "|".join(FIELDS), clean, re.I)
@@ -37,6 +39,11 @@ def parse_specs(md):
                 data[cur] = fm.group(2).strip()
             elif cur in MULTI and clean and not clean.startswith(("#", "---", "```")):
                 data[cur] = (data[cur] + "\n" + clean).strip()
+            elif re.match(r"^-?\s*(%s)\s*[:|]" % "|".join(LOOSE), clean, re.I):
+                loose.append(clean)  # a table or panel row written outside 'visual:': keep it, don't draw a blank slide
+                cur = None
+        if loose and not data.get("visual"):
+            data["visual"] = "\n".join(loose)
         if data.get("title"):
             slides.append(data)
     return slides
