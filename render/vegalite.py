@@ -154,7 +154,10 @@ def build(meta, data, t, w, h):
                 raise SpecError(f"{t}: '{k}' has {len(vs)} values for {len(xs)} x labels")
             rows += [{"s": k, "x": x, "v": num(v)} for x, v in zip(xs, vs)]
         names = [k for k, _ in ser]
-        xenc = {"field": "x", "type": "ordinal", "sort": xs, "title": None, "axis": {"labelAngle": 0}}
+        ax = {"labelAngle": 0}
+        if xs and max(len(x) for x in xs) * 7.5 > w / len(xs) - 8:  # names wider than their column: one word a line
+            ax.update({"labelExpr": "split(datum.label, ' ')", "labelLineHeight": 13, "labelFontSize": 11, "labelLimit": 0})
+        xenc = {"field": "x", "type": "ordinal", "sort": xs, "title": None, "axis": ax}
         if t == "heatmap":
             vals = [r["v"] for r in rows]
             return {**base, "data": {"values": rows}, "layer": [

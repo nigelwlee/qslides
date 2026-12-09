@@ -22,8 +22,8 @@ import json
 import re
 import sys
 
-NUM = re.compile(r'(?<![\w.])[$€£]?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(%|percent|bn|billion|b\b|m\b|million|mn|k\b|thousand|trillion)?', re.I)
-SCALE = {'bn': 1e9, 'billion': 1e9, 'b': 1e9, 'm': 1e6, 'million': 1e6, 'mn': 1e6, 'k': 1e3, 'thousand': 1e3, 'trillion': 1e12}
+NUM = re.compile(r'(?<![\w.])[$€£]?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(%|percent|bn|billion|b\b|m\b|million|mn|k\b|thousand|trillion|tn\b|trn\b)?', re.I)
+SCALE = {'bn': 1e9, 'billion': 1e9, 'b': 1e9, 'm': 1e6, 'million': 1e6, 'mn': 1e6, 'k': 1e3, 'thousand': 1e3, 'trillion': 1e12, 'tn': 1e12, 'trn': 1e12}
 YEAR_RANGE = re.compile(r'\b((?:19|20)\d\d)\s?[–-]\s?(?:\d{2}|(?:19|20)\d\d)\b')
 SHOWN = re.compile(r'(\d[\d,]*(?:\.\d+)?)\s*([+\-−–×x*÷/])\s*(\d[\d,]*(?:\.\d+)?)\s*=\s*(\d[\d,]*(?:\.\d+)?)\s*(%?)')
 
@@ -49,7 +49,7 @@ def _pool(source_text):
     base = set()
     for _, v, _, _ in sn:
         if v:
-            base |= {round(v * f, 6) for f in (1, 1e6, 1e9, 1e-6, 1e-9)}  # same figure without its unit word
+            base |= {round(v * f, 6) for f in (1, 1e3, 1e6, 1e9, 1e12, 1e-3, 1e-6, 1e-9, 1e-12)}  # same figure without its unit word
     absn = sorted({round(v, 6) for _, v, k, _ in sn if k == 'abs' and v > 0})[:500]
     shares = set()
     for a, b in itertools.permutations(absn, 2):

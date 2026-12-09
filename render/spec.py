@@ -132,13 +132,20 @@ def chart_data(line):
             meta[kl] = v
         elif kl in ("total", "end") and k[0].isupper() and not v.lstrip().startswith(("+", "-", "−", "±")):
             data.append((k, v))  # 'Total=40.5' is a bar, not the 'total=+n' annotation
-        elif kl in ("type", "unit", "highlight", "x", "axes", "bins", "decreases") + ANNOT:
+        elif kl in ("type", "unit", "highlight", "x", "series", "axes", "bins", "decreases") + ANNOT:
             meta[kl] = v
         elif kl in NOT_DATA or not re.search(r"\d|^\s*sub\s*$", v, re.I):
             meta["_ignored"].append(f"{k}={v}")  # 'label=…', 'marker=…', 'note=…': words, not a bar
         else:
             k, v = [x.strip() for x in part.rsplit("=", 1)]
             data.append((k, v))
+    ser = split_list(meta.pop("series", "")) if meta.get("series") else []
+    if ser and not meta.get("x") and data and all(len(split_list(v)) == len(ser) for _, v in data):
+        # 'series=In use,Expected; Payee validation=28,39; Wallets=7,35': one row per category, one value per
+        # series. The same data as 'x=Payee validation,Wallets; In use=28,7; Expected=39,35', so read it that way.
+        rows = [split_list(v) for _, v in data]
+        meta["x"] = ",".join(k for k, _ in data)
+        data = [(name, ",".join(r[i] for r in rows)) for i, name in enumerate(ser)]
     return meta, data
 
 

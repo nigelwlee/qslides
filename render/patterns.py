@@ -991,6 +991,13 @@ def table(slide, w=CW, h=CH):
     it = items(slide.get("visual"))
     head = next((p for r, p, _ in it if r == "header"), None)
     rows = [(p, f) for r, p, f in it if r == "row"]
+    if not rows:  # '- What | Fraud controls | Recommended': rows written as plain pipe lines, label first
+        for ln in (slide.get("visual") or "").splitlines():
+            ln = ln.strip().lstrip("-").strip()
+            if "|" in ln and not re.match(r"(header|focal)\s*:", ln, re.I):
+                cells = [c.strip() for c in re.sub(r"^row\s*:", "", ln, flags=re.I).split("|")]
+                focal = cells[-1].lower() == "focal"
+                rows.append((cells[:-1] if focal else cells, focal))
     al = lambda i: "right" if i > 0 and _numeric_col(rows, i) else "left"   # numbers right, text left (board-style)
     ncol = max([len(head or [])] + [len(p) for p, _ in rows])
     fs = F_BODY

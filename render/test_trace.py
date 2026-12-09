@@ -38,5 +38,9 @@ for name, deck, want in CASES:
     ok = got == sorted(want)
     fails += not ok
     print(f"{'PASS' if ok else 'FAIL'} {name}" + ('' if ok else f": got {got}, want {sorted(want)}"))
+# 'tn' is trillion: 'US$106tn' on a slide traces to 'US$106 trillion' in the source
+_tn = check("Sales reach US$106 trillion by 2033.", "### Slide 1\nside: US$106tn market by 2033")
+print(('PASS' if not _tn else 'FAIL') + " tn means trillion" + ('' if not _tn else f": got {_tn}"))
+fails += bool(_tn)
 print('\nALL PASS' if not fails else f'\n{fails} FAILED')
 sys.exit(1 if fails else 0)

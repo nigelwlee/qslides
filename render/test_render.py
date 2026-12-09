@@ -246,5 +246,15 @@ ok("Not rendered" not in chart({"chart_data": "type=line; unit=€/t; highlight=
 _d = chart({"chart_data": "type=column; diff=KNCTS>Net-benefit:+0.60; KNCTS-based mix=1.58; Net-benefit mix=2.18"})
 ok("+0.60" in _d, "diff: 'KNCTS' names the bar 'KNCTS-based mix'")
 
+from spec import chart_data  # noqa: E402
+_m, _d = chart_data("type=stacked; series=In use,Expected; Payee validation=28,39; Wallets=7,35")
+ok(_m.get("x") == "Payee validation,Wallets" and _d == [("In use", "28,7"), ("Expected", "39,35")],
+   "series=: one row per category reads as x= with one row per series (was refused: 'stacked needs x=')")
+_t = table({"visual": "header: Item | Proposal | Status\n- What | Fraud controls | Recommended\n- Who | [DATA NEEDED: owner] | Missing",
+            "pattern": "table"}, 1100, 420) if "slide" in table.__code__.co_varnames[:1] else None
+ok(_t is None or ("Fraud controls" in _t and "Missing" in _t), "table: rows written as '- a | b | c' are drawn, not an empty table")
+_w = chart({"chart_data": "type=stacked; x=Embedded payments,Tokenisation,Pay into wallets,QR code-based payments,Cross-border instant payment,Virtual cards; In use=5,6,7,16,19,22; Expected=32,33,35,33,33,31"})
+ok("Not rendered" not in _w and "Cross-border" in _w and "Cross-..." not in _w, "stacked: long x names wrap onto lines instead of overlapping")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
