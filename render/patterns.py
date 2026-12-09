@@ -408,7 +408,7 @@ def _chart(meta, data, t, w, h):
             meta.setdefault("end", e_lab)
         return ann_waterfall(meta, [(k, v.strip().lower().replace(" ", "") if is_sub(v) else num(v)) for k, v in data], w, h)
     if t == "bar":
-        if meta["diff"] or meta["cagr"]:  # brackets are drawn on columns; horizontal bars would drop them silently
+        if meta["cagr"] or (meta["diff"] and len(data) <= 6):  # few bars: columns, where the bracket reads best
             print("  NOTE: type=bar with diff= or cagr= drawn as columns, so the bracket shows", file=sys.stderr)
             return ann_columns(meta, [(k, num(v)) for k, v in data], w, h)
         return ann_bars(meta, [(k, num(v)) for k, v in data], w, h)
@@ -702,6 +702,27 @@ def side_height(slide, w=SIDE_W):
 
 
 
+def _bar_diffs(meta, data):
+    """diff=A>B:+n on horizontal bars: [(a, b, label)] for the pairs whose sum checks; the rest are dropped with a note."""
+    keys, vals, out = [k for k, _ in data], dict(data), []
+    for d in meta.get("diff", []):
+        pair, _, lab = d.partition(":")
+        try:
+            a, b = [resolve(x.strip(), keys) for x in pair.split(">")]
+            if not a or not b:
+                raise SpecError(f"diff {pair}: names no bar")
+            pct = lab.strip().endswith("%")
+            calc = lambda p, q: (vals[q] / vals[p] - 1) * 100 if pct else vals[q] - vals[p]
+            try:
+                check(lab, calc(a, b), f"diff {pair}")
+            except SpecError:  # 'A>B:+4' also reads as 'A is 4 above B'
+                check(lab, calc(b, a), f"diff {pair}")
+            out.append((a, b, lab.strip()))
+        except (SpecError, ZeroDivisionError) as e:
+            print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
+    return out
+
+
 def ann_bars(meta, data, w, h):
     """Sorted horizontal bars; line=Target:15.8 draws a vertical reference line."""
     unit, hl = meta.get("unit", ""), meta.get("highlight", "")
@@ -713,14 +734,23 @@ def ann_bars(meta, data, w, h):
         rows = [(k, v, _is_hl(k, hl) or v < 0) for k, v in data]
         return stage(hbar(rows, w, plot_h, lambda v: signed(v, unit if unit in ("%", "pp") else ""), zero_line=True), w, h)
     lines = [(l.split(":")[0], num(l.split(":")[1])) for l in meta["line"]]
-    labs = [(k, _wrap(k, 18)[:2] if tw(k) > 0.3 * w else [k]) for k, _ in data]
-    lab_w = min(0.34 * w, max(tw(x, F_BODY, True) for _, ls in labs for x in ls) + 6)
     top = 30 if lines else 4
     row = (plot_h - top) / n
+    lfs = F_BODY
+    if row >= 2 * 19 + 2:  # room for two-line names
+        labs = [(k, _wrap(k, 18)[:2] if tw(k) > 0.3 * w else [k]) for k, _ in data]
+        lab_w = min(0.34 * w, max(tw(x, F_BODY, True) for _, ls in labs for x in ls) + 6)
+    else:  # many short rows: one line each, a little smaller if needed, so names never run into the next row
+        labs = [(k, [k]) for k, _ in data]
+        widest = max(tw(k, F_BODY, True) for k, _ in data) + 6
+        lab_w = min(0.42 * w, widest)
+        lfs = max(12, int(F_BODY * min(1, lab_w / widest)))
     bh = min(row * 0.62, 46)
     vals_w = max(tw(fmt_num(v, unit), F_BODY, True) for _, v in data) + 12
     hi = max([v for _, v in data] + [v for _, v in lines]) * 1.02
-    pw = w - lab_w - 12 - vals_w
+    marks = _bar_diffs(meta, data)  # many bars with diff=: a gap marker at the right, between the two named rows
+    mark_w = (24 + max(tw(lab, F_BODY, True) for _, _, lab in marks)) if marks else 0
+    pw = w - lab_w - 12 - vals_w - mark_w
     X = lambda v: lab_w + 12 + v / hi * pw
     out = []
     for i, ((k, v), (_, ls)) in enumerate(zip(data, labs)):
@@ -729,8 +759,15 @@ def ann_bars(meta, data, w, h):
         col = ACCENT if focal else GREY
         out.append(f"<rect {ND} x='{X(0):.1f}' y='{yc - bh / 2:.1f}' width='{X(v) - X(0):.1f}' height='{bh:.1f}' fill='{col}'/>")
         for j, ln in enumerate(ls):  # category outside the bar, left; value outside the bar, right
-            out.append(text(lab_w, yc + 6 + (j - (len(ls) - 1) / 2) * 19, ln, F_BODY, INK, "end", "bold" if focal else "normal"))
+            out.append(text(lab_w, yc + 6 + (j - (len(ls) - 1) / 2) * 19, ln, lfs, INK, "end", "bold" if focal else "normal"))
         out.append(text(X(v) + 8, yc + 6, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "start", "bold" if focal else "normal", ND))
+    keys = [k for k, _ in data]
+    for j, (a, b, lab) in enumerate(marks):
+        ia, ib = keys.index(a), keys.index(b)
+        ya, yb = top + ia * row + row / 2, top + ib * row + row / 2
+        x = lab_w + 12 + pw + vals_w + 4 + j * 6
+        out.append(f"<path d='M{x - 6:.1f},{ya:.1f} H{x:.1f} V{yb:.1f} H{x - 6:.1f}' fill='none' stroke='{INK}' stroke-width='1.4'/>")
+        out.append(text(x + 6, (ya + yb) / 2 + 6, lab, F_BODY, INK, "start", "bold"))
     for name, v in lines:
         x = X(v)
         lab = f"{name}: {fmt_num(v, unit)}"
@@ -1097,8 +1134,13 @@ def _stat(p, f, w):
                f"<rect x='0' y='6' width='{a / b * w:.1f}' height='14' rx='{min(RADIUS, 7)}' fill='{ACCENT if f else MUTED}'/>"
                + text(0, 38, "0", F_BODY, MUTED) + text(w, 38, frac.group(2), F_BODY, MUTED, "end"))
         return out + svg(w, 42, bar)
+    if len(re.findall(r"\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?", val)) > 1:
+        return out  # '5–7% → +32–35%', '19% → 33%': a change or range, drawn as written; no share bar for two values
     if "%" in val:
-        v = num(val.lstrip("~≈<>").replace("−", "-"))
+        try:
+            v = num(val.lstrip("~≈<>").replace("−", "-"))
+        except SpecError:
+            return out  # 'Low (<1%)': words around the figure, drawn as written; no share bar
         if not 0 <= v <= 100 or val.lstrip("~≈<> ").startswith(("+", "-", "−")):
             return out  # a change ('-1.4%', '+120%') is a number, not a share: no 0-100% bar
         x = lambda t: t / 100 * w

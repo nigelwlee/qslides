@@ -92,6 +92,16 @@ document.querySelectorAll('.panel').forEach(panel => {
       if (tag === 'text') {
         const r = el.getBoundingClientRect(); if (!r.width) return;
         const ang = Math.atan2(m.b, m.a) * 180 / Math.PI;
+        const spans = [...el.querySelectorAll('tspan')].filter(t => t.textContent.trim());
+        if (spans.length > 1) {  // a wrapped label ('Embedded / payments'): one text box per line, where each line is drawn
+          for (const t of spans) {
+            const q = t.getBoundingClientRect(); if (!q.width) continue;
+            items.push({t: 'stext', cx: q.left + q.width / 2 - P.left, cy: q.top + q.height / 2 - P.top, w: q.width,
+                        h: num(cs.fontSize) * sc * 1.25, rot: ang, anchor: 'middle',
+                        run: runStyle(el, t.textContent.replace(/\s+/g, ' ').trim()), fill: fill});
+          }
+          return;
+        }
         let w = r.width, h = r.height; try { w = el.getComputedTextLength() * sc; h = num(cs.fontSize) * sc * 1.25; } catch (e) {}
         items.push({t: 'stext', cx: r.left + r.width / 2 - P.left, cy: r.top + r.height / 2 - P.top, w, h, rot: ang,
                     anchor: cs.textAnchor, run: runStyle(el, el.textContent.replace(/\s+/g, ' ').trim()), fill: fill});

@@ -60,6 +60,18 @@ def lost_mark(s):
                  if any(k in ln for k in ("HIGHLIGHT IGNORED", "ANNOTATION DROPPED", "KEY IGNORED"))), "")
 
 
+def drawn_as(s):
+    """Why the slide would not be drawn in the pattern it asks for (a silent fallback or switch), or ''."""
+    import render_deck  # late: render_deck imports this module's neighbours
+    err = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(err):
+            render_deck.content(s)
+    except Exception:  # a refused chart is S5's job
+        return ""
+    return next((ln.strip() for ln in err.getvalue().splitlines() if "PATTERN FALLBACK" in ln or "drawn as columns" in ln), "")
+
+
 def check(slides):
     rows = []
     main = [str(s.get("id", "")) for s in slides if str(s.get("id", "")).isdigit()]
@@ -84,6 +96,10 @@ def check(slides):
         if pat == "chart" and s.get("chart_data") and (why := lost_mark(s)):
             rows.append((sid, "S5 chart mark lost", why, "use the bar's exact label (highlight=Army, not 'Army (33 months)'); make diff= the sum of the two values; "
                          "put words in the visual 'label:' line, not in chart_data"))
+        if pat != "chart" and (s.get("visual") or "").strip() and (why := drawn_as(s)):
+            rows.append((sid, "S6 not drawn as asked", why, "each mini-visual line holds what its pattern allows (a stat is one figure or a "
+                         "'from → to'; panels need 2-3 'panel:' lines with one kind of mini-visual each); fix the lines, or pick the "
+                         "pattern that fits them"))
         if pat == "evidence" and not re.search(r"\d", s.get("visual") or ""):
             rows.append((sid, "S4 quote-only proof", (s.get("title") or "")[:70], "prove the claim with a number or picture and let the quote support it; "
                          "with no figure, make it a risk with [DATA NEEDED] or move it to the appendix"))

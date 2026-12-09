@@ -45,5 +45,9 @@ REF = HEAD + "### Slide 2\ntitle: Two services miss\nshow: Army 33 and Air Force
 ok(rules(REF) == [], "bars against a reference line (line=) need no diff bracket")
 ok(rules(GOOD.replace("diff=Target>Mix:+38%", "diff=Target>Mix:+50%")) == ["S5"], "a bracket whose sum doesn't check (dropped by the renderer): S5")
 ok(rules(GOOD.replace("highlight=Mix;", "highlight=Mix; marker=Break-even:2.4;")) == ["S5"], "an unknown chart key (ignored by the renderer): S5")
+PAN = HEAD + "### Slide 2\ntitle: Two builds\nshow: the two builds\npattern: panels\nvisual:\n  - panel: 1 | Now\n  - stat: 3 to 4 to 5 | x\n  - stat: 9 | y\n" + TAIL
+ok("S6" in rules(PAN), "a panels slide whose lines don't fit is flagged S6, not silently drawn as a list")
+PANOK = HEAD + "### Slide 2\ntitle: Two builds\nshow: the two builds\npattern: panels\nvisual:\n  - panel: 1 | Now\n  - stat: 19% → 33% | x\n  - panel: 2 | Next\n  - stat: 9 | y\n" + TAIL
+ok("S6" not in rules(PANOK), "a 'from → to' stat in panels draws as asked: no S6")
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

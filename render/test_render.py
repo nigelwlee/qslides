@@ -256,5 +256,19 @@ ok(_t is None or ("Fraud controls" in _t and "Missing" in _t), "table: rows writ
 _w = chart({"chart_data": "type=stacked; x=Embedded payments,Tokenisation,Pay into wallets,QR code-based payments,Cross-border instant payment,Virtual cards; In use=5,6,7,16,19,22; Expected=32,33,35,33,33,31"})
 ok("Not rendered" not in _w and "Cross-border" in _w and "Cross-..." not in _w, "stacked: long x names wrap onto lines instead of overlapping")
 
+from patterns import panels  # noqa: E402
+_pv = "panel: 1 | Build now\nstat: 39% | expect to add it | focal\npanel: 2 | Build next\nstat: 5–7% → +32–35% | use today → expect to add"
+try:
+    _ph = panels({"visual": _pv, "pattern": "panels"}); _pok = "+32–35%" in _ph
+except Exception as e:
+    _pok = False
+ok(_pok, "panels: a stat written as a change ('5–7% → +32–35%') is drawn as written, not dropped to a text list")
+_many = "; ".join(f"Service {i}={v}" for i, v in enumerate([39, 35, 33, 32, 31, 26, 24, 19], 1))
+_b = chart({"chart_data": f"type=bar; unit=%; highlight=Service 1; diff=Service 2>Service 1:+4; {_many}"})
+ok("+4" in _b and "Not rendered" not in _b and _b.count("<rect") >= 8, "bar: 8 bars with diff= stay horizontal and show the gap marker")
+from slidekit import spread  # noqa: E402
+_sp = spread([300, 302, 304, 100], 21, 40, 310)
+ok(max(_sp) <= 310 and min(abs(a - b) for i, a in enumerate(_sp) for b in _sp[i + 1:]) >= 20.9, "slope labels: spread keeps clustered labels apart and inside the box")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

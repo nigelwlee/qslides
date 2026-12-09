@@ -134,7 +134,7 @@ def chart_data(line):
             data.append((k, v))  # 'Total=40.5' is a bar, not the 'total=+n' annotation
         elif kl in ("type", "unit", "highlight", "x", "series", "axes", "bins", "decreases") + ANNOT:
             meta[kl] = v
-        elif kl in NOT_DATA or not re.search(r"\d|^\s*sub\s*$", v, re.I):
+        elif kl in NOT_DATA or kl.split()[0] in NOT_DATA or not re.search(r"\d|^\s*sub\s*$", v, re.I):
             meta["_ignored"].append(f"{k}={v}")  # 'label=…', 'marker=…', 'note=…': words, not a bar
         else:
             k, v = [x.strip() for x in part.rsplit("=", 1)]
@@ -150,7 +150,7 @@ def chart_data(line):
 
 
 # keys builders write that are not data: drawn elsewhere (label = the subtitle line) or not at all
-NOT_DATA = ("label", "title", "subtitle", "note", "notes", "source", "marker", "markers", "annotation", "callout",
+NOT_DATA = ("label", "title", "subtitle", "note", "notes", "source", "marker", "markers", "annotation", "annotate", "callout",
             "sort", "sorted", "order", "color", "colour", "format", "axis", "legend", "period", "base", "scale")
 
 

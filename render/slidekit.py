@@ -283,8 +283,8 @@ def slope(items, left_lab, right_lab, w, h, lo, hi, fmt):
     x1, x2 = lwl, w - lw
     Y = lambda v: 34 + (hi - v) / (hi - lo) * (h - 54)
     out = [text(x1, 16, left_lab, size, MUTED, "middle", "bold"), text(x2, 16, right_lab, size, MUTED, "middle", "bold")]
-    ly = spread([Y(a) + 6 for _, a, _, _ in items], 21)
-    ry = spread([Y(b) + 6 for _, _, b, _ in items], 21)
+    ly = spread([Y(a) + 6 for _, a, _, _ in items], 21, 40, h - 4)  # kept inside the box: never clipped at the bottom
+    ry = spread([Y(b) + 6 for _, _, b, _ in items], 21, 40, h - 4)
     for k, (lab, a, b, hl) in enumerate(items):
         col = ACCENT if hl else GREY
         sw = 4 if hl else 2.5
@@ -321,14 +321,26 @@ def pie3d(items, w, h):
     return svg(w, h, "".join(out))
 
 
-def spread(ys, gap=15):
-    """Nudge label y positions apart so none are closer than `gap`. Returns list in input order."""
+def spread(ys, gap=15, lo=None, hi=None):
+    """Nudge label y positions apart so none are closer than `gap`. Returns list in input order.
+    With lo/hi, labels pushed past the bottom are pushed back up, and if they still don't fit the gap shrinks:
+    a label is never moved out of the box."""
     order = sorted(range(len(ys)), key=lambda i: ys[i])
+    if hi is not None and lo is not None and len(order) > 1:
+        gap = min(gap, (hi - lo) / (len(order) - 1))
     out = list(ys)
     for k in range(1, len(order)):
         a, b = order[k - 1], order[k]
         if out[b] - out[a] < gap:
             out[b] = out[a] + gap
+    if hi is not None and order and out[order[-1]] > hi:
+        out[order[-1]] = hi
+        for k in range(len(order) - 2, -1, -1):
+            a, b = order[k], order[k + 1]
+            out[a] = min(out[a], out[b] - gap)
+    if lo is not None:
+        for i in order:
+            out[i] = max(out[i], lo)
     return out
 
 
