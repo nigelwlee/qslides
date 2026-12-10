@@ -18,7 +18,7 @@ def ok(cond, what):
 
 
 def rules(md):
-    return [r[1].split()[0] for r in check(parse_specs(md))]
+    return [r[1].split()[0] for r in check(parse_specs(md), recipes=False)]
 
 
 HEAD = "### Slide 1\ntitle: Summary\nshow: the answer\npattern: text-rows\n\n"
