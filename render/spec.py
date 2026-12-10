@@ -1,7 +1,7 @@
 """Parse slide specs (v2 with `pattern:` + `visual:`, and v1 with `layout:` + `body:`). Stdlib only."""
 import re
 
-FIELDS = ("title", "so_what", "show", "relationship", "pattern", "focal", "visual", "side", "layout", "body",
+FIELDS = ("title", "so_what", "show", "relationship", "recipe", "pattern", "focal", "visual", "side", "layout", "body",
           "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver", "label")
 MULTI = ("visual", "side", "body", "numbers", "notes", "vega")
 # visual item lines a builder sometimes writes at the top level, with no 'visual:' above them

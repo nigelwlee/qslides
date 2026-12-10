@@ -339,6 +339,17 @@ except Exception:
     _piok = False
 ok(_piok, "panels: 'panel: 1 | Heading | stat: 96% | caption' on one line draws as a panel, not a text-row fallback")
 
+# ---- vault index: generated from the recipes, never stale; suggest maps a spec's relationship to a recipe
+import vault as _vault  # noqa: E402
+_idx_now = (HERE.parent / "vault" / "INDEX.md").read_text(encoding="utf-8")
+_vault.write_index()
+ok((HERE.parent / "vault" / "INDEX.md").read_text(encoding="utf-8") == _idx_now,
+   "vault/INDEX.md matches the recipes (run: python3 render/vault.py index)")
+ok([r["id"] for r in _vault.suggest("Ranking")][:1] == ["ranked-columns-one-accent"]
+   and not _vault.suggest("Choices against criteria"), "vault suggest: a named relationship picks its recipe, or none")
+ok(parse_specs("### Slide 1\ntitle: A\nrecipe: ranked-columns-one-accent\n")[0].get("recipe") == "ranked-columns-one-accent",
+   "spec: a 'recipe:' line is read")
+
 # ---- vault recipes: every recipe spec renders with no dropped annotation and passes lint (no fix rows)
 import io as _io, contextlib as _cl, re as _re, tempfile as _tf  # noqa: E402
 from lint_slides import lint as _lint  # noqa: E402
