@@ -27,3 +27,13 @@ Each lands behind a test in `render/test_render.py` and the corpus gate (221 dec
 - stacked: a legend too wide for the chart wraps into columns instead of being cut off;
 - stacked: the CAGR / difference label sits over the earlier column at the tallest total's height, reading "CAGR 2020–2030: +31%";
 - mekko: a column name wider than its column drops to a lower row with a leader line instead of being clipped.
+
+**Built for the owner-liked batch (Dec 2026):** horizontal waterfall with chips and notes, brackets over bar runs
+(phase-bands), highlight bands with callouts, axis break on waterfalls, charts in panels (small multiples),
+regions on scatter/bubble, Venn, framework grid, two-row numbered grid, several quotes.
+
+**Still out of reach:**
+- **illustration-callouts** (liked): a picture of a system with callout boxes on leader lines. Route: an owner-supplied
+  image with `callout:` boxes positioned around it.
+- **map-clusters** (liked): a map with cluster circles. Route: none planned; the quote half is `evidence-quotes-pair`.
+- **icons** (several liked slides): icons beside rows or bars are dropped; the recipes work without them.

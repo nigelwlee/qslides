@@ -19,6 +19,7 @@ Annotations: highlight= (accent), line=Label:value (reference line), and on stac
 diff=A>B:+n% and cagr=A>B:+n% on column totals, each recomputed and refused if wrong.
 """
 import hashlib
+import math
 import html
 import json
 import sys
@@ -86,6 +87,21 @@ def _on(fill):
     except ValueError:
         return INK
     return INK if ink >= 4.5 else "white"
+
+
+def _mix(a, b, f):
+    """Colour f of the way from hex a to hex b (linear in RGB)."""
+    ca, cb = [[int(c.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)] for c in (a, b)]
+    return "#" + "".join(f"{round(x + (y - x) * f):02X}" for x, y in zip(ca, cb))
+
+
+def _ratio(a, b):
+    return (max(_lum(a), _lum(b)) + 0.05) / (min(_lum(a), _lum(b)) + 0.05)
+
+
+def _best_text(fill):
+    """Ink or white on a fill: the one with the higher contrast (the one that passes 4.5:1 when only one does)."""
+    return max((INK, "#FFFFFF"), key=lambda c: _ratio(c, fill))
 
 
 def _wrap_words(s, chars):
@@ -157,27 +173,46 @@ def build(meta, data, t, w, h):
                 r["s"] = num(vs[2])
             rows.append(r)
         pad = 1.25 if t == "bubble" else 1.12  # headroom so edge points and their labels are not clipped
-        dom = lambda k: [min(0, min(r[k] for r in rows)), max(r[k] for r in rows) * pad]
-        enc = {"x": {"field": "x", "type": "quantitative", "title": axes[0], "scale": {"domain": dom("x"), "nice": True}},
+        if meta.get("region"):
+            pad += 0.2  # and room above the top points for a region's name
+        def _nice(v):  # round an axis end up to a 1/2/2.5/5 step, as vega's nice would, so our pixel maths matches
+            if v <= 0:
+                return v
+            e = 10 ** math.floor(math.log10(v / 5))
+            step = next(m * e for m in (1, 2, 2.5, 5, 10) if v / (m * e) <= 7)
+            return math.ceil(v / step) * step
+        dom = lambda k: [min(0, min(r[k] for r in rows)), _nice(max(r[k] for r in rows) * pad)]
+        enc = {"x": {"field": "x", "type": "quantitative", "title": axes[0], "scale": {"domain": dom("x"), "nice": False}},
                "y": {"field": "y", "type": "quantitative", "title": axes[1] if len(axes) > 1 else "y",
-                     "scale": {"domain": dom("y"), "nice": True}}}
+                     "scale": {"domain": dom("y"), "nice": False}}}
         col = {"condition": {"test": "datum.hl", "value": ACCENT}, "value": "#9CA3AF"}
         pt = {"mark": {"type": "circle", "opacity": 0.85 if t == "bubble" else 1}, "encoding": {**enc, "color": col}}
         if t == "bubble":
             pt["encoding"]["size"] = {"field": "s", "type": "quantitative", "legend": None, "scale": {"range": [60, 2400]}}
         else:
             pt["encoding"]["size"] = {"value": 90}
-        _place_labels(rows, dom("x"), dom("y"), w - 70, h - 60, t == "bubble")
+        _place_labels(rows, dom("x"), dom("y"), w - 70, h - 60, t == "bubble",
+                      [b for _, b in _region_names(meta, rows, dom("x"), dom("y"), w - 70, h - 60, t == "bubble")])
+        regions = _regions(meta, rows, dom("x"), dom("y"), w - 70, h - 60, t == "bubble")
         offs = {"right": ("left", 9, 0), "left": ("right", -9, 0), "above": ("center", 0, -13), "below": ("center", 0, 14)}
-        if t == "bubble":
-            offs = {k: (al, dx, dy - 22 if k == "above" else dy + 22 if k == "below" else dy) for k, (al, dx, dy) in offs.items()}
+        if t == "bubble":  # labels clear each bubble's own radius: placed at a data-space anchor beside it
+            dxs, dys = dom("x"), dom("y")
+            for r in rows:
+                rad = r["rad"] + 6
+                ox, oy = {"right": (rad, 0), "left": (-rad, 0), "above": (0, -rad - 4), "below": (0, rad + 4)}[r["pos"]]
+                r["lx"] = r["x"] + ox / (w - 70) * (dxs[1] - dxs[0])
+                r["ly"] = r["y"] - oy / (h - 60) * (dys[1] - dys[0])
+            lenc = {"x": {**enc["x"], "field": "lx"}, "y": {**enc["y"], "field": "ly"}}
+            offs = {k: (al, 0, 0) for k, (al, _, _) in offs.items()}
+        else:
+            lenc = enc
         labs = [{"transform": [{"filter": f"datum.pos == '{k}'"}],
                  "mark": {"type": "text", "align": al, "dx": dx, "dy": dy, "baseline": "middle", "fontSize": 16},
-                 "encoding": {**enc, "text": {"field": "name"},
+                 "encoding": {**lenc, "text": {"field": "name"},
                               "fontWeight": {"condition": {"test": "datum.hl", "value": "bold"}, "value": "normal"},
                               "color": {"condition": {"test": "datum.hl", "value": ACCENT_TEXT}, "value": INK}}}
                 for k, (al, dx, dy) in offs.items()]
-        return {**base, "data": {"values": rows}, "layer": [pt] + labs + _ref_layers(meta, "y")}
+        return {**base, "data": {"values": rows}, "layer": regions + [pt] + labs + _ref_layers(meta, "y")}
 
     if t in ("stacked", "stacked100", "area", "heatmap"):
         xs = [x.strip() for x in re.split(r",(?![^()]*\))", meta.get("x", "")) if x.strip()]
@@ -194,7 +229,11 @@ def build(meta, data, t, w, h):
         names = [k for k, _ in ser]
         ax = {"labelAngle": 0}
         horiz = False
-        col_chars = max(1, int((w / len(xs) - 10) / 9.5))  # 16px labels, ~9.5px a character on the safe side
+        # direct series labels (stacked, <=6 series) need room right of the last column; the plot gives it up
+        name_w = max(len(n) for n in names) * 8.6 + 12
+        direct = t in ("stacked", "stacked100") and len(names) <= 6 and (w - name_w - 50) / len(xs) >= 40
+        w_eff = w - (name_w - 28 if direct else 0)
+        col_chars = max(1, int((w_eff / len(xs) - 10) / 9.5))  # 16px labels, ~9.5px a character on the safe side
         if xs and max(len(x) for x in xs) > col_chars:  # names wider than their column: wrap whole words, up to 3 lines
             wrapped = [_wrap_words(x, col_chars) for x in xs]
             if (max(len(wd) for x in xs for wd in x.split()) > col_chars or max(len(l) for l in wrapped) > 3) \
@@ -210,15 +249,20 @@ def build(meta, data, t, w, h):
                              "labelColor": INK, "domain": False, "ticks": False}}
         if t == "heatmap":
             vals = [r["v"] for r in rows]
+            lo_, hi_ = min(vals), max(vals)
+            for r in rows:  # each cell's fill computed here (linear RGB, as the scale draws it), so its text can be
+                f = (r["v"] - lo_) / ((hi_ - lo_) or 1)  # ink or white by real contrast, whichever passes 4.5:1
+                while _ratio(_best_text(_mix("#F3F4F6", ACCENT, f)), _mix("#F3F4F6", ACCENT, f)) < 4.5 and f < 1:
+                    f = min(1, f + 0.02)  # a mid-tone where neither passes: step darker (the order is kept)
+                r["fill"] = _mix("#F3F4F6", ACCENT, f)
+                r["fg"] = _best_text(r["fill"])
             return {**base, "data": {"values": rows}, "layer": [
                 {"mark": "rect", "encoding": {"x": xenc, "y": {"field": "s", "type": "nominal", "sort": names, "title": None},
-                                              "color": {"field": "v", "type": "quantitative", "legend": None,
-                                                        "scale": {"range": ["#F3F4F6", ACCENT]}}}},
+                                              "color": {"field": "fill", "type": "nominal", "legend": None, "scale": None}}},
                 {"mark": {"type": "text", "fontSize": 16},
                  "encoding": {"x": xenc, "y": {"field": "s", "type": "nominal", "sort": names},
                               "text": {"field": "v", "type": "quantitative"},
-                              "color": {"condition": {"test": f"datum.v > {min(vals) + 0.6 * (max(vals) - min(vals))}",
-                                                      "value": "white"}, "value": INK}}}]}
+                              "color": {"field": "fg", "type": "nominal", "scale": None}}}]}
         totals = {x: sum(r["v"] for r in rows if r["x"] == x) for x in xs}
         cols = _colors(names, meta)
         color = {"field": "s", "type": "nominal", "sort": names, "scale": {"domain": names, "range": cols}, **_legend(names, w)}
@@ -240,7 +284,7 @@ def build(meta, data, t, w, h):
                     r["mid"], r["share"] = run + v / 2, r["v"] / totals[x]
                     run += v
             top = 1.0 if norm else max(totals.values())
-            bar_w = 0.62 * (w - 90) / len(xs)
+            bar_w = (0.5 if meta.get("group") else 0.62) * 0.9 * (w_eff - 50) / len(xs)  # the bar's band of a step (10% padding), after the y-axis
             for r in rows:  # a label only where the slice is tall and wide enough to hold it; small slices stay unlabelled
                 txt = f"{r['share']:.0%}" if norm else f"{r['v']:,.10g}"
                 if horiz:  # bars on their side: the slice's length must hold the label, the bar's thickness its height
@@ -250,20 +294,62 @@ def build(meta, data, t, w, h):
                     r["fits"] = ((r["y1"] - r["y0"]) / top * (h - 60) >= 22  # (the legend names them; never merged into a made-up 'other')
                                  and len(txt) * 9.5 + 6 <= bar_w)
                 r["fg"] = _on(cols[names.index(r["s"])])
+            # one precision per chart: '1.0' beside '3.5', never '1'
+            dp = max([len(v.strip().split(".")[1].rstrip("%")) if "." in v else 0 for _, vs in ser for v in vs] + [0])
+            vfmt = f",.{dp}f"
+            direct = direct and not horiz  # label each series beside its segment; no legend to decode
             yenc = {"field": "y1", "type": "quantitative", "title": None,
                     "axis": {"format": "%"} if norm else {"title": unit or None}}
-            layer = [{"mark": {"type": "bar", "width": {"band": 0.62}, "stroke": "white", "strokeWidth": 1},
+            groups = [] if horiz else _series_groups(meta, names)
+            if direct and not groups and all(r["fits"] for r in rows):
+                yenc["axis"] = None  # every segment carries its value: the axis would only repeat them
+            if groups:
+                direct = False  # the right side holds the brackets: the series keep their legend
+            if direct:
+                color = {**color, "legend": None}
+            band = 0.5 if groups else 0.62  # brackets need the gap beside each stack
+            layer = [{"mark": {"type": "bar", "width": {"band": band}, "stroke": "white", "strokeWidth": 1},
                       "encoding": {"x": xenc, "y": yenc, "y2": {"field": "y0"}, "color": color}},
                      {"transform": [{"filter": "datum.fits"}], "mark": {"type": "text", "fontSize": 16},
                       "encoding": {"x": xenc, "y": {"field": "mid", "type": "quantitative"},
                                    "text": {"field": "share" if norm else "v", "type": "quantitative",
-                                            "format": ".0%" if norm else ","},
+                                            "format": ".0%" if norm else vfmt},
                                    "color": {"field": "fg", "type": "nominal", "scale": None}}}]
             if not norm:  # totals on top, think-cell style
                 layer.append({"data": {"values": [{"x": x, "tot": v} for x, v in totals.items()]},
                               "mark": {"type": "text", "dy": -9, "fontWeight": "bold", "fontSize": 16},
                               "encoding": {"x": xenc, "y": {"field": "tot", "type": "quantitative"},
-                                           "text": {"field": "tot", "type": "quantitative", "format": ","}}})
+                                           "text": {"field": "tot", "type": "quantitative", "format": vfmt}}})
+            for gname, gser in groups:  # group=Name:Series A>Series B: a bracket beside each stack with its subtotal
+                gd = []
+                for x in xs:
+                    seg = [r for r in rows if r["x"] == x and r["s"] in gser]
+                    if seg:
+                        sub = sum(r["share"] if norm else r["v"] for r in seg)
+                        gd.append({"x": x, "g0": min(r["y0"] for r in seg), "g1": max(r["y1"] for r in seg),
+                                   "gm": (min(r["y0"] for r in seg) + max(r["y1"] for r in seg)) / 2,
+                                   "t": (f"{sub:.0%}" if norm else f"{sub:,.{dp}f}") + (f" {gname}" if x == xs[-1] and gname else "")})
+                bx = 0.5 + band / 2 + 0.04
+                layer += [{"data": {"values": gd}, "mark": {"type": "rule", "color": MUTED, "strokeWidth": 1.2},
+                           "encoding": {"x": {**xenc, "bandPosition": bx}, "y": {"field": "g0", "type": "quantitative"},
+                                        "y2": {"field": "g1"}}},
+                          {"data": {"values": gd}, "mark": {"type": "text", "align": "left", "dx": 4, "baseline": "middle",
+                                                            "fontSize": 14, "fontWeight": "bold", "color": INK},
+                           "encoding": {"x": {**xenc, "bandPosition": bx}, "y": {"field": "gm", "type": "quantitative"},
+                                        "text": {"field": "t"}}}]
+            if direct:  # series names beside the last column's segments, nudged apart so none touch
+                from slidekit import spread
+                last = xs[-1]
+                segs = [r for r in rows if r["x"] == last]
+                ph = h - 50
+                ypx = [ph * (1 - r["mid"] / top) for r in segs]
+                floor_ = 0 if norm else ph * (1 - totals[last] / top) + 16  # never up into the column's total
+                ypx = spread([max(y, floor_) for y in ypx], 19, floor_, ph)
+                labs = [{"x": last, "name": r["s"], "ly": top * (1 - y / ph)} for r, y in zip(segs, ypx)]
+                layer.append({"data": {"values": labs}, "mark": {"type": "text", "align": "left", "dx": 6, "fontSize": 16,
+                                                                  "baseline": "middle", "color": INK},
+                              "encoding": {"x": {**xenc, "bandPosition": 0.81}, "y": {"field": "ly", "type": "quantitative"},
+                                           "text": {"field": "name"}}})
             if horiz:  # swap the axes: categories down the side, values along; totals sit right of each bar
                 def flip(l):
                     e = l["encoding"]
@@ -356,21 +442,29 @@ def build(meta, data, t, w, h):
     raise SpecError(f"chart type '{t}' not supported")
 
 
-def _place_labels(rows, dx, dy, pw, ph, bubble=False):
+def _place_labels(rows, dx, dy, pw, ph, bubble=False, obstacles=()):
     """Greedy label placement: try right, left, above, below; keep the first spot that clears the boxes
     already placed and the other points. Approximate pixel geometry; good enough to stop overlaps."""
     X = lambda v: (v - dx[0]) / ((dx[1] - dx[0]) or 1) * pw
     Y = lambda v: ph - (v - dy[0]) / ((dy[1] - dy[0]) or 1) * ph
     pts = [(X(r["x"]), Y(r["y"])) for r in rows]
-    boxes = []
+    boxes = list(obstacles)  # e.g. region names, placed first
+    smax = max([r.get("s", 0) for r in rows] + [1e-9])
+    for r in rows:  # a bubble's pixel radius under the size scale (range 60-2400 px², zero-based domain)
+        r["rad"] = ((60 + 2340 * r.get("s", 0) / smax) / math.pi) ** 0.5 if bubble else 5
 
     def box(r, px, py, pos):
+        if bubble:  # measured from the bubble's edge, at the 16px label size
+            lw, lh, g = 8.6 * len(r["name"]) + 4, 18, r["rad"] + 6
+            return {"right": (px + g, py - lh / 2, px + g + lw, py + lh / 2),
+                    "left": (px - g - lw, py - lh / 2, px - g, py + lh / 2),
+                    "above": (px - lw / 2, py - g - 4 - lh, px + lw / 2, py - g - 4),
+                    "below": (px - lw / 2, py + g + 4, px + lw / 2, py + g + 4 + lh)}[pos]
         lw, lh = 7 * len(r["name"]) + 4, 14
-        off = 22 if bubble else 0
         return {"right": (px + 9, py - lh / 2, px + 9 + lw, py + lh / 2),
                 "left": (px - 9 - lw, py - lh / 2, px - 9, py + lh / 2),
-                "above": (px - lw / 2, py - 20 - off, px + lw / 2, py - 6 - off),
-                "below": (px - lw / 2, py + 7 + off, px + lw / 2, py + 21 + off)}[pos]
+                "above": (px - lw / 2, py - 20, px + lw / 2, py - 6),
+                "below": (px - lw / 2, py + 7, px + lw / 2, py + 21)}[pos]
 
     hit = lambda a, b: not (a[2] < b[0] or b[2] < a[0] or a[3] < b[1] or b[3] < a[1])
     order = sorted(range(len(rows)), key=lambda i: not rows[i]["hl"])  # highlight gets first pick
@@ -378,13 +472,99 @@ def _place_labels(rows, dx, dy, pw, ph, bubble=False):
         r, (px, py) = rows[i], pts[i]
         for pos in ("right", "left", "above", "below"):
             b = box(r, px, py, pos)
-            dots = [(qx - 5, qy - 5, qx + 5, qy + 5) for j, (qx, qy) in enumerate(pts) if j != i]
-            if b[0] >= 0 and b[2] <= pw + 20 and not any(hit(b, o) for o in boxes + dots):
+            dots = [(qx - rows[j]["rad"], qy - rows[j]["rad"], qx + rows[j]["rad"], qy + rows[j]["rad"])
+                    for j, (qx, qy) in enumerate(pts) if j != i]
+            inside = b[0] >= 0 and b[2] <= pw + 20 and (not bubble or (b[1] >= 0 and b[3] <= ph - 30))
+            if inside and not any(hit(b, o) for o in boxes + dots):
                 break
         else:
             pos, b = "right", box(r, px, py, "right")
         r["pos"] = pos
         boxes.append(b)
+
+
+def _series_groups(meta, names):
+    """group=Name:Series A>Series C (or A,B) on stacked charts -> [(name, [series])]; the series must be
+    neighbours in the stack, or the bracket would span a segment it doesn't count (dropped with a note)."""
+    out = []
+    find = lambda x: next((n for n in names if n.casefold() == x.strip().casefold()), None)
+    for g in meta.get("group", []):
+        lab, _, rng = g.rpartition(":")
+        if ">" in rng:
+            a, b = [find(x) for x in rng.split(">", 1)]
+            idx = sorted([names.index(a), names.index(b)]) if a and b else None
+            idx = list(range(idx[0], idx[1] + 1)) if idx else None
+        else:
+            got = [find(x) for x in re.split(r",(?![^()]*\))", rng) if x.strip()]
+            idx = sorted(names.index(x) for x in got) if got and all(got) else None
+        if not lab.strip() or not idx or idx != list(range(idx[0], idx[-1] + 1)):
+            print(f"  ANNOTATION DROPPED: group '{g[:40]}' must name neighbouring series (Name:First>Last)", file=sys.stderr)
+            continue
+        out.append((lab.strip(), [names[i] for i in idx]))
+    return out
+
+
+def _region_names(meta, rows, dx, dy, pw, ph, bubble):
+    """[(region, name box px)]: each region's name sits at the top-left of its points, decided before the point
+    labels are placed, so the labels steer around it."""
+    X = lambda v: (v - dx[0]) / ((dx[1] - dx[0]) or 1) * pw
+    Y = lambda v: ph - (v - dy[0]) / ((dy[1] - dy[0]) or 1) * ph
+    smax = max([r.get("s", 0) for r in rows] + [1e-9])
+    rad = lambda r: ((60 + 2340 * r.get("s", 0) / smax) / math.pi) ** 0.5 if bubble else 5
+    out = []
+    for g in meta.get("region", []):
+        lab, _, lst = g.partition(":")
+        want = {x.strip() for x in re.split(r",(?![^()]*\))", lst) if x.strip()}
+        pts = [r for r in rows if r["name"] in want]
+        if not pts:
+            continue
+        x = max(0, min(X(r["x"]) - rad(r) for r in pts) - 10) + 10
+        y = max(0, min(Y(r["y"]) - rad(r) for r in pts) - 32) + 8
+        out.append((lab.strip(), (x, y, x + 8.8 * len(lab.strip()) + 6, y + 18)))
+    return out
+
+
+def _regions(meta, rows, dx, dy, pw, ph, bubble):
+    """region=Name:A,B,C (repeatable): a soft ellipse around the named points with the region's name at its top.
+    Drawn as a custom-path point at the points' centre (so it sits in data space); its radii come from the
+    points' pixel spread. A region naming a point that isn't there is dropped with a note."""
+    import slidekit
+    out = []
+    X = lambda v: (v - dx[0]) / ((dx[1] - dx[0]) or 1) * pw
+    Y = lambda v: ph - (v - dy[0]) / ((dy[1] - dy[0]) or 1) * ph
+    names = [r["name"] for r in rows]
+    smax = max([r.get("s", 0) for r in rows] + [0])
+    for g in meta.get("region", []):
+        lab, _, lst = g.partition(":")
+        want = [x.strip() for x in re.split(r",(?![^()]*\))", lst) if x.strip()]
+        pts = [r for r in rows if r["name"] in want]
+        if not lab.strip() or not want or len(pts) != len(want):
+            print(f"  ANNOTATION DROPPED: region '{g[:40]}' names a point that isn't on the chart", file=sys.stderr)
+            continue
+        # a tight rounded box around the points and their labels (labels sit to the right of each point), with the
+        # region's name in its top-left corner: tight enough that two regions don't swallow each other
+        rr = lambda r: r.get("rad") or (((60 + 2340 * r.get("s", 0) / smax) / math.pi) ** 0.5 if bubble and smax else 6)
+        lw = lambda r: 8.6 * len(r["name"]) + 10
+        ext = lambda r, side: rr(r) + (lw(r) if r.get("pos", "right") == side else 0)
+        x0 = max(0, min(X(r["x"]) - ext(r, "left") for r in pts) - 10)
+        x1 = min(pw, max(X(r["x"]) + ext(r, "right") for r in pts) + 10)
+        nb = dict(_region_names(meta, rows, dx, dy, pw, ph, bubble)).get(lab.strip())
+        y0 = max(0, min([Y(r["y"]) - rr(r) - (24 if r.get("pos") == "above" else 0) for r in pts] + [nb[1] + 22 if nb else 1e9]) - 32)
+        x0 = min(x0, nb[0] - 10) if nb else x0
+        y1 = min(ph, max(Y(r["y"]) + rr(r) + (20 if r.get("pos") == "below" else 0) for r in pts) + 10)
+        dv = lambda px, py: (dx[0] + px / pw * (dx[1] - dx[0]), dy[0] + (ph - py) / ph * (dy[1] - dy[0]))
+        (ax, ay), (bx, by) = dv(x0, y0), dv(x1, y1)
+        out.append({"data": {"values": [{"x": ax, "x2": bx, "y": ay, "y2": by}]},
+                    "mark": {"type": "rect", "clip": True, "cornerRadius": 10, "color": slidekit.LIGHT, "opacity": 0.6},
+                    "encoding": {"x": {"field": "x", "type": "quantitative"}, "x2": {"field": "x2"},
+                                 "y": {"field": "y", "type": "quantitative"}, "y2": {"field": "y2"}}})
+        nx, ny = dv(*nb[:2]) if nb else (ax, ay)
+        out.append({"data": {"values": [{"x": nx, "y": ny, "t": lab.strip()}]},
+                    "mark": {"type": "text", "align": "left", "baseline": "top", "fontSize": 15,
+                             "fontWeight": "bold", "color": INK},
+                    "encoding": {"x": {"field": "x", "type": "quantitative"}, "y": {"field": "y", "type": "quantitative"},
+                                 "text": {"field": "t"}}})
+    return out
 
 
 def _check_sum(rows):

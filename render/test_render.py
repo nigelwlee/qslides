@@ -370,7 +370,8 @@ _idx_now = (HERE.parent / "vault" / "INDEX.md").read_text(encoding="utf-8")
 _vault.write_index()
 ok((HERE.parent / "vault" / "INDEX.md").read_text(encoding="utf-8") == _idx_now,
    "vault/INDEX.md matches the recipes (run: python3 render/vault.py index)")
-ok({r["id"] for r in _vault.suggest("Ranking")} == {"ranked-columns-one-accent", "ranked-bars-leader"}
+ok({r["id"] for r in _vault.suggest("Ranking")} == {"ranked-columns-one-accent", "ranked-bars-leader",
+                                                   "ranked-bars-groups-reference", "ranked-bars-bands-callouts"}
    and [r["id"] for r in _vault.suggest("Choices against criteria")][:1] == ["the-ask-decision-table"]
    and not _vault.suggest("zzz"), "vault suggest: a named relationship picks its recipes, or none")
 _rels = {r["rel"] for r in _vault.load()}
@@ -380,6 +381,11 @@ _qm = (HERE.parent / "QUARTERMASTER.md").read_text(encoding="utf-8")
 ok(_vault.MENU_START not in _qm or _vault.menu() in _qm, "QUARTERMASTER.md layout menu matches the recipes (run: python3 render/vault.py index)")
 ok(parse_specs("### Slide 1\ntitle: A\nrecipe: ranked-columns-one-accent\n")[0].get("recipe") == "ranked-columns-one-accent",
    "spec: a 'recipe:' line is read")
+
+# ---- L13 chart header (vault/ANATOMY.md): a chart needs a chart title and a units line
+_h = lambda vis: spec_checks([{"id": "2", "title": "t", "pattern": "chart", "chart_data": "type=bar; A=1; B=2", "visual": vis}]).get("2", [])
+_r13 = [[r["sev"] for r in _h(v) if r["rule"].startswith("L13")] for v in ("", "- label: Sales", "- label: Sales by region | $M, 2025")]
+ok(_r13 == [["fix"], ["polish"], []], f"lint L13: no header is a fix, a header without units is polish, title | units passes (got {_r13})")
 
 # ---- vault recipes: every recipe spec renders with no dropped annotation and passes lint (no fix rows)
 import io as _io, contextlib as _cl, re as _re, tempfile as _tf  # noqa: E402
@@ -394,6 +400,102 @@ for _rp in sorted((HERE.parent / "vault" / "recipes").glob("*.md")):
     _fix = [f["rule"] for k, fs in _res.items() if not k.startswith("__cov_") for f in fs if f["sev"] == "fix"]
     ok(not _fix and "DROPPED" not in _err.getvalue(),
        f"vault recipe {_rp.stem}: renders clean and passes lint ({_fix[:1] or _err.getvalue().strip()[:80]})")
+
+# ---- reference redraws (Dec 2026): groups, horizontal waterfall, bands/callouts/col2, axis break
+import patterns as _P  # noqa: E402
+def _quiet(f, *a):
+    e = io.StringIO()
+    with contextlib.redirect_stderr(e):
+        try:
+            r = f(*a)
+        except SpecError as x:
+            r = "SPECERROR " + str(x)
+    return r, e.getvalue()
+_g, _e = _quiet(chart, {"chart_data": "type=column; Item A=10; Item B=20; Item C=5; group=Group 1: 30:Item A>Item B"})
+ok(">Group 1: 30<" in _g and "SPECERROR" not in _g, "group=: a bracket over a run of columns with its (checked) subtotal label")
+_g, _e = _quiet(chart, {"chart_data": "type=column; Item A=10; Item B=20; Item C=5; group=Group 1: 31:Item A>Item B"})
+ok("Group 1" not in _g and "DROPPED" in _e and ">20<" in _g, "group=: a subtotal that doesn't sum is dropped; the chart is drawn")
+_g, _e = _quiet(chart, {"chart_data": "type=waterfall; unit=%; Step-one A=+10; Step B=+15; Step C=+5; end=Total; group=Group 2: 25%:Step-one A>Step B"})
+ok(">Group 2: 25%<" in _g, "group=: brackets over waterfall steps (a hyphen in a label is not a range)")
+_g, _ = _quiet(chart, {"chart_data": "type=waterfall; start=Year 1:1000; A=+50; B=-30; C=+10; end=Year 2"})
+_gn, _ = _quiet(chart, {"chart_data": "type=waterfall; start=Year 1:1000; A=+50; B=-30; C=+10; end=Year 2; break=none"})
+ok(_g.count("stroke-width='3' fill='none'") == 2 and "1,000" in _g and "1,030" in _g and "stroke-width='3' fill='none'" not in _gn,
+   "waterfall: large start, small steps -> axis break marks on the start and end bars (break=none turns it off)")
+_wh, _e = _quiet(chart, {"chart_data": "type=waterfall; orient=h; decreases=bad; start=Year 1:100; Item A=-10; Item B=+30; end=Year 2; total=+20; "
+                                        "chip.Item A=-10%; note.Item A=Note, by: 2 parts; note.Item B=Growth; group=Group 1:Item A>Item B"})
+ok(all(x in _wh for x in (">Note, by: 2 parts<", ">−10%<", ">Group 1<", ">Year 2<", "(+20 net)", ">−10<")) and "DROPPED" not in _e,
+   "waterfall orient=h: rows with notes (comma, colon, digit kept), % chips, a group bracket and the checked net change")
+_wd, _ = _quiet(chart, {"chart_data": "type=waterfall; orient=h; start=Total:100; Part A=-60; Part B=-40"})
+ok(">60<" in _wd and "−60" not in _wd and ">Total<" in _wd and _wd.count("<rect") == 3,
+   "waterfall orient=h: a start split into parts ending at zero is a decomposition (no end bar, unsigned parts)")
+_bp, _e = _quiet(chart, {"chart_data": "type=bar; unit=%; Item A=15; Item B=12; Item C=9; Item D=6; ref=Average:10; "
+                                        "band=Item A,Item C:Callout, with: 2 rows; col2=Rank:1,2,3,4; group=Group 1:Item A>Item B; group=Group 2:Item C>Item D"})
+ok(all(x in _bp for x in (">Callout, with: 2", ">Rank<", ">Group 2<", "Average: 10%")) and _bp.count(f"fill='{_P.SOFT}'") == 2
+   and "DROPPED" not in _e, "bars: band= with a callout, col2=, group= and ref=Name:value all draw")
+_bp, _e = _quiet(chart, {"chart_data": "type=bar; Item A=15; Item B=12; col2=Rank:1,2,3"})
+ok("DROPPED" in _e and ">Rank<" not in _bp, "bars: a col2 with the wrong count of values is dropped, not misaligned")
+_hm = vegalite.build(*chart_data("type=heatmap; x=A,B,C,D,E; S1=84,41,57,39,65; S2=86,73,48,50,40; S3=86,61,45,34,67"), "heatmap", 700, 300)
+_cells = [r for r in _hm["data"]["values"]]
+ok(all(theme.contrast(r["fg"], r["fill"]) >= 4.5 for r in _cells), "heatmap: cell text is ink or white, whichever passes 4.5:1 on its fill")
+
+# ---- reference redraws: chart panels, regions, matrix labels, pillar grid, stacked direct labels, quotes, venn, framework
+import json as _json, re as _re  # noqa: E402
+_V = lambda ls: "\n".join("- " + x for x in ls)
+_pn = {"pattern": "panels", "visual": _V(["panel: 1 | Share by segment | % of total | width=40%",
+                                       "chart: type=column; Group A=55; Group B=60",
+                                       "panel: 2 | Score by group | index | arrow",
+                                       "chart: type=bar; Item A=3; Item B=7"])}
+_ph, _e = _quiet(PATTERNS["panels"], _pn)
+ok("SPECERROR" not in str(_ph) and all(x in _ph for x in (">Share by segment<", ">Score by group<", ">% of total<", ">55<", ">7<")),
+   "panels: each panel holds its own chart under a title and units line")
+_ws = [float(x) for x in _re.findall(r"<svg[^>]*?width='([\d.]+)'", _ph) if float(x) > 100]
+ok(len(_ws) >= 2 and 0.3 < _ws[0] / sum(_ws[:2]) < 0.5, f"panels: width=40% sizes the first chart panel ({_ws[:2]})")
+from spec import words as _words  # noqa: E402
+ok(_words(_pn) < 12, "panels: a chart: line's data is not counted as live words")
+_rb = vegalite.build(*chart_data("type=bubble; axes=X,Y,Size; region=Region 1:A,B; region=Region 2:C,Z; A=10,10,5; B=20,15,5; C=70,60,5; D=80,70,5"), "bubble", 900, 500)
+_rj = _json.dumps(_rb)
+ok("Region 1" in _rj and '"cornerRadius"' in _rj and "Region 2" not in _rj, "region=: a rounded box around its points; a region naming a missing point is dropped")
+# region names are placed before the point labels, so no label lands on a name
+_rn = [b for _, b in vegalite._region_names(*[chart_data("type=bubble; region=R one:A,B; A=10,80,5; B=20,90,5")[0]],
+        [{"name": "A", "x": 10, "y": 80, "s": 5}, {"name": "B", "x": 20, "y": 90, "s": 5}], [0, 100], [0, 120], 600, 300, True)]
+ok(len(_rn) == 1 and _rn[0][2] > _rn[0][0], f"region=: its name box is reserved before labels ({_rn})")
+_mx = {"pattern": "matrix", "visual": _V(["axes: X | Y", "quadrant: Q one | Q two | Q three | Q four"]
+       + [f"item: Item {c} | {x} | {y}" for c, x, y in zip("ABCDEFGHI", (6, 6.4, 7, 6.6, 7.6, 2, 2.4, 3, 8), (8.5, 7.6, 7.2, 3.2, 2.4, 8, 8.4, 2, 9))])}
+_ms = PATTERNS["matrix"](_mx)
+_boxes = []
+for _a, _t in _re.findall(r"<text([^>]*)>([^<]+)</text>", _ms):
+    _x, _y = float(_re.search(r"x='([-\d.]+)'", _a).group(1)), float(_re.search(r"y='([-\d.]+)'", _a).group(1))
+    _fs = float((_re.search(r"font-size='([\d.]+)'", _a) or _re.search(r"font-size:([\d.]+)", _a)).group(1))
+    _w = _P.tw(_t, _fs, "bold" in _a)
+    _anc = (_re.search(r"text-anchor='(\w+)'", _a) or [None, "start"])[1]
+    _x0 = _x - _w if _anc == "end" else _x - _w / 2 if _anc == "middle" else _x
+    _boxes.append((_t, _x0, _y - _fs * 0.75, _x0 + _w, _y + _fs * 0.2))
+_ov = [(a[0], b[0]) for i, a in enumerate(_boxes) for b in _boxes[i + 1:]
+       if a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4]]
+ok(len(_boxes) >= 13 and not _ov, f"matrix: 9 items and 4 quadrant names place without text overlaps ({_ov[:3]})")
+_pl = PATTERNS["pillars"]({"pattern": "pillars", "visual": _V([f"pillar: Item {i}" for i in range(1, 11)])})
+ok(all(f">Item {i}<" in _pl for i in range(1, 11)) and ">10<" in _pl, "pillars: 10 items wrap into a numbered two-row grid")
+_sk = vegalite.build(*chart_data("type=stacked; x=Year 1,Year 2,Year 3; Seg A=1,1.5,2; Seg B=3.5,3,2.5"), "stacked", 900, 500)
+_sj = _json.dumps(_sk)
+ok('"legend": null' in _sj and '"Seg A"' in _sj and ",.1f" in _sj, "stacked (<=6 series): series named beside the bars, no legend, one decimal everywhere ('1.0')")
+_sg, _e = _quiet(lambda: _json.dumps(vegalite.build(*chart_data("type=stacked100; x=B1,B2; No=50,60; Maybe=40,30; Yes=10,10; group=Open:Maybe>Yes"), "stacked100", 900, 500)))
+ok('"40% Open"' in _sg and '"50%"' in _sg and "DROPPED" not in _e, "stacked group=: a subtotal bracket beside each stack (sum of the named series)")
+_sg, _e = _quiet(lambda: _json.dumps(vegalite.build(*chart_data("type=stacked100; x=B1,B2; No=50,60; Maybe=40,30; Yes=10,10; group=Odd:No,Yes"), "stacked100", 900, 500)))
+ok("DROPPED" in _e and "Odd" not in _sg, "stacked group=: series that aren't neighbours in the stack are dropped")
+_qv = PATTERNS["evidence"]({"pattern": "evidence", "visual": _V(["quote: First thing said.", "by: Person one", "quote: Second thing said.", "by: Person two"])})
+ok(all(x in _qv for x in ("First thing said.", "Person one", "Second thing said.", "Person two"))
+   and _qv.index("Person one") < _qv.index("Second thing said."), "evidence: 2 quotes, each followed by its own attribution")
+_vn = PATTERNS["venn"]({"pattern": "venn", "visual": _V(["set: Set A | Note one", "set: Set B", "set: Set C", "overlap: 1+2 | Pair AB", "center: Core | Note two | focal"])})
+ok(_vn.count("<circle") >= 3 and all(x in _vn for x in (">Set A<", ">Pair AB<", ">Core<", ">Note one<", ">Note two<")),
+   "venn: three circles, names in their regions, callouts tied by leaders")
+ok("SPECERROR" in str(_quiet(PATTERNS["venn"], {"pattern": "venn", "visual": _V(["set: A", "set: B"])})[0]), "venn: needs exactly three sets")
+_fw = PATTERNS["framework"]({"pattern": "framework", "visual": _V(["column: Col A | Col B", "box: 1 | Box one | Line one", "box: 2 | Box two", "span: Shared row"])})
+ok(all(x in _fw for x in ("Col A", "Col B", "Box one", "Line one", "Box two", "Shared row")), "framework: column heads, stacked boxes and a full-width row")
+
+_bb = vegalite.build(*chart_data("type=bubble; axes=X,Y,Size; A=10,10,50; B=20,15,5; C=70,60,20; D=80,70,5"), "bubble", 900, 500)
+_bv = _bb["data"]["values"]
+ok(all("lx" in r and abs(r["lx"] - r["x"]) / 100 * 830 + abs(r["ly"] - r["y"]) / 87.5 * 440 >= r["rad"] for r in _bv)
+   and len({round(r["rad"]) for r in _bv}) > 1, "bubble: each label sits clear of its own bubble's radius (big bubbles push labels further)")
 
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

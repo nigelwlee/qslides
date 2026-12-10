@@ -18,6 +18,9 @@ Checks (thresholds from board-style; contrast and tell detection adapted from th
   L9 thumbnail   an image cropped to <60% of itself, or a whole page shrunk below 45%: unreadable at slide size
   L10 banner     a `top:` banner that mostly repeats the title
   L11 text-only  more than one main slide whose only visual is words (polish)
+  L13 chart header a chart slide with no `label: Chart title | units` (fix if no label at all; polish if the
+                 label has no units line): readers need what is measured and in what units (vault/ANATOMY.md)
+  L14 legend     a chart legend with 4 or fewer entries: label the series directly (polish)
   L12 layout run three main slides in a row with the same layout (fix), or two adjacent non-chart slides with the
                  same layout (polish): a deck that repeats one layout reads as a template, not an argument
 """
@@ -136,7 +139,7 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
   // L6 coloured word in the title
   const t = panel.querySelector('.t');
   if (t) { const tc = getComputedStyle(t).color; t.querySelectorAll('span,b,em,strong,mark').forEach(s => {
-    if (s.classList.contains('sub')) return;
+    if (s.closest('.sub')) return;  // the subtitle / chart header has its own colours
     if (getComputedStyle(s).color !== tc) add('fix','L6 coloured title word', s.textContent, 'one colour for the whole title'); }); }
   // L8 rotated text (axis titles, labels): readers tilt their heads; chart-craft.md says keep text horizontal
   panel.querySelectorAll('svg text').forEach(tx => {
@@ -144,6 +147,11 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
       const m = /rotate\(\s*(-?[\d.]+)/.exec(a.getAttribute('transform') || '');
       if (m && Math.abs(parseFloat(m[1])) % 360 > 1) { add('fix','L8 rotated text', tx.textContent, 'keep text horizontal: horizontal bars, or the axis name above the axis'); break; }
     } });
+  // L14 legend where direct labels would do: a chart legend with 4 or fewer entries makes the reader match colours
+  panel.querySelectorAll('svg .role-legend').forEach(lg => {
+    const n = lg.querySelectorAll('.role-legend-label').length;
+    if (n && n <= 4) add('polish','L14 legend, not direct labels', n + ' legend entries', 'label each series on the chart (at its line end or beside its segment) and drop the legend');
+  });
   // L3 accent footprint + L7 tokens
   let acc = 0; const counted = []; const off = new Set();
   panel.querySelectorAll('*').forEach(el => {
@@ -242,6 +250,14 @@ def spec_checks(slides):
         wordy = pat in ("text-rows", "evidence") or (pat == "pillars" and not re.search(r"\d|image=", vis))
         if wordy and not sid.startswith("A"):
             text_only.append(sid)
+        if pat == "chart" and not sid.startswith("A"):  # L13 chart header (vault/ANATOMY.md)
+            lab = next((p for r, p, _ in it if r == "label"), None) or (s["label"].split("|") if s.get("label") else None)
+            if not lab:
+                out.setdefault(sid, []).append({"sev": "fix", "rule": "L13 no chart header", "quote": (s.get("chart_data") or "")[:70],
+                                                "fix": "add `label: Chart title | units` (what is measured, then units and period)"})
+            elif len([x for x in lab if x.strip()]) < 2:
+                out.setdefault(sid, []).append({"sev": "polish", "rule": "L13 chart header without units line", "quote": lab[0][:70],
+                                                "fix": "write `label: Chart title | units, period` so the units sit on their own line"})
     out = _layout_runs(slides, out)
     if len(text_only) > 1:
         for sid in text_only[:-1]:  # the last is often the ask, which may be rows of text

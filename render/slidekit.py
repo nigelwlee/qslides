@@ -34,6 +34,8 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good .t {{ position: absolute; left: 36px; right: 36px; top: 26px;
             font-size: 22px; font-weight: 700; line-height: 1.25; }}
 .good .sub {{ display: block; font-size: 16px; font-weight: 400; line-height: 1.3; color: {MUTED}; margin-top: 6px; }}
+.good .sub .ct {{ display: block; font-weight: 700; color: {INK}; margin-top: 4px; }}
+.good .sub .un {{ display: block; font-size: 14px; color: {MUTED}; }}
 .good .c {{ position: absolute; left: 36px; right: 36px; top: 112px; bottom: 44px; }}
 .good .c > svg, .good .c > div > svg {{ display: block; }}  /* no inline descender gap under a full-height chart */
 .good .src {{ position: absolute; left: 36px; right: 60px; bottom: 16px; font-size: 10px; line-height: 1.25; text-wrap: balance; color: {MUTED}; }}  /* stops short of the page number; a long source wraps upward */
@@ -57,7 +59,11 @@ def page(before, after):
 
 
 def good(title, content, source, pg, sub="", top=None):
-    sub_html = f"<span class='sub'>{esc(sub)}</span>" if sub else ""
+    if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
+        ct, unit = sub.split(" | ", 1)
+        sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
+    else:
+        sub_html = f"<span class='sub'>{esc(sub)}</span>" if sub else ""
     top_css = f" style='top:{top}px'" if top and top != 112 else ""
     return (f"<div class='panel good'><div class='t'>{esc(title)}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div><div class='src'>Source: {esc(source)}</div>"

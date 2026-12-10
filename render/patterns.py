@@ -443,8 +443,13 @@ def _chart(meta, data, t, w, h):
             calc = num(meta["start"].split(":")[1]) + sum(num(v) for _, v in data if not is_sub(v))
             check(e_val, calc, f"waterfall end '{e_lab}'")
             meta.setdefault("end", e_lab)
-        return ann_waterfall(meta, [(k, v.strip().lower().replace(" ", "") if is_sub(v) else num(v)) for k, v in data], w, h)
+        steps = [(k, v.strip().lower().replace(" ", "") if is_sub(v) else num(v)) for k, v in data]
+        if str(meta.get("orient", "")).strip().lower().startswith("h"):
+            return waterfall_h(meta, steps, w, h)
+        return ann_waterfall(meta, steps, w, h)
     if t == "bar":
+        if any(meta.get(k) for k in ("group", "band", "col2", "note", "chip")):
+            return bars_plus(meta, [(k, num(v)) for k, v in data], w, h)
         if meta["cagr"] or (meta["diff"] and len(data) <= 6):  # few bars: columns, where the bracket reads best
             print("  NOTE: type=bar with diff= or cagr= drawn as columns, so the bracket shows", file=sys.stderr)
             return ann_columns(meta, [(k, num(v)) for k, v in data], w, h)
@@ -520,7 +525,7 @@ def ann_columns(meta, data, w, h):
     ann_space = 46 * (len(meta["diff"]) + len(meta["cagr"]))
     slot = w / n
     xl, xrows = _xlabels(labels, slot)  # category labels wrap to the slot, or stagger on two rows when crowded
-    top, bottom = 30 + ann_space, 8 + 19 * xrows
+    top, bottom = 30 + ann_space + _bracket_room(meta, w, n), 8 + 19 * xrows
     lines = [(l.split(":")[0], num(l.split(":")[1])) for l in meta["line"]]
     hi = max([0] + [v for _, v in data] + [v for _, v in lines]) * 1.05
     lo = min([0] + [v for _, v in data] + [v for _, v in lines]) * 1.05
@@ -549,6 +554,9 @@ def ann_columns(meta, data, w, h):
         out.append(text(X(i), y - 7 if v >= 0 else y + 19, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal", ND))
         out += _xlabel_svg(xl[i], X(i), base, w, INK if focal else MUTED, focal)
     out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
+    if meta.get("group"):  # group=Label:A>C: a bracket over a run of columns (a stated subtotal is checked)
+        out += _col_brackets(_group_spans(meta, labels, [v for _, v in data]), X, bw,
+                             [min(Y(v), Y(0)) - 23 for _, v in data], slot)
     if lo < 0 and not any(v == 0 for _, v in lines):  # bars both sides of zero: say where zero is, as the line chart does
         zl = fmt_num(0, unit)
         zw = tw(zl, F_BODY) + 10
@@ -649,12 +657,18 @@ def ann_waterfall(meta, steps, w, h):
     n = len(bars)
     slot = w / n
     xl, xrows = _xlabels([k for k, _, _, _ in bars], slot)
-    top = 62 if meta.get("total") else 30
+    top = (62 if meta.get("total") else 30) + _bracket_room(meta, w, n)
     bottom = 8 + 19 * xrows
     hi = max(0, max(max(a, b) for _, a, b, _ in bars)) * 1.04
     lo = min(0, min(min(a, b) for _, a, b, _ in bars))
     if lo < 0:  # a running total below zero: the scale reaches down to it, with room for the value under that bar
         lo -= (hi - lo) * 0.12
+    # big start/end, small steps: the scale starts at a break value so the steps get the height (break marks on totals)
+    brk = _auto_break(meta, s_val, [b for _, _, b, _ in bars] + [a for _, a, _, k in bars if k == "step"],
+                      [v for _, v in steps if not isinstance(v, str)]) if start and lo >= 0 else 0.0
+    if brk:
+        lo = brk
+        hi = max(max(a, b) for _, a, b, _ in bars) + (max(max(a, b) for _, a, b, _ in bars) - brk) * 0.04
     ph = h - top - bottom
     Y = lambda v: top + ph - (v - lo) / (hi - lo) * ph
     bw = min(slot * 0.6, 110)
@@ -671,9 +685,11 @@ def ann_waterfall(meta, steps, w, h):
             down = RED if meta.get("decreases", "").strip().lower() == "bad" else MUTED
             col = ACCENT if focal else (down if b < a else GREY)
             label = signed(b - a, unit)
-        y0, y1 = Y(max(a, b)), Y(min(a, b))
+        y0, y1 = Y(max(a, b)), Y(max(min(a, b), lo) if brk else min(a, b))
         cols_.append(col)
         out.append(f"<rect {ND} x='{x:.1f}' y='{y0:.1f}' width='{bw:.1f}' height='{max(1.5, y1 - y0):.1f}' fill='{col}'/>")
+        if brk and kind == "base":  # truncated total: break marks near its foot
+            out.append(_break_marks(X(i), y1 - 18, False))
         below = max(a, b) <= 0 and lo < 0  # a bar wholly under zero carries its value underneath
         out.append(text(X(i), y1 + 19 if below else y0 - 7, label, F_BODY, ACCENT if focal else INK, "middle",
                         "bold" if focal or kind == "base" else "normal"))
@@ -681,7 +697,11 @@ def ann_waterfall(meta, steps, w, h):
         if i < n - 1:
             nxt = b if kind == "step" else b
             out.append(f"<line x1='{x + bw:.1f}' x2='{X(i + 1) - bw / 2:.1f}' y1='{Y(nxt):.1f}' y2='{Y(nxt):.1f}' stroke='{MUTED}' stroke-dasharray='3,3'/>")
-    out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
+    out.append(f"<line x1='0' x2='{w}' y1='{Y(max(0, lo)):.1f}' y2='{Y(max(0, lo)):.1f}' stroke='{MUTED}'/>")
+    if meta.get("group"):  # group=Label:A>C over a run of steps; a stated subtotal is checked against the steps
+        keys = [k for k, _, _, _ in bars]
+        out += _col_brackets(_group_spans(meta, keys, [b - a for _, a, b, _ in bars]), X, bw,
+                             [Y(max(a, b)) - 23 for _, a, b, _ in bars], slot)
     if meta.get("total"):  # the change start -> end; a stated end total ('total=40.55') is accepted too
         try:
             if not start:
@@ -693,7 +713,7 @@ def ann_waterfall(meta, steps, w, h):
                 check(meta["total"], end, "waterfall total")  # it is the end value, already labelled on its bar
         except SpecError as e:
             print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
-    if any(min(a, b) < 0 for _, a, b, _ in bars):  # a hidden base can't carry a bar below zero: shapes only
+    if brk or any(min(a, b) < 0 for _, a, b, _ in bars):  # a hidden base can't carry a bar below zero (or a break): shapes only
         return svg(w, h, "".join(out))
     return native(svg(w, h, "".join(out)), {
         "kind": "stacked", "box": [0, top, w, ph], "max": hi, "gap": round((slot - bw) / bw * 100),
@@ -868,6 +888,316 @@ def ann_bars(meta, data, w, h):
                                "bold": [_is_hl(k, hl) for k, _ in rev]} if short else None}]}), w, h)
 
 
+# ------------------------------------------------------------------ opt-in extras: groups (brackets), bands, notes
+F_SMALL = 14  # secondary text in a chart (notes, callouts, column headers, chips); never under 12px
+
+
+def _drop(msg):
+    print(f"  ANNOTATION DROPPED: {msg}", file=sys.stderr)
+
+
+def _rows_named(spec, keys):
+    """'Item A>Item C' (a run), 'A,B,C' (a list) or 'A' -> sorted row indices, or None if any name is unknown."""
+    if ">" in spec:
+        ends = [resolve(p.strip(), keys) for p in spec.split(">", 1)]
+        if not all(ends):
+            return None
+        a, b = sorted(keys.index(e) for e in ends)
+        return list(range(a, b + 1))
+    names = [resolve(p, keys) for p in split_list(spec)]
+    return sorted({keys.index(r) for r in names}) if names and all(names) else None
+
+
+def _group_spans(meta, keys, vals):
+    """group=Label:First>Last (repeatable) -> [(i0, i1, label)]. A subtotal written in the label ('Core: 24%')
+    is checked against the sum of the run's values, and the bracket is dropped if it doesn't hold."""
+    out = []
+    for g in meta.get("group", []):
+        lab, _, rng = g.rpartition(":")
+        idx = _rows_named(rng, keys) if lab.strip() else None
+        if not idx:
+            _drop(f"group '{g[:50]}' names no run of bars (write group=Label:First item>Last item)")
+            continue
+        i0, i1 = idx[0], idx[-1]
+        m = re.search(r":\s*([-+−]?[$€£]?[\d.,]+)\s*(%|pp)?\s*$", lab)
+        if m and vals is not None:
+            calc = sum(vals[i0:i1 + 1])
+            try:
+                try:
+                    check(m.group(1).replace("$", "").replace("€", "").replace("£", ""), calc, f"group '{lab.strip()}'")
+                except SpecError:
+                    check(m.group(1).replace("$", "").replace("€", "").replace("£", ""), abs(calc), f"group '{lab.strip()}'")
+            except SpecError as e:
+                _drop(e)
+                continue
+        out.append((i0, i1, lab.strip()))
+    return out
+
+
+def _col_brackets(spans, X, bw, tops, slot):
+    """A thin bracket over a run of columns, its label above; tops[i] = the y of column i's value label top."""
+    out = []
+    for i0, i1, lab in spans:
+        x0, x1 = X(i0) - bw / 2, X(i1) + bw / 2
+        y = min(tops[i0:i1 + 1]) - 8
+        mid = (x0 + x1) / 2
+        out.append(f"<path d='M{x0:.1f},{y + 6:.1f} V{y:.1f} H{x1:.1f} V{y + 6:.1f} M{mid:.1f},{y:.1f} V{y - 5:.1f}' "
+                   f"fill='none' stroke='{MUTED}' stroke-width='1.2'/>")
+        lines = _wrap(lab, max(6, int((x1 - x0 + slot * 0.7) / (F_BODY * 0.55))))
+        for j, ln in enumerate(lines):
+            out.append(text(mid, y - 11 - (len(lines) - 1 - j) * 19, ln, F_BODY, INK, "middle", "bold"))
+    return out
+
+
+def _bracket_room(meta, w, n):
+    """Height the group labels need above the columns (0 when there are none)."""
+    if not meta.get("group"):
+        return 0
+    slot = w / max(n, 1)
+    lines = max(len(_wrap(g.rpartition(":")[0], max(6, int(slot * 2 / (F_BODY * 0.55))))) for g in meta["group"])
+    return 22 + 19 * min(lines, 3)
+
+
+def _break_marks(x, y, horizontal):
+    """Two short diagonal strokes across a truncated bar: the axis does not start at zero."""
+    if horizontal:  # a bar along x, cut by a near-vertical slash pair
+        return (f"<path d='M{x - 5:.1f},{y + 13:.1f} L{x + 1:.1f},{y - 13:.1f} M{x + 1:.1f},{y + 13:.1f} L{x + 7:.1f},{y - 13:.1f}' "
+                f"stroke='{PAPER}' stroke-width='3' fill='none'/>")
+    return (f"<path d='M{x - 13:.1f},{y + 5:.1f} L{x + 13:.1f},{y - 1:.1f} M{x - 13:.1f},{y - 1:.1f} L{x + 13:.1f},{y - 7:.1f}' "
+            f"stroke='{PAPER}' stroke-width='3' fill='none'/>")
+
+
+def _auto_break(meta, start, run_vals, steps):
+    """The value the scale starts at when a waterfall's start/end dwarf its steps, else 0. 'break=<v>' sets it;
+    'break=none' turns it off. Auto: the biggest step is under 20% of the start and every total stays above."""
+    b = str(meta.get("break", "")).strip().lower()
+    lo_run = min(run_vals)
+    if b in ("none", "no", "off", "0"):
+        return 0.0
+    if b:
+        try:
+            v = num(b)
+        except SpecError:
+            return 0.0
+        return v if 0 < v < lo_run else 0.0
+    big = max([abs(s) for s in steps] or [0])
+    if not start or start <= 0 or lo_run <= 0 or big >= 0.2 * start:
+        return 0.0
+    spread_ = max(run_vals) - lo_run
+    raw = lo_run - max(spread_ * 0.9, big)
+    mag = 10 ** math.floor(math.log10(max(spread_, big, 1e-9)))  # round to the steps' own scale, not the total's
+    v = math.floor(raw / mag) * mag
+    return v if 0 < v < lo_run else 0.0
+
+
+def hrows(rows, w, h, meta, lo=None, hi=None, connect=False, totals=None):
+    """Horizontal rows on one grid, used by bars with extras and by the horizontal waterfall.
+    Columns, left to right: group brackets | labels | % chips | plot (bar + value) | col2 | notes or callouts.
+    rows: dicts with k (label), a, b (bar from a to b), v (value for group sums), lab (value text),
+    col (fill), focal, base (a total bar), left (value label left of the bar)."""
+    unit = meta.get("unit", "")
+    keys = [r["k"] for r in rows]
+    n = len(rows)
+    vals = [r["v"] for r in rows]
+
+    def named(d, what):
+        out = {}
+        for k, v in (d or {}).items():
+            r = resolve(k, keys)
+            if r:
+                out[r] = v
+            else:
+                _drop(f"{what}.{k} names no row")
+        return out
+    notes, chips = named(meta.get("note"), "note"), named(meta.get("chip"), "chip")
+    groups = _group_spans(meta, keys, vals)
+    col2 = None
+    if meta.get("col2"):
+        head, _, cells = meta["col2"].rpartition(":")
+        cells = split_list(cells)
+        if len(cells) == n:
+            col2 = (head.strip(), cells)
+        else:
+            _drop(f"col2 has {len(cells)} values for {n} rows")
+    bands = []
+    for b in meta.get("band", []):
+        names, _, txt = b.partition(":")
+        idx = _rows_named(names, keys)
+        if idx:
+            bands.append((idx, txt.strip()))
+        else:
+            _drop(f"band '{b[:40]}' names no row")
+    lines_ = [(l.split(":")[0], num(l.split(":")[1])) for l in meta.get("line", [])]
+    top = 26 if (col2 and col2[0]) or lines_ else 2
+    row = (h - top) / n
+    lfs = F_BODY if row >= 24 else max(12, int(row * 0.68))
+    sfs = min(F_SMALL, lfs)
+    # column widths
+    gl = {g: _wrap(g[2], 16) for g in groups}
+    gw = min(0.2 * w, max(tw(x, lfs, True) for ls in gl.values() for x in ls) + 26) if groups else 0
+    lab_w = min(0.3 * w, max(tw(k, lfs, any(r["focal"] or r.get("base") for r in rows if r["k"] == k)) for k in keys) + 6)
+    lfs_k = max(12, int(lfs * min(1, lab_w / max(tw(k, lfs, True) + 6 for k in keys))))
+    chip_w = (max(tw(c, sfs, True) for c in chips.values()) + 22) if chips else 0
+    c2w = (max([tw(col2[0], sfs, True)] + [tw(c, lfs) for c in col2[1]]) + 24) if col2 else 0
+    side_w, nfs = (max(150, 0.24 * w) if any(t for _, t in bands) else 0), F_SMALL
+    if notes:  # one size for every note, the largest that keeps each note whole within its row (never cut)
+        fit = lambda fs, sw: max(len(_wrap(t, max(10, int((sw - 10) / (fs * 0.5))))) for t in notes.values()) * fs * 1.1 <= row - 4
+        nfs, side_w = next(((fs, sw * w) for fs in (F_SMALL, 13, 12) for sw in (0.3, 0.35, 0.4) if fit(fs, sw * w)), (12, 0.4 * w))
+    vals_w = max(tw(r["lab"], lfs, True) for r in rows) + 12
+    x0 = gw + lab_w + 10 + chip_w
+    pw = w - x0 - vals_w - c2w - side_w - (8 if side_w else 0)
+    data_lo = min([0] + [min(r["a"], r["b"]) for r in rows]) if lo is None else lo
+    data_hi = max([max(r["a"], r["b"]) for r in rows] + [v for _, v in lines_]) if hi is None else hi
+    left_room = vals_w if any(r.get("left") and min(r["a"], r["b"]) - data_lo < (data_hi - data_lo) * 0.25 for r in rows) else 0
+    X = lambda v: x0 + left_room + (v - data_lo) / ((data_hi - data_lo) or 1) * (pw - left_room)
+    Yc = lambda i: top + i * row + row / 2
+    bh = min(row * 0.62, 30)
+    out = []
+    band_r = x0 + pw + vals_w + c2w  # bands run from the labels to the end of the value columns
+    for idx, _ in bands:
+        for i in idx:
+            out.append(f"<rect x='{gw:.1f}' y='{top + i * row + 1:.1f}' width='{band_r - gw:.1f}' height='{row - 2:.1f}' fill='{SOFT}'/>")
+    if notes or chips:  # a thin rule between rows ties each note to its bar
+        for i in range(1, n):
+            y = top + i * row
+            out.append(f"<line x1='{gw:.1f}' x2='{w:.1f}' y1='{y:.1f}' y2='{y:.1f}' stroke='{LIGHT}'/>")
+    for g0, g1 in zip(groups, groups[1:]):  # a divider between adjacent groups
+        if g1[0] == g0[1] + 1:
+            y = top + g1[0] * row
+            out.append(f"<line x1='{gw - 14:.1f}' x2='{w if notes else band_r:.1f}' y1='{y:.1f}' y2='{y:.1f}' stroke='{GREY}'/>")
+    for name, v in lines_:  # reference lines sit under the bars; value labels carry a paper halo over them
+        x = X(v)
+        lab = f"{name}: {fmt_num(v, unit)}"
+        lx = min(max(x, x0 + tw(lab, sfs, True) / 2), x0 + pw + vals_w - tw(lab, sfs, True) / 2)
+        out.append(f"<line x1='{x:.1f}' x2='{x:.1f}' y1='{top - 4}' y2='{top + n * row:.1f}' stroke='{INK}' stroke-dasharray='5,4'/>")
+        out.append(text(lx, 16, lab, sfs, INK, "middle", "bold"))
+    halo = f"stroke='{PAPER}' stroke-width='4' paint-order='stroke'" if lines_ else ""
+    ax = X(max(data_lo, 0.0))  # the axis: at zero, or at the plot's left edge when the scale is broken
+    out.append(f"<line x1='{ax:.1f}' x2='{ax:.1f}' y1='{top:.1f}' y2='{top + n * row:.1f}' stroke='{MUTED}'/>")
+    for i, r in enumerate(rows):
+        yc = Yc(i)
+        xa, xb = X(min(r["a"], r["b"])), X(max(r["a"], r["b"]))
+        out.append(f"<rect x='{xa:.1f}' y='{yc - bh / 2:.1f}' width='{max(1.5, xb - xa):.1f}' height='{bh:.1f}' fill='{r['col']}'/>")
+        if r.get("base") and data_lo > 0:
+            out.append(_break_marks(xa + 16, yc, True))
+        bold = "bold" if r["focal"] or r.get("base") else "normal"
+        out.append(text(gw + lab_w, yc + lfs_k * 0.36, r["k"], lfs_k, INK, "end", bold))
+        vcol = ACCENT if r["focal"] else INK
+        if r.get("left"):
+            out.append(text(xa - 6, yc + lfs * 0.36, r["lab"], lfs, vcol, "end", bold, halo))
+        else:
+            out.append(text(xb + 6, yc + lfs * 0.36, r["lab"], lfs, vcol, "start", bold, halo))
+        if connect and i < n - 1:  # waterfall: the running total carries down to the next bar
+            xr = X(r["b"])
+            out.append(f"<line x1='{xr:.1f}' x2='{xr:.1f}' y1='{yc + bh / 2:.1f}' y2='{Yc(i + 1) - bh / 2:.1f}' stroke='{MUTED}' stroke-dasharray='3,3'/>")
+        if r["k"] in chips:
+            c = chips[r["k"]]
+            neg = c.strip().startswith(("-", "−"))
+            red = neg and meta.get("decreases", "").strip().lower() == "bad"
+            cx = gw + lab_w + 10
+            out.append(f"<rect x='{cx:.1f}' y='{yc - 11:.1f}' width='{chip_w - 10:.1f}' height='22' rx='{min(RADIUS, 4)}' fill='{LIGHT}'/>")
+            out.append(text(cx + (chip_w - 10) / 2, yc + 5, c.replace("-", "−"), sfs, RED if red else INK, "middle", "bold"))
+        if col2:
+            out.append(text(x0 + pw + vals_w + c2w - 10, yc + lfs * 0.36, col2[1][i], lfs, INK, "end",
+                            "bold" if r["focal"] else "normal"))
+        if r["k"] in notes:
+            nx = w - side_w + 8
+            nl = _wrap(notes[r["k"]], max(10, int((side_w - 10) / (nfs * 0.5))))
+            for j, ln in enumerate(nl):
+                out.append(text(nx, yc + nfs * 0.36 + (j - (len(nl) - 1) / 2) * nfs * 1.1, ln, nfs, INK, "start"))
+    if col2 and col2[0]:
+        out.append(text(x0 + pw + vals_w + c2w - 10, 16, col2[0], sfs, MUTED, "end", "bold"))
+    for (i0, i1, lab) in groups:  # bracket at the left, its label beside it
+        y0_, y1_ = top + i0 * row + 4, top + (i1 + 1) * row - 4
+        bx = gw - 8
+        out.append(f"<path d='M{bx + 5:.1f},{y0_:.1f} H{bx:.1f} V{y1_:.1f} H{bx + 5:.1f}' fill='none' stroke='{MUTED}' stroke-width='1.2'/>")
+        ls = gl[(i0, i1, lab)]
+        for j, ln in enumerate(ls):
+            out.append(text(bx - 8, (y0_ + y1_) / 2 + lfs * 0.36 + (j - (len(ls) - 1) / 2) * lfs * 1.2, ln, lfs, INK, "end", "bold"))
+    if totals:  # (label, row_index): the checked net change, beside the end bar's value
+        lab, i = totals
+        r = rows[i]
+        out.append(text(X(max(r["a"], r["b"])) + 12 + tw(r["lab"], lfs, True), Yc(i) + lfs * 0.36,
+                        f"({lab.strip()} net)", lfs, MUTED, "start", "bold"))
+    # callouts: boxes in the right column, each tied to its banded rows by a connector
+    calls = [(idx, t) for idx, t in bands if t]
+    if calls:
+        bx0 = w - side_w + 16
+        cpl = max(10, int((side_w - 16 - 20) / (F_SMALL * 0.52)))
+        boxes = []
+        for idx, t in calls:
+            ls = _wrap(t, cpl)
+            bh_ = len(ls) * 18 + 14
+            boxes.append([sum(Yc(i) for i in idx) / len(idx) - bh_ / 2, bh_, ls, idx])
+        boxes.sort(key=lambda b: b[0])
+        for j in range(len(boxes)):  # push apart, keep on the chart
+            if j:
+                boxes[j][0] = max(boxes[j][0], boxes[j - 1][0] + boxes[j - 1][1] + 10)
+            boxes[j][0] = max(top, min(boxes[j][0], h - boxes[j][1]))
+        for by, bh_, ls, idx in boxes:
+            xm = band_r + 8
+            ys = [Yc(i) for i in idx] + [by + bh_ / 2]
+            out.append("".join(f"<line x1='{band_r:.1f}' x2='{xm:.1f}' y1='{Yc(i):.1f}' y2='{Yc(i):.1f}' stroke='{MUTED}'/>" for i in idx))
+            out.append(f"<line x1='{xm:.1f}' x2='{xm:.1f}' y1='{min(ys):.1f}' y2='{max(ys):.1f}' stroke='{MUTED}'/>"
+                       f"<line x1='{xm:.1f}' x2='{bx0:.1f}' y1='{by + bh_ / 2:.1f}' y2='{by + bh_ / 2:.1f}' stroke='{MUTED}'/>")
+            out.append(f"<rect x='{bx0:.1f}' y='{by:.1f}' width='{w - bx0 - 1:.1f}' height='{bh_:.1f}' fill='{PAPER}' stroke='{GREY}'/>")
+            for j, ln in enumerate(ls):
+                out.append(text(bx0 + 10, by + 7 + 14 + j * 18, ln, F_SMALL, INK, "start"))
+    return svg(w, h, "".join(out))
+
+
+def bars_plus(meta, data, w, h):
+    """type=bar with any of group=, band=, col2=, note.<Item>=: the same bars on the shared row grid."""
+    unit, hl = meta.get("unit", ""), meta.get("highlight", "")
+    rows = [{"k": k, "a": 0.0, "b": v, "v": v, "lab": fmt_num(v, unit) if v >= 0 else signed(v, unit),
+             "col": ACCENT if _is_hl(k, hl) else GREY, "focal": _is_hl(k, hl), "left": v < 0} for k, v in data]
+    return hrows(rows, w, h, meta)
+
+
+def waterfall_h(meta, steps, w, h):
+    """type=waterfall; orient=h: start bar on top, one row per step, end bar at the bottom. A start whose steps
+    are all decreases that end at zero is a decomposition (no end bar; parts shown as positive values)."""
+    unit, hl = meta.get("unit", ""), meta.get("highlight", "")
+    start = meta.get("start")
+    s_lab, s_val = (start.split(":")[0], num(start.split(":")[1])) if start else ("", 0.0)
+    nums = [v for _, v in steps if not isinstance(v, str)]
+    decomp = bool(start) and nums and all(v < 0 for v in nums) and abs(s_val + sum(nums)) < 1e-6 * max(1, abs(s_val))
+    down = RED if meta.get("decreases", "").strip().lower() == "bad" else MUTED
+    rows, run = [], s_val
+    if start:
+        rows.append({"k": s_lab, "a": 0.0, "b": s_val, "v": s_val, "lab": fmt_num(s_val, unit), "col": ACCENT if _is_hl(s_lab, hl) else INK,
+                     "focal": _is_hl(s_lab, hl), "base": True})
+    for k, v in steps:
+        f = _is_hl(k, hl)
+        if isinstance(v, str):  # subtotal
+            rows.append({"k": k, "a": 0.0, "b": run, "v": run, "lab": fmt_num(run, unit), "col": ACCENT if f else INK, "focal": f, "base": True})
+            continue
+        if decomp:
+            rows.append({"k": k, "a": run + v, "b": run, "v": -v, "lab": fmt_num(-v, unit), "col": ACCENT if f else GREY, "focal": f})
+        else:
+            rows.append({"k": k, "a": run, "b": run + v, "v": v, "lab": signed(v, unit),
+                         "col": ACCENT if f else (down if v < 0 else GREY), "focal": f, "left": v < 0})
+        run += v
+    tot = None
+    if not decomp:
+        e_lab = meta.get("end", "Total")
+        rows.append({"k": e_lab, "a": 0.0, "b": run, "v": run, "lab": fmt_num(run, unit), "col": ACCENT if _is_hl(e_lab, hl) else INK,
+                     "focal": _is_hl(e_lab, hl), "base": True})
+        if meta.get("total") and start:
+            try:
+                check(meta["total"], run - s_val, "waterfall total change")
+                tot = (meta["total"], len(rows) - 1)
+            except SpecError as e:
+                _drop(e)
+    runs = [r["b"] for r in rows if r.get("base")] + [max(r["a"], r["b"]) for r in rows] + [min(r["a"], r["b"]) for r in rows]
+    brk = _auto_break(meta, s_val, [x for x in runs if x != 0] or [0], nums) if start and not decomp else 0.0
+    if brk:
+        for r in rows:
+            if r.get("base"):
+                r["a"] = brk
+    return hrows(rows, w, h, meta, lo=brk if brk else None, connect=True, totals=tot)
+
+
 def mekko(meta, data, w, h):
     """type=mekko; x=Product 1:89,Product 2:83 (widths); then Segment=s1,s2 (% of each column, summing to 100).
     With one series of plain values (Average price=22727,24103) it is a variable-width bar: width x height = total."""
@@ -1020,8 +1350,10 @@ def pillars(slide, w=CW, h=CH):
     it = items(slide.get("visual"))
     top = next((p for r, p, _ in it if r == "top"), None)
     cols = [(p, f) for r, p, f in it if r == "pillar"]
+    if 6 <= len(cols) <= 10:
+        return pillar_grid(top, cols, w, h)
     if not 2 <= len(cols) <= 5:
-        raise SpecError("pillars needs 2-5 'pillar: label | proof | detail' lines")
+        raise SpecError("pillars needs 2-10 'pillar: label | proof | detail' lines")
     head = (f"<div style='background:{INK};color:{PAPER};font-size:{F_BODY}px;font-weight:700;padding:13px 18px'>"
             f"{esc(top[0])}</div>") if top else ""
     cols = [(_split_img(p), f) for p, f in cols]
@@ -1042,33 +1374,118 @@ def pillars(slide, w=CW, h=CH):
     return stage(f"{head}<div style='display:flex;gap:28px'>{body}</div>", w, h, gap=30)
 
 
+def pillar_grid(top, cols, w, h):
+    """6-10 pillars (a numbered agenda, a list of trends): two rows of up to five, each a big index number over
+    a short phrase. An ordinal the spec wrote ('3 Pricing') is kept; otherwise they are numbered 01, 02, ..."""
+    n = len(cols)
+    per = math.ceil(n / 2)
+    gap = 24
+    cw = (w - gap * (per - 1)) / per
+    head = (f"<div style='background:{INK};color:{PAPER};font-size:{F_BODY}px;font-weight:700;padding:11px 18px'>"
+            f"{esc(top[0])}</div>") if top else ""
+    cells = []
+    for i, (p, f) in enumerate(cols):
+        m = re.match(r"^(\d{1,2})[.)]?\s+(.+)$", p[0])
+        idx, lab = (m.group(1).zfill(2), m.group(2)) if m else (f"{i + 1:02d}", p[0])
+        cells.append(f"<div style='border-top:{3 if f else 1}px solid {ACCENT if f else GREY};padding-top:10px'>"
+                     f"<div style='font-size:{F_KEY}px;font-weight:700;line-height:1;color:{ACCENT_TEXT if f else MUTED}'>{esc(idx)}</div>"
+                     f"<div style='font-size:{F_HEAD if len(lab) <= 30 else F_BODY}px;font-weight:700;line-height:1.2;color:{INK};margin-top:8px'>{esc(lab)}</div>"
+                     + "".join(para(x, F_BODY, MUTED, 400, "margin-top:4px;line-height:1.3") for x in p[1:3]) + "</div>")
+    grid = (f"<div style='display:grid;grid-template-columns:repeat({per}, {cw:.0f}px);column-gap:{gap}px;row-gap:28px'>"
+            f"{''.join(cells)}</div>")
+    return stage(head + grid, w, h, gap=26)
+
+
 # ------------------------------------------------------------------ 2x2 matrix
+def _place_point_labels(pts, boxes, area, fs):
+    """Label each point (x, y, name, r) without touching another label, a dot or a reserved box. Tries the four
+    sides first, then further out with a leader line. area = (x0, y0, x1, y1) the labels must stay inside.
+    Returns [(x, y_baseline, anchor, leader or None)] in input order."""
+    hit = lambda a, b: not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+    dots = [(x - r - 2, y - r - 2, x + r + 2, y + r + 2) for x, y, _, r in pts]
+    taken, out = list(boxes), [None] * len(pts)
+    order = sorted(range(len(pts)), key=lambda i: pts[i][1])
+    for i in order:
+        x, y, name, r = pts[i]
+        lw, lh = tw(name, fs) + 4, fs * 1.25
+        cands = []
+        for d in (0, 22, 44):  # d > 0: the label sits further out, tied to its dot by a leader
+            g = r + 5 + d
+            cands += [("start", x + g, y, x + g, y - lh / 2), ("end", x - g, y, x - g - lw, y - lh / 2),
+                      ("middle", x, y - g - lh / 2, x - lw / 2, y - g - lh), ("middle", x, y + g + lh / 2, x - lw / 2, y + g)]
+            if d:
+                cands += [("start", x + g * 0.7, y - g * 0.7, x + g * 0.7, y - g * 0.7 - lh / 2),
+                          ("start", x + g * 0.7, y + g * 0.7, x + g * 0.7, y + g * 0.7 - lh / 2),
+                          ("end", x - g * 0.7, y - g * 0.7, x - g * 0.7 - lw, y - g * 0.7 - lh / 2),
+                          ("end", x - g * 0.7, y + g * 0.7, x - g * 0.7 - lw, y + g * 0.7 - lh / 2)]
+        pick = None
+        for k, (anc, ax, ay, bx, by) in enumerate(cands):
+            b = (bx, by, bx + lw, by + lh)
+            if b[0] < area[0] or b[2] > area[2] or b[1] < area[1] or b[3] > area[3]:
+                continue
+            if not any(hit(b, o) for o in taken + [d for j, d in enumerate(dots) if j != i]):
+                pick = (anc, ax, ay, b, k >= 4)
+                break
+        if pick is None:  # nowhere is clear: the right side, inside the area
+            anc, ax, ay, bx, by = cands[0]
+            pick = (anc, min(ax, area[2] - lw), ay, (bx, by, bx + lw, by + lh), False)
+        anc, ax, ay, b, far = pick
+        taken.append(b)
+        lead = None
+        if far:  # leader from the dot's edge to the label's near edge
+            ex = b[0] if anc == "start" else b[2] if anc == "end" else (b[0] + b[2]) / 2
+            ey = (b[1] + b[3]) / 2 if anc != "middle" else (b[3] if b[3] <= y else b[1])
+            dx, dy = ex - x, ey - y
+            dist = max(1e-6, (dx * dx + dy * dy) ** 0.5)
+            lead = (x + dx / dist * (r + 1), y + dy / dist * (r + 1), ex, ey)
+        out[i] = (ax, ay + fs * 0.36, anc, lead)
+    return out
+
+
 def matrix(slide, w=CW, h=CH):
     """axes: x label | y label; quadrant: top-left | top-right | bottom-left | bottom-right;
-    item: name | x | y  (x, y in 0-10 from printed scores, or low/mid/high when the source only ranks)."""
+    item: name | x | y  (x, y in 0-10 from printed scores, or low/mid/high when the source only ranks).
+    The plot fills the content area; quadrant names sit in the outer corners, outside the band points use;
+    item labels avoid each other, the dots and the quadrant names (with a leader when moved out)."""
     it = items(slide.get("visual"))
     axes = next((p for r, p, _ in it if r == "axes"), ["", ""])
     quad = next((p for r, p, _ in it if r == "quadrant"), ["", "", "", ""])
     pts = [(p, f) for r, p, f in it if r == "item"]
     pos = {"low": 2, "mid": 5, "high": 8}
-    L, T, S = 60, 30, min(h - 62, w - 300)
-    out = [f"<rect x='{L}' y='{T}' width='{S}' height='{S}' fill='{PAPER}' stroke='{GREY}'/>",
-           f"<line x1='{L + S / 2}' x2='{L + S / 2}' y1='{T}' y2='{T + S}' stroke='{GREY}'/>",
-           f"<line x1='{L}' x2='{L + S}' y1='{T + S / 2}' y2='{T + S / 2}' stroke='{GREY}'/>"]
+    L, T = 2, 26
+    R, B = w - 2, h - 32
+    fs = F_BODY if len(pts) <= 8 else F_SMALL
+    strip = 30  # the quadrant names' band at the top and bottom of the plot; points stay out of it
+    out = [f"<rect x='{L}' y='{T}' width='{R - L}' height='{B - T}' fill='{PAPER}' stroke='{GREY}'/>",
+           f"<line x1='{(L + R) / 2}' x2='{(L + R) / 2}' y1='{T}' y2='{B}' stroke='{GREY}'/>",
+           f"<line x1='{L}' x2='{R}' y1='{(T + B) / 2}' y2='{(T + B) / 2}' stroke='{GREY}'/>"]
+    boxes = []
     for i, (qx, qy) in enumerate([(0, 0), (1, 0), (0, 1), (1, 1)]):
         if i < len(quad) and quad[i]:
-            out.append(text(L + qx * S / 2 + 8, T + qy * S / 2 + 22, quad[i], F_BODY, MUTED, "start", "bold"))
-    out.append(text(L + S / 2, T + S + 26, axes[0] + " →", F_BODY, INK, "middle", "bold"))
+            x = L + 10 if qx == 0 else R - 10
+            y = T + 21 if qy == 0 else B - 10
+            out.append(text(x, y, quad[i], F_BODY, MUTED, "start" if qx == 0 else "end", "bold"))
+            qw = tw(quad[i], F_BODY, True)
+            boxes.append((x if qx == 0 else x - qw, y - 16, x + qw if qx == 0 else x, y + 4))
+    out.append(text((L + R) / 2, B + 24, axes[0] + " →", F_BODY, INK, "middle", "bold"))
     if len(axes) > 1 and axes[1]:  # y-axis name stays horizontal (no rotated text): top-left, pointing up
-        out.append(text(L, T - 10, "↑ " + axes[1], F_BODY, INK, "start", "bold"))
+        out.append(text(L, T - 9, "↑ " + axes[1], F_BODY, INK, "start", "bold"))
+    placed = []
     for p, f in pts:
         xv = pos.get(p[1].lower(), None) if not p[1].replace(".", "").isdigit() else num(p[1])
         yv = pos.get(p[2].lower(), None) if not p[2].replace(".", "").isdigit() else num(p[2])
         if xv is None or yv is None:
             raise SpecError(f"matrix item '{p[0]}' needs x and y as 0-10 or low/mid/high")
-        cx, cy = L + xv / 10 * S, T + S - yv / 10 * S
-        out.append(f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='{8 if f else 6}' fill='{ACCENT if f else MUTED}'/>")
-        out.append(text(cx + 12, cy + 6, p[0], F_BODY, ACCENT if f else INK, "start", "bold" if f else "normal"))
+        cx = L + 14 + xv / 10 * (R - L - 28)
+        cy = B - strip - yv / 10 * (B - T - 2 * strip)
+        placed.append((cx, cy, p[0], 8 if f else 6, f))
+    labs = _place_point_labels([(x, y, n, r) for x, y, n, r, _ in placed], boxes, (L + 2, T + 2, R - 2, B - 2), fs)
+    for (cx, cy, name, r, f), (lx, ly, anc, lead) in zip(placed, labs):
+        out.append(f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='{r}' fill='{ACCENT if f else MUTED}'/>")
+        if lead:
+            out.append(f"<line x1='{lead[0]:.1f}' y1='{lead[1]:.1f}' x2='{lead[2]:.1f}' y2='{lead[3]:.1f}' stroke='{MUTED}' stroke-width='1'/>")
+        out.append(text(lx, ly, name, fs, ACCENT if f else INK, anc, "bold" if f else "normal",
+                        f"stroke='{PAPER}' stroke-width='4' paint-order='stroke'"))  # clear of the quadrant lines
     return svg(w, h, "".join(out))
 
 
@@ -1109,6 +1526,9 @@ def timeline(slide, w=CW, h=CH):
 def evidence(slide, w=CW, h=CH):
     """quote: text with the key phrase in *asterisks* ; by: who, where."""
     it = items(slide.get("visual"))
+    qs_all = [p for r, p, _ in it if r == "quote"]
+    if 2 <= len(qs_all) <= 3:
+        return quotes(qs_all, [p for r, p, _ in it if r == "by"], w, h)
     q = next((p for r, p, _ in it if r == "quote"), None)
     by = next((p for r, p, _ in it if r == "by"), None)
     if not q:
@@ -1119,6 +1539,22 @@ def evidence(slide, w=CW, h=CH):
     return stage(f"<div style='width:{w}px;border-left:5px solid {ACCENT};padding:14px 0 14px 28px'>"
                  f"<div style='font-size:{qs}px;line-height:1.4;color:{INK}'>“{html}”</div>"
                  + (para("— " + " · ".join(by), F_BODY, MUTED, 400, "margin-top:20px") if by else "") + "</div>", w, h)
+
+
+def quotes(qs, bys, w, h):
+    """2-3 'quote:' lines, each paired in order with its 'by:' line: a column of quotes, one rule each."""
+    total = sum(len(" | ".join(q)) for q in qs)
+    fs = F_HEAD if total <= 120 * len(qs) else F_BODY
+    blocks = []
+    for i, q in enumerate(qs):
+        parts = esc(" | ".join(q)).split("*")
+        html = "".join(f"<span style='color:{ACCENT_TEXT};font-weight:700'>{x}</span>" if k % 2 else x for k, x in enumerate(parts))
+        by = bys[i] if i < len(bys) else None
+        key = "*" in " ".join(q)  # a quote with a *key phrase* carries the accent rule; the others stay grey
+        blocks.append(f"<div style='border-left:4px solid {ACCENT if key else GREY};padding:6px 0 6px 22px'>"
+                      f"<div style='font-size:{fs}px;line-height:1.4;color:{INK}'>“{html}”</div>"
+                      + (para("— " + " · ".join(by), F_BODY, MUTED, 400, "margin-top:10px") if by else "") + "</div>")
+    return stage("".join(blocks), w, h, gap=26)
 
 
 # ------------------------------------------------------------------ highlight table / text rows
@@ -1334,7 +1770,7 @@ def panels(slide, w=CW, h=CH):
                 groups.append({"head": p[:kind_at], "parts": [(k.strip(), [v.strip()] + p[kind_at + 1:], f)]})
         elif r == "how":
             how = " | ".join(p)
-        elif r in ("stat", "tier", "row", "image"):
+        elif r in ("stat", "tier", "row", "image", "chart"):
             if not groups:
                 raise SpecError(f"panels: '{r}:' comes before any 'panel:' line")
             groups[-1]["parts"].append((r, p, f))
@@ -1342,6 +1778,8 @@ def panels(slide, w=CW, h=CH):
         raise SpecError("panels needs 2-3 'panel: n | heading' lines")
     if sum(f for g in groups for _, _, f in g["parts"]) > 1:
         raise SpecError("panels: mark at most one element focal across the slide")
+    if any(r == "chart" for g in groups for r, _, _ in g["parts"]):
+        return chart_panels(groups, how, w, h)
     gap = 24
     pw = int((w - gap * (len(groups) - 1)) / len(groups))
     cols = []
@@ -1381,6 +1819,208 @@ def panels(slide, w=CW, h=CH):
     return stage(f"<div style='display:flex;gap:{gap}px'>{''.join(cols)}</div>{foot}", w, h, gap=26 if len(groups) == 2 else 16)
 
 
+def _panel_opts(head):
+    """Panel heading parts minus the layout options 'width=40%' and 'arrow' -> (parts, width fraction or None, arrow)."""
+    width, arrow, rest = None, False, []
+    for x in head:
+        m = re.fullmatch(r"\s*width\s*=\s*([\d.]+)\s*%?\s*", x, re.I)
+        if m:
+            width = float(m.group(1)) / 100
+        elif x.strip().lower() in ("arrow", "chevron"):
+            arrow = True
+        else:
+            rest.append(x)
+    return rest, width, arrow
+
+
+def chart_panels(groups, how, w, h):
+    """Panels where at least one holds a chart: 'panel: 1 | Chart title | units | width=55% | arrow' then
+    'chart: type=...; ...' (the usual chart_data). Each panel gets its own chart header (bold title over a muted
+    units line), panels are split by a thin rule, and 'arrow' puts a chevron on the rule before that panel."""
+    heads = [_panel_opts(g["head"]) for g in groups]
+    n = len(groups)
+    gap = 36
+    avail = w - gap * (n - 1)
+    fixed = sum(wd for _, wd, _ in heads if wd)
+    if fixed > 1:
+        raise SpecError("panels: widths add up to more than 100%")
+    free = [i for i, (_, wd, _) in enumerate(heads) if not wd]
+    widths = [int(avail * (wd if wd else (1 - fixed) / max(len(free), 1))) for _, wd, _ in heads]
+    foot_h = 52 if how else 0
+    cols, seps, hdrs = [], [], []
+    for i, (hd, _, _) in enumerate(heads):
+        if hd and re.fullmatch(r"\s*\d{1,2}\s*", hd[0]) and len(hd) > 1:
+            hd = hd[1:]  # a panel number is a list marker; a chart panel is headed by its chart title
+        title, unit = (hd + ["", ""])[:2]
+        tl = _wrap(title, max(8, int(widths[i] / (F_BODY * 0.55)))) if title else []
+        ul = _wrap(unit, max(8, int(widths[i] / (F_SMALL * 0.52)))) if unit else []
+        hdrs.append((title, tl, ul))
+    head_h = max(len(tl) * 20 + len(ul) * 18 for _, tl, ul in hdrs) + 12  # one header height: the charts start level
+    for i, (g, (_, _, arrow)) in enumerate(zip(groups, heads)):
+        pw = widths[i]
+        title, tl, ul = hdrs[i]
+        head_html = ("".join(f"<div style='font-size:{F_BODY}px;font-weight:700;line-height:20px;color:{INK}'>{esc(x)}</div>" for x in tl)
+                     + "".join(f"<div style='font-size:{F_SMALL}px;line-height:18px;color:{MUTED}'>{esc(x)}</div>" for x in ul))
+        ch = h - foot_h - head_h
+        kinds = {r for r, _, _ in g["parts"]}
+        if len(kinds) != 1:
+            raise SpecError(f"panel '{title}' needs exactly one kind of visual (chart, stat, tier, row or image)")
+        kind = kinds.pop()
+        parts = [(p, f) for _, p, f in g["parts"]]
+        if kind == "chart":
+            body = chart({"chart_data": " | ".join(parts[0][0])}, pw, ch)
+        elif kind == "stat":
+            body = _stat(parts[0][0], parts[0][1], pw - 10)
+        elif kind == "tier":
+            body = _tiers(parts, pw)
+        elif kind == "row":
+            body = _rows(parts, pw)
+        else:
+            p, f = parts[0]
+            body = img_tag(p[0], "100%", min(ch - 30, 200), p[1] if len(p) > 1 else "image") + (
+                para(p[1], F_BODY, MUTED, 400, "margin-top:8px") if len(p) > 1 else "")
+        cols.append(f"<div style='width:{pw}px;flex:none;display:flex;flex-direction:column'>"
+                    f"<div style='height:{head_h}px;flex:none'>{head_html}</div>"
+                    f"<div style='height:{ch}px;display:flex;flex-direction:column;justify-content:{'flex-end' if kind == 'chart' else 'center'}'>{body}</div></div>")
+        if i:  # the rule between panels, with a chevron on it when this panel follows from the last
+            chev = (f"<svg width='16' height='34' style='position:absolute;left:{gap / 2 - 8:.0f}px;top:{(h - foot_h) / 2 - 17:.0f}px;"
+                    f"background:{PAPER}'><path d='M3,2 L13,17 L3,32' fill='none' stroke='{MUTED}' stroke-width='1.5'/></svg>") if arrow else ""
+            seps.append(f"<div style='width:{gap}px;flex:none;position:relative;height:{h - foot_h}px'>"
+                        f"<div style='position:absolute;left:{gap / 2:.0f}px;top:0;bottom:0;border-left:1px dotted {GREY}'></div>{chev}</div>")
+    row = "".join(c if not i else seps[i - 1] + c for i, c in enumerate(cols))
+    foot = banner(how, "margin-top:14px;padding:7px 14px") if how else ""
+    return f"<div style='width:{w}px;height:{h}px'><div style='display:flex;height:{h - foot_h}px'>{row}</div>{foot}</div>"
+
+
+# ------------------------------------------------------------------ 3-circle Venn
+def venn(slide, w=CW, h=CH):
+    """set: name | callout (3 lines, in order: top, bottom-left, bottom-right); overlap: 1+2 | name | callout;
+    center: name | callout. Names sit in their regions; a callout sits in a box at the left or right (the side
+    its region is on) and is tied to the region by a leader. Mark one set, overlap or the centre 'focal'."""
+    it = items(slide.get("visual"))
+    sets = [(p, f) for r, p, f in it if r == "set"]
+    if len(sets) != 3:
+        raise SpecError("venn needs exactly 3 'set: name | callout' lines")
+    ovs = [(p, f) for r, p, f in it if r == "overlap"]
+    cen = next(((p, f) for r, p, f in it if r == "center" or r == "centre"), None)
+    has_call = any(len(p) > 1 and p[-1] for p, _ in sets) or any(len(p) > 2 for p, _ in ovs) or (cen and len(cen[0]) > 1)
+    cw = 0.27 * w if has_call else 0  # callout columns, left and right
+    R = min(h / 2 / 1.02 * 0.62 * 1.6, (w - 2 * cw - 20) / 2 / 1.5)
+    R = min(R, (h - 8) / (1 + 0.58 + 0.58 * 0.5 + 1) * 1.0)
+    d = 0.58 * R
+    cx, cy = w / 2, (h - (d * 1.5 + 2 * R)) / 2 + R + d  # the figure's bounding box, centred vertically
+    ang = [-90, 150, 30]  # top, bottom-left, bottom-right
+    C = [(cx + d * math.cos(math.radians(a)), cy + d * math.sin(math.radians(a))) for a in ang]
+    out = []
+    for i, ((x, y), (p, f)) in enumerate(zip(C, sets)):
+        out.append(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{R:.1f}' fill='{GREY}' fill-opacity='0.28' "
+                   f"stroke='{ACCENT if f else PAPER}' stroke-width='{2.5 if f else 1.5}'/>")
+
+    def inner(i, j):  # the crossing of circles i and j nearest the figure's centre
+        (ax, ay), (bx, by) = C[i], C[j]
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        a = math.hypot(bx - ax, by - ay) / 2
+        hh = math.sqrt(max(R * R - a * a, 0))
+        ux, uy = -(by - ay) / (2 * a), (bx - ax) / (2 * a)
+        p1, p2 = (mx + ux * hh, my + uy * hh), (mx - ux * hh, my - uy * hh)
+        return min((p1, p2), key=lambda q: math.hypot(q[0] - cx, q[1] - cy))
+    P12, P13, P23 = inner(0, 1), inner(0, 2), inner(1, 2)
+    focal_c = bool(cen and cen[1])
+    if focal_c:  # the centre region: three arcs, one from each circle
+        out.append(f"<path d='M{P12[0]:.1f},{P12[1]:.1f} A{R:.1f},{R:.1f} 0 0 0 {P23[0]:.1f},{P23[1]:.1f} "
+                   f"A{R:.1f},{R:.1f} 0 0 0 {P13[0]:.1f},{P13[1]:.1f} A{R:.1f},{R:.1f} 0 0 0 {P12[0]:.1f},{P12[1]:.1f} Z' fill='{ACCENT}'/>")
+    anchors = []  # (x, y, name, callout, focal, kind)
+    for i, (p, f) in enumerate(sets):
+        ox, oy = C[i][0] - cx, C[i][1] - cy
+        k = (d + R * 0.5) / d
+        anchors.append((cx + ox * k, cy + oy * k, p[0], p[1] if len(p) > 1 else "", f, "set"))
+    for p, f in ovs:
+        m = re.findall(r"[123]", p[0])
+        if len(m) != 2 or m[0] == m[1]:
+            raise SpecError(f"venn overlap '{p[0]}' must name two sets, e.g. 1+2")
+        i, j = int(m[0]) - 1, int(m[1]) - 1
+        third = 3 - i - j
+        ox, oy = cx - C[third][0], cy - C[third][1]
+        anchors.append((cx + ox * 1.22, cy + oy * 1.22, p[1] if len(p) > 1 else "", p[2] if len(p) > 2 else "", f, "pair"))
+    if cen:
+        anchors.append((cx, cy + 4, cen[0][0], cen[0][1] if len(cen[0]) > 1 else "", cen[1], "center"))
+    half_w = {}
+    for n_, (x, y, name, _, f, kind) in enumerate(anchors):
+        room = R * (1.0 if kind == "set" else 0.8)
+        fs = F_BODY if kind == "set" else F_SMALL
+        ls = _wrap(name, max(6, int(room / (fs * 0.55))))
+        half_w[n_] = max(tw(x_, fs, True) for x_ in ls) / 2 if ls else 0
+        col = ON_ACCENT if kind == "center" and focal_c else (ACCENT if f else INK)
+        for j, ln in enumerate(ls):
+            out.append(text(x, y + fs * 0.36 + (j - (len(ls) - 1) / 2) * fs * 1.2, ln, fs, col, "middle", "bold"))
+    calls = [(a, i) for i, a in enumerate(anchors) if a[3]]
+    for side in ("left", "right"):
+        mine = sorted([a + (half_w[i],) for a, i in calls if (a[0] < cx - 1 if side == "left" else a[0] >= cx - 1)], key=lambda a: a[1])
+        if not mine:
+            continue
+        bx = 0 if side == "left" else w - cw
+        slot = h / len(mine)
+        for k, a in enumerate(mine):
+            ls = _wrap(a[3], max(10, int((cw - 20) / (F_SMALL * 0.52))))
+            bh = len(ls) * 18 + 14
+            by = k * slot + (slot - bh) / 2
+            out.append(f"<rect x='{bx + 0.5:.1f}' y='{by:.1f}' width='{cw - 1:.1f}' height='{bh:.1f}' fill='{PAPER}' "
+                       f"stroke='{ACCENT if a[4] else GREY}'/>")
+            for j, ln in enumerate(ls):
+                out.append(text(bx + 10, by + 21 + j * 18, ln, F_SMALL, INK, "start"))
+            ex = bx + cw if side == "left" else bx
+            ey = by + bh / 2
+            tx, ty = a[0] + (-1 if side == "left" else 1) * (a[6] + 6), a[1]  # beside the region's name, on its side
+            out.append(f"<path d='M{ex:.1f},{ey:.1f} H{(ex + tx) / 2:.1f} L{tx:.1f},{ty:.1f}' fill='none' stroke='{MUTED}'/>"
+                       f"<circle cx='{tx:.1f}' cy='{ty:.1f}' r='2.5' fill='{MUTED}'/>")
+    return svg(w, h, "".join(out))
+
+
+# ------------------------------------------------------------------ framework grid
+def framework(slide, w=CW, h=CH):
+    """column: Header A | Header B | Header C ; box: 1 | header | line (stacked under column 1) ;
+    span: header | line (a full-width row under all columns). Mark a box or span 'focal'."""
+    it = items(slide.get("visual"))
+    heads = next((p for r, p, _ in it if r in ("column", "columns")), None)
+    if not heads or not 2 <= len(heads) <= 5:
+        raise SpecError("framework needs a 'column: A | B | C' line (2-5 columns)")
+    n = len(heads)
+    cols = [[] for _ in heads]
+    for r, p, f in it:
+        if r == "box":
+            try:
+                c = int(p[0]) - 1
+            except ValueError:
+                raise SpecError(f"framework box '{' | '.join(p)}' must start with its column number")
+            if not 0 <= c < n:
+                raise SpecError(f"framework box names column {p[0]}; there are {n}")
+            cols[c].append((p[1:], f))
+    spans = [(p, f) for r, p, f in it if r == "span"]
+    if not any(cols) and not spans:
+        raise SpecError("framework needs 'box:' or 'span:' lines")
+    gap = 12
+
+    def box(p, f, center=True):
+        hd = p[0] if p else ""
+        ln = p[1] if len(p) > 1 else ""
+        return (f"<div style='flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4px;"
+                f"background:{SOFT};border:{2 if f else 1}px solid {ACCENT if f else LIGHT};border-radius:{RADIUS}px;padding:7px 10px;"
+                f"text-align:{'center' if center else 'left'}'>"
+                f"<div style='font-size:{F_BODY}px;font-weight:700;line-height:1.25;color:{ACCENT_TEXT if f else INK}'>{esc(hd)}</div>"
+                + (f"<div style='font-size:{F_SMALL}px;line-height:1.3;color:{INK};background:{PAPER};padding:4px 6px'>{esc(ln)}</div>" if ln else "")
+                + "</div>")
+    head_html = "".join(f"<div style='flex:1 1 0;text-align:center'><div style='font-size:{F_HEAD}px;font-weight:700;color:{INK};"
+                        f"padding-bottom:6px'>{esc(x)}</div><div style='border-top:2px solid {GREY}'></div></div>" for x in heads)
+    body = "".join(f"<div style='flex:1 1 0;display:flex;flex-direction:column;gap:{gap - 4}px'>{''.join(box(p, f) for p, f in c)}</div>"
+                   for c in cols)
+    span_h = 38
+    rows = "".join(f"<div style='height:{span_h}px;display:flex'>{box(p, f)}</div>" for p, f in spans)
+    return (f"<div style='width:{w}px;height:{h}px;display:flex;flex-direction:column;gap:{gap}px'>"
+            f"<div style='display:flex;gap:{gap}px;flex:none'>{head_html}</div>"
+            + (f"<div style='display:flex;gap:{gap}px;flex:1 1 0;min-height:0'>{body}</div>" if any(cols) else "")
+            + (f"<div style='display:flex;flex-direction:column;gap:{gap - 4}px;flex:none'>{rows}</div>" if spans else "") + "</div>")
+
+
 PATTERNS = {"big-number": big_number, "before-after": before_after, "progress": progress, "options": options,
             "matrix": matrix, "flow": flow, "timeline": timeline, "pillars": pillars, "panels": panels, "chart": chart,
-            "evidence": evidence, "table": table, "text-rows": text_rows}
+            "evidence": evidence, "table": table, "text-rows": text_rows, "venn": venn, "framework": framework}

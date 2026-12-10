@@ -196,3 +196,148 @@ title:    FORMAT EXAMPLE: variance bars
 pattern:  chart
 chart_data: type=bar; unit=pp; highlight=North; North=+3.2; South=-1.5; East=+0.8; West=-2.4
 source:   placeholder
+
+## Opt-in chart extras and newer patterns (reference redraws)
+Keys below are opt-in: a chart without them draws as before. Free text in `chart_data` (labels, notes, callouts) can hold
+commas, colons and digits but never `;` (it separates keys). A run of items is written `First>Last` (hyphens in names are
+safe); a list is `A,B,C`. Names resolve like `highlight=` does (any case, unique start).
+
+### Slide 25
+title:    FORMAT EXAMPLE: two charts on one slide (panels holding charts)
+pattern:  panels
+visual:
+  - panel: 1 | Share by segment | % of total | width=40%
+  - chart: type=stacked100; x=Year 1; Segment A=45; Segment B=15; Segment C=10; Segment D=30
+  - panel: 2 | Score by group | index | arrow
+  - chart: type=column; highlight=Group A; Group A=55; Group B=60; Group C=40
+source:   placeholder
+notes:    'panel: n | Chart title | units | width=40% | arrow' then 'chart: <chart_data>'. Widths are shares of the row (the rest split evenly); 'arrow' puts a chevron on the rule before that panel. A chart panel is headed by its title over a muted units line; the number is a list marker and is not drawn. Panels may mix a chart with stat/tier/row/image panels.
+
+### Slide 26
+title:    FORMAT EXAMPLE: brackets group a run of columns, subtotal checked
+pattern:  chart
+visual:
+  - label: Share by channel | % of total
+chart_data: type=waterfall; unit=%; Channel A=+10; Channel B=+15; Channel C=+10; Channel D=+10; Channel E=+5; Channel F=+50; end=Total; group=Group 1: 25%:Channel A>Channel B; group=Group 2: 25%:Channel C>Channel E; group=Group 3:Channel F
+source:   placeholder
+notes:    group=Label:First>Last (repeatable) on column, waterfall or bar charts. A subtotal written after ': ' in the label is checked against the run's values; one that doesn't sum is dropped (the chart is drawn). On stacked/stacked100, group=Name:Series A>Series B names neighbouring series and draws a bracket beside every stack with its computed subtotal.
+
+### Slide 27
+title:    FORMAT EXAMPLE: bars with banded rows, callouts, groups, a reference line and a second column
+pattern:  chart
+visual:
+  - label: Share by item | % of total
+chart_data: type=bar; unit=%; highlight=Item A; Item A=15; Item B=13; Item C=12; Item D=10; Item E=8; Item F=6; ref=Average:10; group=Group 1:Item A>Item C; group=Group 2:Item D>Item F; band=Item B,Item E:Callout on two rows; col2=Rank:1,2,3,4,5,6
+source:   placeholder
+notes:    band=Item A,Item B:Callout text (repeatable) shades the rows and ties them to a callout box at the right. col2=Header:v1,v2,... adds a second value column (one value per bar, else dropped). ref=Name:value is line=Name:value. group= draws a bracket and label at the left, with a divider between adjacent groups.
+
+### Slide 28
+title:    FORMAT EXAMPLE: a waterfall with a big start and small steps breaks its axis
+pattern:  chart
+visual:
+  - label: Total by driver | thousands
+chart_data: type=waterfall; unit=k; start=Year 1:1,000; Driver A=+50; Driver B=+20; Driver C=-60; Driver D=-100; Driver E=+110; end=Year 2; total=+20
+source:   placeholder
+notes:    Automatic when the biggest step is under 20% of the start and every total stays above the break: the scale starts at a round value under the lowest running total, and the start/end bars carry two break strokes. Values are printed as stated. break=<value> sets it; break=none turns it off.
+
+### Slide 29
+title:    FORMAT EXAMPLE: subtotal brackets beside 100% stacks
+pattern:  chart
+visual:
+  - label: Share by answer | % of total
+chart_data: type=stacked100; x=Band 1,Band 2,Band 3; No=50,60,70; Maybe=40,30,25; Yes=10,10,5; group=Open:Maybe>Yes
+source:   placeholder
+
+### Slide 30
+title:    FORMAT EXAMPLE: horizontal waterfall with groups, % chips and notes
+pattern:  chart
+visual:
+  - label: Change by item | thousands
+chart_data: type=waterfall; orient=h; decreases=bad; start=Year 1:1,000; Item A=-50; Item B=-100; Item C=+50; Item D=+120; end=Year 2; total=+20; chip.Item A=-10%; chip.Item B=-20%; chip.Item C=+10%; chip.Item D=+20%; note.Item A=Note on item A; note.Item B=Note on item B; note.Item C=Note, with 2 parts; note.Item D=Note on item D; group=Group 1:Item A>Item B; group=Group 2:Item C>Item D
+source:   placeholder
+notes:    orient=h lays any waterfall on its side. note.<Item>=text fills a notes column aligned to the rows (one size, never cut); chip.<Item>=text draws a small chip beside the label. total= is checked and printed beside the end bar.
+
+### Slide 31
+title:    FORMAT EXAMPLE: bubbles grouped into named regions
+pattern:  chart
+visual:
+  - label: Measure Y against measure X | %; bubble size = measure Z
+chart_data: type=bubble; axes=Measure X (%),Measure Y (%),Size; region=Region 1:A,B,C; region=Region 2:D,E,F; A=20,90,10; B=30,110,20; C=40,95,10; D=60,30,20; E=75,20,10; F=90,40,15
+source:   placeholder
+notes:    region=Name:A,B,C (repeatable) on scatter or bubble: a soft ellipse around the named points with its name at the top. Bubble labels clear each bubble's own size.
+
+### Slide 32
+title:    FORMAT EXAMPLE: horizontal decomposition of a total into its parts
+pattern:  chart
+visual:
+  - label: Size by part | thousands
+chart_data: type=waterfall; orient=h; start=Total:1,000; Item A=-350; Item B=-250; Item C=-150; Item D=-100; Item E=-100; Item F=-50; group=Group 1:Item A>Item B; group=Group 2:Item C>Item F; note.Item A=Part A note, kept short; note.Item B=Part B note, kept short; note.Item C=Part C note, kept short; note.Item D=Part D note, kept short; note.Item E=Part E note, kept short; note.Item F=Part F note, kept short
+source:   placeholder
+notes:    A start whose steps are all decreases ending at zero is a decomposition: no end bar, parts printed as positive values, stepping down from the total.
+
+### Slide 33
+title:    FORMAT EXAMPLE: three-circle Venn with callouts
+pattern:  venn
+visual:
+  - set: Set A | Note on set A
+  - set: Set B | Note on set B
+  - set: Set C | Note on set C
+  - overlap: 1+2 | Pair AB
+  - overlap: 1+3 | Pair AC | Note on pair AC
+  - overlap: 2+3 | Pair BC
+  - center: Core | Note on the core | focal
+source:   placeholder
+notes:    set: name | callout (exactly 3: top, bottom-left, bottom-right); overlap: 1+2 | name | callout; center: name | callout. Callouts go in boxes on the side their region is on, tied by a leader.
+
+### Slide 34
+title:    FORMAT EXAMPLE: framework grid of boxes under column headers, with full-width rows
+pattern:  framework
+visual:
+  - column: Column A | Column B | Column C
+  - box: 1 | Box one | Line one
+  - box: 2 | Box two | Line two | focal
+  - box: 3 | Box three | Line three
+  - span: Row shared by every column
+source:   placeholder
+notes:    column: A | B | C (2-5); box: <column number> | header | line (stacked in order); span: header | line runs under all columns.
+
+### Slide 35
+title:    FORMAT EXAMPLE: a ten-item agenda (pillars wrap into two rows)
+pattern:  pillars
+visual:
+  - pillar: Item one
+  - pillar: Item two
+  - pillar: Item three
+  - pillar: Item four | focal
+  - pillar: Item five
+  - pillar: Item six
+  - pillar: Item seven
+  - pillar: Item eight
+  - pillar: Item nine
+  - pillar: Item ten
+source:   placeholder
+notes:    6-10 pillars wrap into two rows of up to five, each a big index number over a short phrase ('3 Pricing' keeps its own number).
+
+### Slide 36
+title:    FORMAT EXAMPLE: two quotes, each with its own attribution
+pattern:  evidence
+visual:
+  - quote: The first point, with *a key phrase* in it.
+  - by: Interviewee 1
+  - quote: The second point, said briefly.
+  - by: Interviewee 2
+source:   placeholder
+notes:    2-3 quote: lines, each paired in order with the by: line after it.
+
+### Slide 37
+title:    FORMAT EXAMPLE: crowded matrix, labels placed clear of each other
+pattern:  matrix
+visual:
+  - axes: Measure X | Measure Y
+  - quadrant: Quadrant 1 | Quadrant 2 | Quadrant 3 | Quadrant 4
+  - item: Item A | 6 | 8.5
+  - item: Item B | 6.4 | 7.6
+  - item: Item C | 7 | 7.2 | focal
+  - item: Item D | 6.6 | 3.2
+  - item: Item E | 7.6 | 2.4
+source:   placeholder

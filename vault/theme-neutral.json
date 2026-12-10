@@ -1,0 +1,15 @@
+{
+  "name": "neutral base (vault)",
+  "source_note": "Greyscale base for vault redraws: swap for a client theme.json to brand them.",
+  "bg": "#FFFFFF",
+  "ink": "#1A1A1A",
+  "muted": "#666666",
+  "grey": "#C4C4C4",
+  "light": "#E6E6E6",
+  "accent": "#3D3D3D",
+  "on_accent": "#FFFFFF",
+  "red": "#8C3B3B",
+  "soft": "#F0F0F0",
+  "font": "Arial, Helvetica, sans-serif",
+  "radius": 0
+}

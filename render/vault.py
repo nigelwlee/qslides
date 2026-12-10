@@ -29,7 +29,7 @@ JOB_TO_REL = {
     "options-compared": "choices", "process-steps": "sequence", "timeline": "sequence",
     "claim-with-reasons": "structure", "table-detail": "exact values", "correlation": "position",
     "roadmap": "sequence", "evidence-quote": "evidence", "linked-points": "structure", "recommendation": "structure",
-    "decision": "choices",
+    "decision": "choices", "framework": "structure",
 }
 MENU_START, MENU_END = "<!-- layout-menu:start -->", "<!-- layout-menu:end -->"
 RELS = ["one number", "change", "gap to target", "ranking", "over time", "parts", "sequence", "structure",

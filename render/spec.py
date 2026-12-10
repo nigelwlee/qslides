@@ -85,7 +85,7 @@ def words(slide):
     and labels (the first part of a multi-part line, e.g. a step, pillar or axis name)."""
     parts = [p[2:] if r == "row" else p[1:] if len(p) > 1 else p  # a panels row: count and label are labels
              for r, p, _ in items(slide.get("visual", "")) + items(slide.get("side", ""))
-             if r not in ("label", "header", "criteria", "axes", "quadrant", "scale", "image")]
+             if r not in ("label", "header", "criteria", "axes", "quadrant", "scale", "image", "chart")]  # a chart line is data
     parts = [[x for x in p if not x.lower().startswith("image=")] for p in parts]  # image paths aren't words
     parts += [p[1:] for r, p, _ in items(slide.get("visual", "")) if r == "image" and len(p) > 1]  # captions only
     text = " ".join(" ".join(p) for p in parts)
@@ -111,6 +111,7 @@ def num(v):
 
 
 ANNOT = ("line", "diff", "cagr", "total", "forecast", "start", "end")
+LISTS = ("group", "band", "region")  # repeatable opt-in keys (see format-examples.md)
 
 
 def chart_data(line):
@@ -138,8 +139,17 @@ def chart_data(line):
             meta[kl].append(v)
         elif kl == "ref":  # v1 spelling of a reference line: ref=15.8 (note) -> line=Reference:15.8
             m = re.match(r"^[-+]?[\d.,]+", v)
+            nm = re.match(r"^([^:]+):\s*([-+−]?[\d.,]+)\s*$", v)  # ref=Average:12 is line=Average:12
             if m:
                 meta["line"].append("Reference:" + m.group(0))
+            elif nm:
+                meta["line"].append(f"{nm.group(1).strip()}:{nm.group(2)}")
+        elif kl in LISTS:  # repeatable opt-in annotations: group=, band=, region= (free text; never data rows)
+            meta.setdefault(kl, []).append(v)
+        elif kl in ("orient", "break", "col2", "quadrants"):
+            meta[kl] = v
+        elif re.match(r"^(note|chip)\.", kl):  # note.<Item>=text, chip.<Item>=-14%: per-row words, never data
+            meta.setdefault(kl.split(".")[0], {})[k.split(".", 1)[1].strip()] = v
         elif kl == "metric":
             meta[kl] = v
         elif kl in ("total", "end") and k[0].isupper() and not v.lstrip().startswith(("+", "-", "−", "±")):
