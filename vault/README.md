@@ -45,3 +45,27 @@ our own patterns from bench builds.
 Story check S7 (`render/check_story.py`) flags a missing choice, an unknown id, a slide off its recipe's
 pattern or chart type, a skipped match, and recipe placeholder text leaking into a deck.
 `python3 render/vault.py gaps deck.md ...` tallies the `none` lines: the next recipes to build.
+
+## The slide hunt (building the reference bank)
+
+The goal is about 500 reference slides covering every job (`vault/COVERAGE.md`, from `python3 render/vault.py coverage`).
+Rounds of about 20 go to the owner's phone, and the owner keeps or skips each one.
+
+1. **Find:** `python3 maintainer/vault/hunt.py plan <round>` lists the search terms for the round.
+   - From round 4, a new group of terms joins every two rounds: consulting templates, board decks, strategy decks, government briefings, IPO roadshows, then industry associations.
+   - Terms drawn from kept slides join too, and terms that never land are retired.
+   - Each PDF found is added with `hunt.py add <url> --query=... --cat=...`.
+2. **Fetch and screen:**
+   - `hunt.py fetch` downloads each PDF (40 MB cap, git-ignored `vault/inbox/hunt/`) and splits it into pages.
+   - `hunt.py screen` runs a free pre-filter, then AI-scores the likely exhibits, with the owner's taste profile added to the prompt.
+3. **Pick:** `hunt.py pick <round>` chooses 20, with at most 3 per deck, spread across the emptiest coverage rows, and drops near-duplicates of kept or already-shown slides.
+4. **Owner picks:** the command center's Hunt tab shows one slide at a time, with Keep / Skip and reason chips. Choices are saved to the page's store.
+5. **Learn:** `hunt.py learn <round> decisions.json`:
+   - copies kept slides into `vault/originals/` as `hunt-*`, with their tags;
+   - updates keep rates per search term and source;
+   - moves the screen bar;
+   - rewrites `taste.md`;
+   - refreshes the coverage map.
+6. **Recipes:** only when a layout appears in two or more kept slides with no recipe. Those redraws are batched and shown side by side.
+
+Downloaded PDFs are untrusted. Only poppler and PIL read them, and nothing inside them is run. Originals and PDFs are never committed.
