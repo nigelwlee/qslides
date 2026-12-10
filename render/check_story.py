@@ -180,7 +180,11 @@ def check(slides, recipes=None):
             rows.append((sid, "S2 gap not marked", s.get("chart_data", "")[:80], "add diff=From>To:+n (the gap, worked out from the two values) so a bracket shows it"))
         if gap and not ends and CHANGE.search(show + " " + (s.get("title") or "")) and not has_driver(s):
             rows.append((sid, "S3 no driver", show, "add driver: <what drives this gap, with printed values>, or driver: [DATA NEEDED: what drives it]"))
-        if pat == "chart" and s.get("chart_data") and (why := refused(s)):
+        if pat == "chart" and not s.get("vega") and not (chart_data(s.get("chart_data")) or [0, None])[1]:
+            rows.append((sid, "S8 chart not drawn", (s.get("chart_data") or "no chart_data")[:70],
+                         "the slide would show an empty 'Chart not drawn' box: give chart_data with the source's printed "
+                         "values, or pick a pattern that shows the point without a chart (and put the gap in notes)"))
+        elif pat == "chart" and s.get("chart_data") and (why := refused(s)):
             t = ctype.split()[0] if ctype else ""
             rows.append((sid, "S8 chart not drawn", why, f"the renderer refuses this chart_data, so the slide shows an error box; "
                          f"write it as: {SYNTAX.get(t, 'type=bar; A=5; B=3')}; or pick a chart type that fits the values"))

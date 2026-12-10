@@ -82,5 +82,7 @@ _G3 = "### Slide 2\ntitle: Ask\nshow: ask\npattern: text-rows\nvisual:\n  - trac
 ok("S10" in rules(HEAD + _G3 + TAIL), "S10: a role text-rows doesn't draw is flagged")
 _G4 = "### Slide 2\ntitle: Ask\nshow: ask\npattern: text-rows\nvisual:\n  - row: What | Scope A\n  - row: Still needed | [DATA NEEDED: cost, owner]\n  - risk: survey base\n"
 ok("S9" not in rules(HEAD + _G4 + TAIL) and "S10" not in rules(HEAD + _G4 + TAIL), "S9/S10: one 'Still needed' line and a risk line pass")
+_EMPTY = "### Slide 2\ntitle: Usage\nshow: usage\npattern: chart\nchart_data: vega:\nsource: s\n"
+ok("S8" in rules(HEAD + _EMPTY + TAIL), "S8: a chart slide with no values to draw (empty box) is flagged")
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)
