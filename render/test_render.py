@@ -312,6 +312,33 @@ except Exception:
 ok(_gref, "chart_data: grouped bars mixed with other rows are refused, not guessed")
 ok(chart_data("type=column; x=2030,2040; α=5.4=840,5400; α=10=190,4500")[1][0][0] == "α=5.4", "a series name holding '=' still reads")
 
+# ---- HSBC rerun (10 Dec): labels never cut mid-phrase, crowded stacked charts lie on their side, inline panels
+_hb = chart({"chart_data": "type=bar; unit=%; highlight=Operational cost reduction; Operational cost reduction=53; "
+                           "Financing cost reduction=50; Firm-wide adoption of new technologies=48; "
+                           "Growth and expansion into new markets=42; Adapting to trade environment=32; Industry changes=20"}, 900, 300)
+ok(">technologies<" in _hb.replace("of new technologies", "technologies").replace("> ", ">") or "technologies</text>" in _hb, "bar: a long category name keeps every word (was cut to 'Firm-wide adoption of new')")
+_sm, _sd = chart_data("type=stacked; unit=%; series=Currently in use,Expected to use in 2 years; x=A,B; Currently in use=46,28; "
+                      "Expected to use in 2 years=19,39")
+ok(vegalite.THEME["legend"].get("labelLimit") == 0, "legend: long series names are never cut ('Expected to use in …')")
+_svc = ["Payee validation", "Payment status reporting", "Incoming payment notifications", "Virtual cards", "Cross-border instant",
+        "Collections using Pay by Bank", "Centralise disbursement", "QR code payments", "Pay into wallets", "Tokenisation",
+        "Embedded payments"]
+_cm, _cd = chart_data("type=stacked; unit=%; x=" + ",".join(_svc) + "; In use=" + ",".join(["30"] * 11)
+                      + "; Expected=" + ",".join(["20"] * 11))
+_v = vegalite.build(_cm, _cd, "stacked", 420, 260)
+_bar = next(l for l in _v["layer"] if isinstance(l.get("mark"), dict) and l["mark"].get("type") == "bar")
+ok(_bar["encoding"]["y"]["field"] == "x" and "x2" in _bar["encoding"],
+   "stacked: 11 long category names in a narrow chart turn the bars on their side instead of colliding")
+_v2 = vegalite.build(*chart_data("type=stacked; x=North,South,East; A=1,2,3; B=3,2,1"), "stacked", 720, 300)
+_bar2 = next(l for l in _v2["layer"] if isinstance(l.get("mark"), dict) and l["mark"].get("type") == "bar")
+ok(_bar2["encoding"]["x"]["field"] == "x", "stacked: few short categories stay as columns")
+try:
+    _pi = panels({"visual": "panel: 1 | Intent | stat: 96% | say growth is important\npanel: 2 | Market | stat: US$156tn | by 2033",
+                  "pattern": "panels"}); _piok = "96%" in _pi and "US$156tn" in _pi
+except Exception:
+    _piok = False
+ok(_piok, "panels: 'panel: 1 | Heading | stat: 96% | caption' on one line draws as a panel, not a text-row fallback")
+
 # ---- vault recipes: every recipe spec renders with no dropped annotation and passes lint (no fix rows)
 import io as _io, contextlib as _cl, re as _re, tempfile as _tf  # noqa: E402
 from lint_slides import lint as _lint  # noqa: E402

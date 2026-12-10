@@ -802,9 +802,21 @@ def ann_bars(meta, data, w, h):
     top = 30 if lines else 4
     row = (plot_h - top) / n
     lfs = F_BODY
-    if row >= 2 * 19 + 2:  # room for two-line names
-        labs = [(k, _wrap(k, 18)[:2] if tw(k) > 0.3 * w else [k]) for k, _ in data]
-        lab_w = min(0.34 * w, max(tw(x, F_BODY, True) for _, ls in labs for x in ls) + 6)
+    if row >= 2 * 19 + 2:  # room for two-line names (three if the row is tall enough); every word kept
+        max_l = 3 if row >= 3 * 19 + 2 else 2
+
+        def fit(k):
+            if tw(k) <= 0.3 * w:
+                return [k]
+            for c in range(18, 60):
+                ls = _wrap(k, c)
+                if len(ls) <= max_l:
+                    return ls
+            return [k]
+        labs = [(k, fit(k)) for k, _ in data]
+        widest = max(tw(x, F_BODY, True) for _, ls in labs for x in ls) + 6
+        lab_w = min(0.34 * w, widest)
+        lfs = max(12, int(F_BODY * min(1, lab_w / widest)))  # a long name shrinks a little rather than losing words
     else:  # many short rows: one line each, a little smaller if needed, so names never run into the next row
         labs = [(k, [k]) for k, _ in data]
         widest = max(tw(k, F_BODY, True) for k, _ in data) + 6
@@ -1275,7 +1287,12 @@ def panels(slide, w=CW, h=CH):
     groups, how = [], None
     for r, p, f in it:
         if r == "panel":
-            groups.append({"head": p, "parts": []})
+            kind_at = next((i for i, x in enumerate(p) if re.match(r"\s*(stat|tier|row|image)\s*:", x)), None)
+            if kind_at is None:
+                groups.append({"head": p, "parts": []})
+            else:  # 'panel: 1 | Heading | stat: 96% | caption' written on one line
+                k, v = p[kind_at].split(":", 1)
+                groups.append({"head": p[:kind_at], "parts": [(k.strip(), [v.strip()] + p[kind_at + 1:], f)]})
         elif r == "how":
             how = " | ".join(p)
         elif r in ("stat", "tier", "row", "image"):

@@ -44,7 +44,7 @@ THEME = {
     "axisQuantitative": {"tickCount": 6},
     # no rotated text: the y-axis name sits horizontally above the axis
     "axisY": {"titleAngle": 0, "titleAnchor": "end", "titleAlign": "left", "titleBaseline": "bottom", "titleX": 0, "titleY": -8},
-    "legend": {"orient": "top", "labelColor": INK, "labelFontSize": 16, "title": None, "symbolType": "square", "offset": 30},
+    "legend": {"orient": "top", "labelColor": INK, "labelFontSize": 16, "title": None, "symbolType": "square", "offset": 30, "labelLimit": 0},
     "text": {"font": FONT, "fontSize": 16, "color": INK},
     "mark": {"color": GREY},
     "bar": {"color": GREY},
@@ -86,6 +86,21 @@ def _on(fill):
     except ValueError:
         return INK
     return INK if ink >= 4.5 else "white"
+
+
+def _wrap_words(s, chars):
+    lines, cur = [], ""
+    for wd in s.split():
+        if cur and len(cur) + 1 + len(wd) > chars:
+            lines.append(cur); cur = wd
+        else:
+            cur = f"{cur} {wd}" if cur else wd
+    return lines + [cur]
+
+
+def _label_map(xs, chars):
+    """Vega labelExpr that shows each category pre-wrapped to `chars` per line (whole words, nothing cut)."""
+    return "(" + json.dumps({x: _wrap_words(x, chars) for x in xs}) + ")[datum.label]"
 
 
 def _legend(names, w):
@@ -178,9 +193,21 @@ def build(meta, data, t, w, h):
             rows += [{"s": k, "x": x, "v": num(v)} for x, v in zip(xs, vs)]
         names = [k for k, _ in ser]
         ax = {"labelAngle": 0}
-        if xs and max(len(x) for x in xs) * 7.5 > w / len(xs) - 8:  # names wider than their column: one word a line
-            ax.update({"labelExpr": "split(datum.label, ' ')", "labelLineHeight": 13, "labelFontSize": 11, "labelLimit": 0})
+        horiz = False
+        col_chars = max(1, int((w / len(xs) - 10) / 9.5))  # 16px labels, ~9.5px a character on the safe side
+        if xs and max(len(x) for x in xs) > col_chars:  # names wider than their column: wrap whole words, up to 3 lines
+            wrapped = [_wrap_words(x, col_chars) for x in xs]
+            if (max(len(wd) for x in xs for wd in x.split()) > col_chars or max(len(l) for l in wrapped) > 3) \
+                    and t in ("stacked", "stacked100") and not (meta.get("diff") or meta.get("cagr")):
+                horiz = True  # too crowded to label under columns: lay the bars on their side, names at the left
+            else:
+                ax.update({"labelExpr": _label_map(xs, col_chars), "labelLineHeight": 18, "labelLimit": 0})
         xenc = {"field": "x", "type": "ordinal", "sort": xs, "title": None, "axis": ax}
+        if horiz:
+            row_px = (h - 40) / len(xs)  # one line per name, sized to the row so neighbours never touch
+            xenc = {"field": "x", "type": "ordinal", "sort": xs, "title": None,
+                    "axis": {"labelLimit": 0, "labelFontSize": int(max(12, min(16, row_px - 3))),
+                             "labelColor": INK, "domain": False, "ticks": False}}
         if t == "heatmap":
             vals = [r["v"] for r in rows]
             return {**base, "data": {"values": rows}, "layer": [
@@ -216,8 +243,12 @@ def build(meta, data, t, w, h):
             bar_w = 0.62 * (w - 90) / len(xs)
             for r in rows:  # a label only where the slice is tall and wide enough to hold it; small slices stay unlabelled
                 txt = f"{r['share']:.0%}" if norm else f"{r['v']:,.10g}"
-                r["fits"] = ((r["y1"] - r["y0"]) / top * (h - 60) >= 22  # (the legend names them; never merged into a made-up 'other')
-                             and len(txt) * 9.5 + 6 <= bar_w)
+                if horiz:  # bars on their side: the slice's length must hold the label, the bar's thickness its height
+                    r["fits"] = ((r["y1"] - r["y0"]) / top * (0.62 * w) >= len(txt) * 9.5 + 8
+                                 and 0.62 * (h - 50) / len(xs) >= 20)
+                else:
+                    r["fits"] = ((r["y1"] - r["y0"]) / top * (h - 60) >= 22  # (the legend names them; never merged into a made-up 'other')
+                                 and len(txt) * 9.5 + 6 <= bar_w)
                 r["fg"] = _on(cols[names.index(r["s"])])
             yenc = {"field": "y1", "type": "quantitative", "title": None,
                     "axis": {"format": "%"} if norm else {"title": unit or None}}
@@ -233,8 +264,25 @@ def build(meta, data, t, w, h):
                               "mark": {"type": "text", "dy": -9, "fontWeight": "bold", "fontSize": 16},
                               "encoding": {"x": xenc, "y": {"field": "tot", "type": "quantitative"},
                                            "text": {"field": "tot", "type": "quantitative", "format": ","}}})
+            if horiz:  # swap the axes: categories down the side, values along; totals sit right of each bar
+                def flip(l):
+                    e = l["encoding"]
+                    ne = {k: v for k, v in e.items() if k not in ("x", "y", "y2")}
+                    ne["y"] = e["x"]
+                    yv = dict(e["y"]); yv.pop("axis", None)
+                    if "y2" in e:
+                        ne["x"], ne["x2"] = {**yv, "axis": None if not norm else {"format": "%"}}, e["y2"]
+                    else:
+                        ne["x"] = {**yv, "axis": None}
+                    m = dict(l["mark"]) if isinstance(l["mark"], dict) else {"type": l["mark"]}
+                    if "width" in m:
+                        m["height"] = m.pop("width")
+                    if m.get("dy") == -9:  # totals: same size as the names, so one row's total never meets the next
+                        m.pop("dy"); m.update({"align": "left", "dx": 6, "fontSize": xenc["axis"]["labelFontSize"]})
+                    return {**l, "mark": m, "encoding": ne}
+                layer = [flip(l) for l in layer]
         layer += _total_annotations(meta, xs, totals, t)
-        layer += _ref_layers(meta, "y")
+        layer += _ref_layers(meta, "x" if horiz else "y")
         return {**base, "data": {"values": rows}, "layer": layer}
 
     if t == "gantt":
