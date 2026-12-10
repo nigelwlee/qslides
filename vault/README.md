@@ -15,6 +15,18 @@ wording are never committed; provenance gives the private vault id and page only
 4. Approved pages are triaged against the renderer: reproducible today, partly (a named gap), or out of reach.
 5. Reproducible ones become recipes here; gaps are ranked in [`GAPS.md`](GAPS.md) and built into the renderer.
 
+## Adding a slide you like
+1. **Keep:** `python3 render/vault.py keep <image> <id>` copies it to `vault/originals/` (git-ignored, never
+   committed) with a tag file. Images dropped in `vault/inbox/` (also git-ignored) wait there until kept.
+2. **Tag:** fill the tag file: job (fixed list in `maintainer/vault/screen-prompt.md`), use when, signal
+   words, anatomy, devices, the five screen scores, and triage (reproducible, partly with a named gap, or out of reach).
+3. **Check for a match:** `python3 render/vault.py suggest "<relationship>"`. If an existing recipe already does
+   this job, improve it rather than adding a near-copy.
+4. **Redraw:** a recipe in the format below, with placeholder values, rendered and passing lint. Its provenance
+   reads "owner-liked slide, private vault `<id>`": never the source's name or wording. Gaps go in `GAPS.md`.
+5. **List:** `python3 render/vault.py index`; liked recipes carry a ★. `python3 render/vault.py originals`
+   shows every kept slide and the recipe it became.
+
 ## Recipe format
 Each `recipes/<id>.md` has: **job** (from the fixed list in `maintainer/vault/screen-prompt.md`), **use when**
 and **signal words**, **anatomy** (zones in reading order), **why it works**, **rules** (limits the renderer

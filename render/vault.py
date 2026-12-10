@@ -5,6 +5,9 @@ usage:
   python3 render/vault.py suggest "<text>"      recipes for a relationship or a `show` line, best first
   python3 render/vault.py suggest deck.md       one line per slide: the recipe its relationship points to
   python3 render/vault.py gaps deck.md ...      tally 'recipe: none (closest X): why' lines: the next recipes to build
+  python3 render/vault.py keep <image> <id>     keep a slide the owner likes: copy it to vault/originals/ (git-ignored)
+                                                with a tag file to fill in (job, use when, signal words, anatomy, scores)
+  python3 render/vault.py originals             list kept slides: tags, and the recipe each became (or its gap)
 
 Builders that can only read files use vault/INDEX.md; this script writes it, so the two never drift.
 """
@@ -15,6 +18,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RECIPES = HERE.parent / "vault" / "recipes"
 INDEX = HERE.parent / "vault" / "INDEX.md"
+ORIGINALS = HERE.parent / "vault" / "originals"  # private: git-ignored, never committed (source slides and their wording)
+TAGS = ["job", "use_when", "signal_words", "anatomy", "devices", "scores", "triage", "recipe", "gap", "source", "added"]
 
 # vault job (screen tag) -> the pack's relationship names (QUARTERMASTER.md step 2 table)
 JOB_TO_REL = {
@@ -51,7 +56,8 @@ def load():
                     "pattern": sg(r"^pattern:\s*(\S+)"), "ctype": sg(r"^chart_data:\s*type=([\w-]+)"),
                     "use": re.sub(r"^\*\*Use when\*\*\s*", "", g(r"(\*\*Use when\*\*.*?)\n")),
                     "signals": [s.strip(" .") for s in g(r"\*\*Signal words:\*\*(.*?)\n").split(",") if s.strip()],
-                    "rules": rules, "path": f"vault/recipes/{p.name}"})
+                    "rules": rules, "path": f"vault/recipes/{p.name}",
+                    "liked": "owner-liked" in g(r"\*\*Provenance:\*\*(.*?)$")})
     return out
 
 
@@ -155,8 +161,10 @@ def write_index():
              "| Relationship | Recipe | Use when | Shape | Key rules |", "|---|---|---|---|---|"]
     for rel in rels:
         for r in [r for r in rs if r["rel"] == rel]:
-            lines.append(f"| {rel} | [`{r['id']}`]({r['path'].removeprefix('vault/')}) | {r['use']} | {shape(r)} | "
+            lines.append(f"| {rel} | [`{r['id']}`]({r['path'].removeprefix('vault/')}){' ★' if r['liked'] else ''} | {r['use']} | {shape(r)} | "
                          f"{' · '.join(r['rules'][:2])} |")
+    if any(r["liked"] for r in rs):
+        lines += ["", "★ studied from a slide the owner picked (the original stays private; spec, values and drawing are ours)."]
     missing = [r for r in rels if r not in {x["rel"] for x in rs}]
     if missing:
         lines += ["", "No recipe yet for: " + ", ".join(missing) + ". Build from the closest recipe as inspiration."]
@@ -165,12 +173,54 @@ def write_index():
     return INDEX
 
 
+def keep(image, rid):
+    """Copy a liked slide into the private originals folder, with a tag file to fill in."""
+    import json, shutil, datetime
+    src = Path(image)
+    if not src.is_file():
+        raise SystemExit(f"no such file: {image}")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", rid):
+        raise SystemExit("id: lower-case words joined by '-', e.g. liked-waterfall-margin-bridge")
+    ORIGINALS.mkdir(parents=True, exist_ok=True)
+    dst = ORIGINALS / f"{rid}{src.suffix.lower()}"
+    if dst.exists():
+        raise SystemExit(f"{dst.name} is already kept")
+    shutil.copy2(src, dst)
+    tag = ORIGINALS / f"{rid}.json"
+    if not tag.exists():
+        tag.write_text(json.dumps({k: "" for k in TAGS} | {"image": dst.name, "added": str(datetime.date.today())},
+                                  indent=2) + "\n", encoding="utf-8")
+    return dst, tag
+
+
+def originals():
+    import json
+    have = {r["id"] for r in load()}
+    out = []
+    for t in sorted(ORIGINALS.glob("*.json")):
+        d = json.loads(t.read_text(encoding="utf-8"))
+        rec = d.get("recipe") or ""
+        out.append((t.stem, d.get("job", ""), rec if rec in have else ("(" + rec + " missing)" if rec else "-"),
+                    d.get("triage", ""), d.get("gap", "")))
+    return out
+
+
 def main(argv):
     if len(argv) >= 2 and argv[1] == "index":
         print("wrote", write_index())
         qm = HERE.parent / "QUARTERMASTER.md"
         if write_menu(qm):
             print("wrote layout menu in", qm)
+        return 0
+    if len(argv) >= 4 and argv[1] == "keep":
+        dst, tag = keep(argv[2], argv[3])
+        print("kept", dst, "\ntags:", tag)
+        return 0
+    if len(argv) >= 2 and argv[1] == "originals":
+        rows = originals()
+        for rid, job, rec, tri, gap in rows:
+            print(f"{rid:40} {job:20} recipe: {rec:36} {tri}{' | gap: ' + gap if gap else ''}")
+        print(f"{len(rows)} kept")
         return 0
     if len(argv) >= 3 and argv[1] == "gaps":
         for k, whys in sorted(gaps(argv[2:]).items(), key=lambda x: -len(x[1])):

@@ -354,6 +354,16 @@ ok("Risk" in _tr2, "text-rows: a one-part 'risk:' line keeps its text, labelled 
 _gp = _pt.panels({"visual": "- panel: 1 | A\n- stat: 4x | a\n- panel: 2 | B\n- stat: [DATA NEEDED: volumes] | b", "pattern": "panels"})
 ok("dashed" in _gp and "font-style:italic" in _gp, "panels: a [DATA NEEDED] stat draws as a small dashed note, not a headline number")
 
+# ---- liked-slide intake: originals stay private, recipes never name a private source
+import subprocess  # noqa: E402
+_root = Path(__file__).resolve().parent.parent
+_ign = [subprocess.run(["git", "check-ignore", "-q", f], cwd=_root).returncode for f in ("vault/originals/x.png", "vault/inbox/x.png")]
+ok(_ign == [0, 0], "vault: originals/ and inbox/ are git-ignored")
+_bad = [p.name for p in (_root / "vault" / "recipes").glob("*.md")
+        if re.search(r"\*\*Provenance:\*\*.*owner-liked", p.read_text()) and
+        not re.search(r"owner-liked slide, private vault `[a-z0-9-]+`", p.read_text())]
+ok(not _bad, f"vault: owner-liked recipes cite only a private vault id in provenance {_bad}")
+
 # ---- vault index: generated from the recipes, never stale; suggest maps a spec's relationship to a recipe
 import vault as _vault  # noqa: E402
 _idx_now = (HERE.parent / "vault" / "INDEX.md").read_text(encoding="utf-8")

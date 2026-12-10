@@ -2,3 +2,5 @@
 __pycache__/
 *.pyc
 maintainer/bench/decks/
+vault/originals/
+vault/inbox/
