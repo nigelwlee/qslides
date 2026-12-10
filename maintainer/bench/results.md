@@ -633,3 +633,36 @@ Each version's saved builds re-scored on one day with one renderer and judge (`r
 **Scoring is stable:** re-scoring the identical v15 builds changed 2 GAO verdicts on v9. On v14, bioplastic rose from 3/6 to 5/6 because column charts now label zero.
 
 **Renderer:** appendix tables written as top-level `header:`/`row:` lines, outside `visual:`, used to draw as blank slides. That hit 139 slides across past builds, all appendix. They now draw, and tables of 12+ rows shrink their type to fit. Corpus: 0 refused. Snapshot: 8 of 110 changed, all appendix tables now drawn, each checked by eye.
+
+## What makes the difference (2026-12-10)
+Question: is it proven layouts (the vault of recipe slides) that make decks better, and should we collect more of them?
+
+**Answer: no.** The vault keeps decks consistent and stops invented content, but it does not lift judge scores. What lifts them, in order:
+1. **The story process** (governing thought, action titles, an honest ask): the first and largest lift (so-what 0.5 → 2.0, logic 1.0 → 2.0, ask 1.0 → 2.0).
+2. **Every slide drawing cleanly** (the renderer and code checks with a fix round): the judges' most frequent complaint in every recent run.
+3. **The right chart for the claim.**
+4. **Variety.**
+
+Written rules stopped paying after v9 (v10–v15 all tied it).
+
+**The test.** The same recipe-first pack text (vault v2) was run three ways against today's pack (Sonnet builds, one Haiku fix round, blind Sonnet judges, rubric v7, both orders, 12 judgements each):
+
+| Run | Builds | Renderer | Mean pref (vault +) | Vault charts /16 | Today's charts /16 |
+|---|---|---|---|---|---|
+| vault v2 | fresh | b4474da | −0.33 | 11.8 | 11.9 |
+| re-render | **v2's builds, unchanged** | 23e90d2 | **+0.25** | 11.6 | 11.9 |
+| vault v3 | fresh | 23e90d2 | 0.00 | 9.6 | 10.8 |
+
+- **Only the drawing changed between rows 1 and 2.** The slide specs were identical, yet the preference moved +0.58. The renderer fixes behind it (whole timeline labels, real tables for the ask, gaps never drawn as headline figures) were all prompted by the judges' complaints about vault slides.
+- **Recipe use was 100% in every run,** and it bought nothing on its own. Story scores were level across arms (v3 vault vs today: governing thought 3.0 vs 3.2, scepticism 3.4 vs 2.8, ask 2.75 vs 3.0, all out of 4).
+- **v3 is neutral under the rule.** Preference was 0.00, below the +0.25 bar, and vault charts were lower (9.6 vs 10.8). The vault arm had 0 label collisions (today's arm had 11, all on one deck) and 0 leaks. Not adopted; this goes to the owner.
+- **Where builders found no recipe** (from `vault.py gaps`, v2 + v3): "parallel evidence under one claim" 8 times, "ranked bars with two parts" 3 times. These are the recipes worth adding; nothing else showed a repeated gap.
+- **New code checks from this round:**
+  - S9: a placeholder in a headline figure, or 3+ placeholder cells;
+  - S10: a text-rows line the pattern can't draw;
+  - S8: also flags a chart slide with no values. That defect hit 29 of 406 main-slide charts in past builds and shipped one empty "Chart not drawn" box per arm in v3.
+
+**Where to spend time:**
+- **~60% renderer polish,** driven by real builder output: render bench specs, fix what breaks, add each failure as a test.
+- **~25% code checks** with a fix round.
+- **~15% vault, only where gaps repeat** (3+ times in the gap log). Do not collect reference slides in bulk.
