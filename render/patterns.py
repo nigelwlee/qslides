@@ -151,8 +151,9 @@ def big_number(slide, w=CW, h=CH):
     cmps = cmps[:3]
     # the number fits on one line in at most ~60% of the width (no wrapped "Early / 2040s"); 96px tops
     big = int(max(36, min(96, (0.6 * w if cmps else 0.9 * w) / (0.56 * max(len(n[0]), 1)))))
-    num_cell = (f"<div style='font-size:{big}px;font-weight:700;color:{ACCENT_TEXT};line-height:1;white-space:nowrap;width:max-content'>"
-                f"{hl(esc(n[0]))}</div>")  # box hugs the digits (the accent budget measures it)
+    num_cell = gap_cell(n[0]) if is_gap(n[0]) else (
+        f"<div style='font-size:{big}px;font-weight:700;color:{ACCENT_TEXT};line-height:1;white-space:nowrap;width:max-content'>"
+        f"{hl(esc(n[0]))}</div>")  # box hugs the digits (the accent budget measures it)
     cap = lambda s, col, x="": para(s, F_BODY, col, 400, "margin-top:10px" + x)
     rule = f"border-left:3px solid {GREY};padding-left:20px"
     # Column 1 is sized by the number, never by its caption (a long caption would take the max-content width
@@ -976,7 +977,8 @@ def before_after(slide, w=CW, h=CH):
         col = ACCENT_TEXT if focal else MUTED
         return (f"<div style='flex:1;border-top:4px solid {ACCENT if focal else GREY};padding-top:14px'>"
                 f"<div style='font-size:{F_HEAD}px;font-weight:700;color:{INK}'>{esc(p[0])}</div>"
-                + (f"<div style='font-size:{vsize}px;font-weight:700;color:{col};line-height:1.1;margin-top:10px'>{hl(esc(p[1]), focal)}</div>" if len(p) > 1 else "")
+                + ((f"<div style='margin-top:10px'>{gap_cell(p[1])}</div>" if is_gap(p[1]) else
+                    f"<div style='font-size:{vsize}px;font-weight:700;color:{col};line-height:1.1;margin-top:10px'>{hl(esc(p[1]), focal)}</div>") if len(p) > 1 else "")
                 + (para(p[2], F_BODY, MUTED, 400, "margin-top:10px") if len(p) > 2 else "") + "</div>")
     arrow = (f"<div style='width:{aw}px;text-align:center;padding:52px 14px 0'>{svg(100, 30, f'<path d=\'M4,15 H86 M76,5 L90,15 L76,25\' stroke=\'{INK}\' stroke-width=\'2.5\' fill=\'none\'/>')}"
              + (f"<div style='font-size:{F_HEAD if len(d[0]) <= 14 else F_BODY}px;font-weight:700;color:{INK};margin-top:6px'>{esc(d[0])}</div>" if d else "")
@@ -1080,22 +1082,26 @@ def timeline(slide, w=CW, h=CH):
     n = len(ms)
     slot = w / n                       # each milestone owns an equal slot; its text wraps inside it
     X = lambda i: slot / 2 + i * slot
-    cpl = max(8, int((slot - 14) / (F_BODY * 0.52)))
-    labs = [_wrap(p[1], cpl)[:3] if len(p) > 1 else [] for p, _ in ms]
-    notes = [_wrap(p[2], cpl)[:4] if len(p) > 2 else [] for p, _ in ms]
+    for fs in range(F_BODY, 12, -1):  # whole labels, never cut mid-phrase: shrink the type (to 13px) before wrapping past 4 lines
+        cpl = max(8, int((slot - 14) / (fs * 0.52)))
+        labs = [_wrap(p[1], cpl) if len(p) > 1 else [] for p, _ in ms]
+        notes = [_wrap(p[2], cpl) if len(p) > 2 else [] for p, _ in ms]
+        if max(len(x) for x in labs) <= 4 and max([len(x) for x in notes] + [0]) <= 4:
+            break
+    lh = round(21 * fs / F_BODY)
     y = 44                             # the line; dates above it, label and note below
     ly = y + 42
-    ny = ly + 21 * max(len(l) for l in labs) + 12
-    tall = ny + 20 * max([len(x) for x in notes] + [0])
+    ny = ly + lh * max(len(l) for l in labs) + 12
+    tall = ny + lh * max([len(x) for x in notes] + [0])
     out = [f"<line x1='0' x2='{w}' y1='{y}' y2='{y}' stroke='{GREY}' stroke-width='3'/>"]
     for i, (p, f) in enumerate(ms):
         col = ACCENT if f else INK
         out.append(f"<circle cx='{X(i):.1f}' cy='{y}' r='{10 if f else 7}' fill='{col if f else PAPER}' stroke='{col}' stroke-width='2.5'/>")
         out.append(text(X(i), y - 22, p[0], F_HEAD, col, "middle", "bold"))
         for j, ln in enumerate(labs[i]):
-            out.append(text(X(i), ly + j * 21, ln, F_BODY, col, "middle", "bold"))
+            out.append(text(X(i), ly + j * lh, ln, fs, col, "middle", "bold"))
         for j, ln in enumerate(notes[i]):
-            out.append(text(X(i), ny + j * 20, ln, F_BODY, MUTED, "middle"))
+            out.append(text(X(i), ny + j * lh, ln, fs, MUTED, "middle"))
     return stage(svg(w, tall, "".join(out)), w, h)
 
 
@@ -1144,19 +1150,40 @@ def table(slide, w=CW, h=CH):
                  for i, c in enumerate(head or []))
     tr = "".join(f"<tr style='border-top:1px solid {LIGHT};{'background:' + SOFT if f else ''}'>"
                  + "".join(f"<td style='text-align:{al(i)};padding:{pad}px 10px;font-size:{fs}px;line-height:1.3;"
-                           f"color:{ACCENT_TEXT if f else INK};font-weight:{700 if f or i == 0 else 400}'>{esc(c)}</td>" for i, c in enumerate(p))
+                           + (f"color:{MUTED};font-style:italic;font-weight:400'>" if is_gap(c) else  # a gap reads as a gap, never as data
+                              f"color:{ACCENT_TEXT if f else INK};font-weight:{700 if f or i == 0 else 400}'>") + f"{esc(c)}</td>" for i, c in enumerate(p))
                  + "</tr>" for p, f in rows)
     return stage(f"<table style='border-collapse:collapse;width:{w}px'><tr>{th}</tr>{tr}</table>", w, h)
 
 
+def _note(role, p, w):
+    """A full-width line under (or, for 'top:', over) a table: 'Risk: …', in body type."""
+    lab = "" if role in ("top", "text") else f"<b style='color:{INK}'>{esc(role.capitalize())}:</b> "
+    return (f"<div style='width:{w}px;font-size:{F_BODY}px;line-height:1.35;color:{INK};padding:10px 10px 2px'>"
+            f"{lab}{esc(' · '.join(p))}</div>")
+
+
 def text_rows(slide, w=CW, h=CH):
-    """Honest fallback: row: label | short text. Used for appendix slides and stated exceptions."""
+    """Honest fallback: row: label | short text. Used for appendix slides and stated exceptions.
+    A 'header:' line, or rows with 3+ parts, are a table (drawn as one, never joined with dots); any other
+    role ('top:', 'risk:') is a full-width line, labelled with its role."""
+    it = items(slide.get("visual")) if slide.get("visual") else []
+    grid = [x for x in it if x[0] in ("header", "row")]
+    if any(r == "header" for r, _, _ in it) or sum(len(p) >= 3 for r, p, _ in grid) >= 2:
+        notes = [(r, p) for r, p, _ in it if r not in ("header", "row", "label")]
+        nh = sum(21 * max(1, -(-int(tw(" · ".join(p))) // (w - 80))) + 12 for _, p in notes)
+        sub = dict(slide, visual="\n".join(f"- {r}: " + " | ".join(p) + (" | focal" if f else "") for r, p, f in grid))
+        tbl = table(sub, w, h - nh)
+        top = "".join(_note(r, p, w) for r, p in notes if r == "top")
+        rest = "".join(_note(r, p, w) for r, p in notes if r != "top")
+        return stage(f"<div style='width:{w}px'>{top}{tbl}{rest}</div>", w, h) if notes else tbl
     if slide.get("visual"):
         rows = items(slide["visual"])
     else:
         rows = [("text", [ln.strip().lstrip("-").strip()], False) for ln in slide.get("body", "").splitlines() if ln.strip()]
     rows = [x for x in rows if x[0] != "label"]
-    split = lambda role, p: (p[0], " · ".join(p[1:])) if role in ("row",) else ("", " · ".join(p)) if role == "text" else (p[0], " · ".join(p[1:]))
+    split = lambda role, p: ((p[0], " · ".join(p[1:])) if role == "row" else ("", " · ".join(p)) if role in ("text", "top")
+                             else (role.capitalize(), " · ".join(p)))  # 'risk: x' reads "Risk | x", never "x | (empty)"
     # row padding grows to spread the rows over the area (even whitespace), within limits; type stays at body size
     labs = [split(r, p)[0] for r, p, _ in rows]
     lw = int(max(90, min(170, max([tw(x, F_BODY, True) for x in labs if x] + [0]) + 12)))  # label column fits its labels
@@ -1210,9 +1237,21 @@ def img_tag(path, w, h, alt, extra=""):
 
 
 # ------------------------------------------------------------------ panels (2-3 linked points, one mini-visual each)
+def gap_cell(val):
+    """A [DATA NEEDED: …] placeholder in a figure slot: drawn small and muted, never as a headline number."""
+    return (f"<div style='font-size:{F_BODY}px;font-style:italic;line-height:1.35;color:{MUTED};border:1px dashed {GREY};"
+            f"padding:6px 10px;border-radius:4px;width:max-content;max-width:100%'>{esc(val)}</div>")
+
+
+def is_gap(val):
+    return "DATA NEEDED" in (val or "").upper()
+
+
 def _stat(p, f, w):
     """stat: value | caption | lo-hi. A % value gets a 0-100% bar ('a of b' a bar of b); a range draws as a whisker and must contain the value."""
     val = p[0]
+    if is_gap(val):
+        return gap_cell(val) + (f"<div style='font-size:{F_BODY}px;line-height:1.35;color:{INK};margin:10px 0 12px'>{esc(p[1])}</div>" if len(p) > 1 else "")
     vs = int(max(F_KEY, min(F_STAT, (w - 4) / (0.58 * max(len(val), 1)))))
     out = (f"<div style='font-size:{vs}px;white-space:nowrap;font-weight:700;line-height:1;letter-spacing:-.02em;color:{ACCENT_TEXT if f else INK}'>{hl(esc(val), f)}</div>"
            + (f"<div style='font-size:{F_BODY}px;line-height:1.35;color:{INK};margin:10px 0 12px'>{esc(p[1])}"

@@ -16,6 +16,11 @@ Pack rules that cheap models skip when they are only written down, checked from 
                          doesn't check), so the chart shows no focal point or isn't drawn.
   S8 chart not drawn     the renderer refuses the chart_data outright (the slide would show an error box): rewrite it in
                          the syntax for its type (shown in the fix), or pick a type that fits the values.
+  S9 gaps on the slide    a [DATA NEEDED] placeholder in a headline figure slot (number, stat, before/after value), or 3+
+                         placeholder cells on one main slide: name what is missing once ("Still needed: …"), and show
+                         only figures the source prints.
+  S10 stray line         a text-rows line whose role the pattern doesn't draw as intended (only row, header, top and
+                         risk/note): write it as a row, or fold it into one.
   S7 recipe first        (on only when QUARTERMASTER.md carries the generated layout menu) every slide names the
                          vault recipe it follows (`recipe: <id>`) or `recipe: none (closest <id>): <why>`:
                          S7a no layout choice, S7b unknown recipe, S7c off-recipe (pattern or chart type differs from
@@ -34,7 +39,7 @@ import contextlib  # noqa: E402
 import io  # noqa: E402
 
 from patterns import chart  # noqa: E402
-from spec import SpecError, chart_data, parse_specs  # noqa: E402
+from spec import SpecError, chart_data, items, parse_specs  # noqa: E402
 
 NUM = r"[-+−]?\d[\d,]*(?:\.\d+)?"
 COMPARE = re.compile(r"\bvs\.?\b|\bversus\b|\bagainst\b|\bcompared (?:with|to)\b|\bthan\b|→|->|\bfrom\b.*\bto\b", re.I)
@@ -186,6 +191,20 @@ def check(slides, recipes=None):
             rows.append((sid, "S6 not drawn as asked", why, "each mini-visual line holds what its pattern allows (a stat is one figure or a "
                          "'from → to'; panels need 2-3 'panel:' lines with one kind of mini-visual each); fix the lines, or pick the "
                          "pattern that fits them"))
+        vis = items(s.get("visual")) if (s.get("visual") or "").strip() else []
+        head = [p[0] if r in ("number", "stat") else p[1] for r, p, _ in vis
+                if (r in ("number", "stat") and p) or (r in ("before", "after") and len(p) > 1)]
+        ngap = sum(c.upper().count("DATA NEEDED") for _, p, _ in vis for c in p)
+        if any("DATA NEEDED" in h.upper() for h in head):
+            rows.append((sid, "S9 gap as headline", next(h for h in head if "DATA NEEDED" in h.upper())[:70],
+                         "a headline figure slot holds a placeholder: use a figure the source prints, or drop that "
+                         "panel and name the gap once in notes or a 'Still needed' line"))
+        elif ngap >= 3:
+            rows.append((sid, "S9 gaps spread over cells", f"{ngap} [DATA NEEDED] cells", "name what is missing once: "
+                         "keep the rows the source can fill and add one line 'Still needed: cost, return, owner [DATA NEEDED]'"))
+        if pat == "text-rows" and (odd := sorted({r for r, _, _ in vis} - {"row", "header", "top", "risk", "note", "text", "label"})):
+            rows.append((sid, "S10 stray line", ", ".join(odd), "text-rows draws 'row: label | text' (plus header:, top:, risk:); "
+                         "rewrite the other lines as rows, or fold them into one"))
         if pat == "evidence" and not re.search(r"\d", s.get("visual") or ""):
             rows.append((sid, "S4 quote-only proof", (s.get("title") or "")[:70], "prove the claim with a number or picture and let the quote support it; "
                          "with no figure, make it a risk with [DATA NEEDED] or move it to the appendix"))

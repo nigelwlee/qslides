@@ -72,5 +72,15 @@ ok(not [r for r in check(parse_specs(_RK.format(rec=""))) if r[1].startswith("S7
 _BAD = "### Slide 2\ntitle: Usage by feature\nshow: usage\npattern: chart\nchart_data: type=stacked; x=A,B,C; In use=1,2,3; Expected=4,5\nsource: s\n"
 _r8 = [r for r in check(parse_specs(HEAD + _BAD + TAIL), recipes=False) if r[1].startswith("S8")]
 ok(_r8 and "x=2024,2025,2026" in _r8[0][3], "S8: a stacked chart the renderer refuses is flagged with the stacked syntax")
+
+# ---- S9 gaps on the slide, S10 stray text-rows line
+_G1 = "### Slide 2\ntitle: Kerf\nshow: kerf\npattern: panels\nvisual:\n  - panel: 1 | A\n  - stat: 4x | a\n  - panel: 2 | B\n  - stat: [DATA NEEDED: volumes] | b\n"
+ok("S9" in rules(HEAD + _G1 + TAIL), "S9: a placeholder in a stat slot is flagged")
+_G2 = "### Slide 2\ntitle: Ask\nshow: ask\npattern: text-rows\nvisual:\n  - row: How much | [DATA NEEDED]\n  - row: Return | [DATA NEEDED]\n  - row: Who | [DATA NEEDED]\n"
+ok("S9" in rules(HEAD + _G2 + TAIL), "S9: three placeholder cells on one slide are flagged")
+_G3 = "### Slide 2\ntitle: Ask\nshow: ask\npattern: text-rows\nvisual:\n  - tracker: Build | Pilot\n  - row: Build | x\n"
+ok("S10" in rules(HEAD + _G3 + TAIL), "S10: a role text-rows doesn't draw is flagged")
+_G4 = "### Slide 2\ntitle: Ask\nshow: ask\npattern: text-rows\nvisual:\n  - row: What | Scope A\n  - row: Still needed | [DATA NEEDED: cost, owner]\n  - risk: survey base\n"
+ok("S9" not in rules(HEAD + _G4 + TAIL) and "S10" not in rules(HEAD + _G4 + TAIL), "S9/S10: one 'Still needed' line and a risk line pass")
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

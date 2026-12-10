@@ -339,6 +339,21 @@ except Exception:
     _piok = False
 ok(_piok, "panels: 'panel: 1 | Heading | stat: 96% | caption' on one line draws as a panel, not a text-row fallback")
 
+# ---- recipe renders (v2 bench): timeline labels whole, text-rows tables, gaps never headline figures
+import patterns as _pt  # noqa: E402
+_tl = _pt.timeline({"visual": "- milestone: Jan 2026 | Banks migrated from MT to MX (ISO 20022) messages | passed\n"
+                              "- milestone: Nov 2026 | Structured or hybrid payer/payee address required in payment instructions (SWIFT) | passed\n"
+                              "- milestone: Mar 2027 | One | x\n- milestone: Jul 2027 | Two | ahead | focal"})
+ok("messages" in _tl and "(SWIFT)" in _tl, "timeline: long milestone labels are drawn whole, never cut mid-phrase")
+_tr = _pt.text_rows({"visual": "- header: Decision | What | How much\n- row: Build | Payee checks | [DATA NEEDED] | focal\n"
+                               "- row: Pilot | Wallets | [DATA NEEDED: cap]\n- risk: Evidence is a survey"})
+ok("<table" in _tr and "<th" in _tr and "Risk:</b>" in _tr and " · " not in _tr,
+   "text-rows: a header line draws a real table (no '·'-joined cells) with the risk as a labelled line")
+_tr2 = _pt.text_rows({"visual": "- risk: Evidence is a survey\n- row: Build | Payee checks"})
+ok("Risk" in _tr2, "text-rows: a one-part 'risk:' line keeps its text, labelled with its role")
+_gp = _pt.panels({"visual": "- panel: 1 | A\n- stat: 4x | a\n- panel: 2 | B\n- stat: [DATA NEEDED: volumes] | b", "pattern": "panels"})
+ok("dashed" in _gp and "font-style:italic" in _gp, "panels: a [DATA NEEDED] stat draws as a small dashed note, not a headline number")
+
 # ---- vault index: generated from the recipes, never stale; suggest maps a spec's relationship to a recipe
 import vault as _vault  # noqa: E402
 _idx_now = (HERE.parent / "vault" / "INDEX.md").read_text(encoding="utf-8")
