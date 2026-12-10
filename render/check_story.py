@@ -14,6 +14,8 @@ Pack rules that cheap models skip when they are only written down, checked from 
   S4 quote-only proof    a main slide whose only proof is a quotation (pattern evidence, no number in the visual).
   S5 chart mark lost     a `highlight=` or `diff=` the renderer would drop or refuse (names no bar, or a sum that
                          doesn't check), so the chart shows no focal point or isn't drawn.
+  S8 chart not drawn     the renderer refuses the chart_data outright (the slide would show an error box): rewrite it in
+                         the syntax for its type (shown in the fix), or pick a type that fits the values.
   S7 recipe first        (on only when QUARTERMASTER.md carries the generated layout menu) every slide names the
                          vault recipe it follows (`recipe: <id>`) or `recipe: none (closest <id>): <why>`:
                          S7a no layout choice, S7b unknown recipe, S7c off-recipe (pattern or chart type differs from
@@ -52,6 +54,28 @@ def is_gap(show):
 
 def has_driver(s):
     return bool((s.get("driver") or "").strip())  # 'n/a — reason' answers the check; it just isn't drawn
+
+
+SYNTAX = {
+    "bar": "type=bar; highlight=A; A=5; B=3", "column": "type=column; highlight=Jul; Jan=3.7; Jul=3.9",
+    "line": "type=line; x=Jan,Feb,Mar; Series=1,2,3", "area": "type=area; x=2024,2025; Series=1,2",
+    "stacked": "type=stacked; x=2024,2025,2026; Segment A=1,2,3; Segment B=4,5,6 (one value per x for every segment)",
+    "stacked100": "type=stacked100; x=Before,After; Segment A=60,40; Segment B=40,60 (each x sums to 100)",
+    "scatter": "type=scatter; axes=X name,Y name; Item=x,y; Item 2=x,y (two numbers per item)",
+    "bubble": "type=bubble; axes=X,Y,Size; Item=x,y,size", "waterfall": "type=waterfall; start=Total:54; Step=-20; end=Result",
+    "slope": "type=slope; x=2023,2024; Item=34>31", "gantt": "type=gantt; Task=2026-01>2026-06",
+    "mekko": "type=mekko; x=Group A,Group B; widths=60,40; Item 1=50,30; Item 2=50,70 (each column sums to 100)",
+}
+
+
+def refused(s):
+    """The renderer's error if it would refuse this chart outright (an error box on the slide), or ''."""
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            chart(s)
+    except Exception as e:  # noqa: BLE001 - anything the renderer raises means no chart is drawn
+        return str(e) or type(e).__name__
+    return ""
 
 
 def lost_mark(s):
@@ -151,7 +175,11 @@ def check(slides, recipes=None):
             rows.append((sid, "S2 gap not marked", s.get("chart_data", "")[:80], "add diff=From>To:+n (the gap, worked out from the two values) so a bracket shows it"))
         if gap and not ends and CHANGE.search(show + " " + (s.get("title") or "")) and not has_driver(s):
             rows.append((sid, "S3 no driver", show, "add driver: <what drives this gap, with printed values>, or driver: [DATA NEEDED: what drives it]"))
-        if pat == "chart" and s.get("chart_data") and (why := lost_mark(s)):
+        if pat == "chart" and s.get("chart_data") and (why := refused(s)):
+            t = ctype.split()[0] if ctype else ""
+            rows.append((sid, "S8 chart not drawn", why, f"the renderer refuses this chart_data, so the slide shows an error box; "
+                         f"write it as: {SYNTAX.get(t, 'type=bar; A=5; B=3')}; or pick a chart type that fits the values"))
+        elif pat == "chart" and s.get("chart_data") and (why := lost_mark(s)):
             rows.append((sid, "S5 chart mark lost", why, "use the bar's exact label (highlight=Army, not 'Army (33 months)'); make diff= the sum of the two values; "
                          "put words in the visual 'label:' line, not in chart_data"))
         if pat != "chart" and (s.get("visual") or "").strip() and (why := drawn_as(s)):

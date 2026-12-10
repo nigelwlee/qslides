@@ -67,5 +67,10 @@ ok(any(x.startswith("S7e") for x in r7(_LEAK)), "S7e: recipe placeholder text co
 ok(not [r for r in check(parse_specs(_RK.format(rec=""))) if r[1].startswith("S7")] or "layout-menu" in
    (Path(__file__).resolve().parent.parent / "QUARTERMASTER.md").read_text(encoding="utf-8"),
    "S7 stays off until the pack carries the layout menu")
+
+# ---- S8 chart not drawn: a refused chart gets its own row with the syntax for its type
+_BAD = "### Slide 2\ntitle: Usage by feature\nshow: usage\npattern: chart\nchart_data: type=stacked; x=A,B,C; In use=1,2,3; Expected=4,5\nsource: s\n"
+_r8 = [r for r in check(parse_specs(HEAD + _BAD + TAIL), recipes=False) if r[1].startswith("S8")]
+ok(_r8 and "x=2024,2025,2026" in _r8[0][3], "S8: a stacked chart the renderer refuses is flagged with the stacked syntax")
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

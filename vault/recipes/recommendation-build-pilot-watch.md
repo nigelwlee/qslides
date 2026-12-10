@@ -2,7 +2,7 @@
 
 **Job:** `recommendation` · **Recipe id:** `recommendation-build-pilot-watch`
 
-**Use when** the opening slide answers 'what should we do?' with a sequenced set of moves, each with its proof.
+**Use when** slide 1 (the opening, never later) answers 'what should we do?' with a sequenced set of moves, each with its proof.
 **Signal words:** recommend, build, pilot, watch, first, next, prioritise.
 
 ## Anatomy
@@ -14,7 +14,7 @@
 - The board sees the answer and its order before any evidence slide
 
 ## Rules
-- Each row carries one printed figure as proof; no figure means [DATA NEEDED]
+- Each row carries one printed figure as proof; a move with no printed figure is dropped from this slide, never shown as [DATA NEEDED]
 - 3–4 rows; the detail lives on the evidence slides
 
 ## Spec (placeholder values, not data)

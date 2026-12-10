@@ -92,13 +92,32 @@ def shape(r):
     return f"`{r['pattern']}`" + (f" `type={r['ctype']}`" if r["ctype"] else "")
 
 
+REL_ROW = {  # relationship -> (what the old pattern table called it, its default pattern, what to avoid)
+    "one number": ("One number that matters", "`big-number` (number + grey comparison)", "A chart of 2 points"),
+    "change": ("Change between two points", "`before-after`", "Two bullets"),
+    "gap to target": ("Gap to a target", "`chart` bar + `line=Target:x`, or `progress`", "Variance in words"),
+    "ranking": ("Ranking", "`chart` bar, sorted", "Pie, unsorted bars"),
+    "over time": ("Change over time", "`chart` column (≤8 periods) or line", "Dual axes, 3D"),
+    "parts": ("Parts / drivers of a total", "`chart` waterfall, or `mekko` for two dimensions", "Pie with >3 slices"),
+    "sequence": ("Sequence or method", "`flow` (3–6 chevrons), `timeline`, or `chart` gantt", "Numbered bullets"),
+    "structure": ("Reasons, actions or linked points under one claim", "`pillars`, or `panels` (one mini-visual each)", "A bullet list; one big number that drops the other points"),
+    "choices": ("Choices against criteria; the ask", "`options` (Harvey balls 0–4 from stated scores) or `matrix`; `text-rows` for the ask", "Prose pros and cons"),
+    "position": ("Two measures at once", "`chart` scatter", "Two separate rankings"),
+    "evidence": ("A finding in the source's words", "`evidence` (quote, key phrase marked)", "Paraphrase in quotes"),
+    "exact values": ("Exact values must stay", "`table` (one row highlighted), appendix by default", "10-column dumps"),
+}
+
+
 def menu(rs=None):
-    """The layout menu block for QUARTERMASTER.md step 2: one row per recipe, generated (never edited by hand)."""
+    """The layout table for QUARTERMASTER.md step 2: the pattern table, with each relationship's recipes added."""
     rs = rs if rs is not None else load()
-    rows = [MENU_START, "| Relationship | Recipe | Use when | Shape | Rule that matters |", "|---|---|---|---|---|"]
+    rows = [MENU_START, "| Relationship | Pattern | Recipes (pick the one whose *use when* fits) | Avoid |", "|---|---|---|---|"]
     for rel in RELS:
-        for r in [r for r in rs if r["rel"] == rel]:
-            rows.append(f"| {rel} | `{r['id']}` | {r['use'].rstrip('.')} | {shape(r)} | {r['rules'][0] if r['rules'] else ''} |")
+        name, pat, avoid = REL_ROW[rel]
+        recs = "; ".join(f"`{r['id']}`: {r['use'].rstrip('.')}" for r in rs if r["rel"] == rel) or "none yet"
+        rows.append(f"| {name} | {pat} | {recs} | {avoid} |")
+    rows.append("| A dense framework or scorecard (many boxes or rows) | appendix by default; in the main deck only when "
+                "the framework itself is the message | none | A crowded main slide |")
     return "\n".join(rows + [MENU_END])
 
 
