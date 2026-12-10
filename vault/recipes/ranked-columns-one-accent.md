@@ -24,6 +24,7 @@
 ### Slide 1
 title:    FORMAT EXAMPLE: Segment D ranks fourth of ten, at 120 of the 1,200 total
 relationship: ranking
+recipe:   ranked-columns-one-accent
 pattern:  chart
 focal:    Segment D
 visual:

@@ -345,8 +345,14 @@ _idx_now = (HERE.parent / "vault" / "INDEX.md").read_text(encoding="utf-8")
 _vault.write_index()
 ok((HERE.parent / "vault" / "INDEX.md").read_text(encoding="utf-8") == _idx_now,
    "vault/INDEX.md matches the recipes (run: python3 render/vault.py index)")
-ok([r["id"] for r in _vault.suggest("Ranking")][:1] == ["ranked-columns-one-accent"]
-   and not _vault.suggest("Choices against criteria"), "vault suggest: a named relationship picks its recipe, or none")
+ok({r["id"] for r in _vault.suggest("Ranking")} == {"ranked-columns-one-accent", "ranked-bars-leader"}
+   and [r["id"] for r in _vault.suggest("Choices against criteria")][:1] == ["the-ask-decision-table"]
+   and not _vault.suggest("zzz"), "vault suggest: a named relationship picks its recipes, or none")
+_rels = {r["rel"] for r in _vault.load()}
+ok(all(rel in _rels for rel in _vault.RELS), f"vault: every relationship has a recipe (missing: {set(_vault.RELS) - _rels})")
+ok(all(r["pattern"] for r in _vault.load()), "vault: every recipe's spec names a pattern (S7 compares against it)")
+_qm = (HERE.parent / "QUARTERMASTER.md").read_text(encoding="utf-8")
+ok(_vault.MENU_START not in _qm or _vault.menu() in _qm, "QUARTERMASTER.md layout menu matches the recipes (run: python3 render/vault.py index)")
 ok(parse_specs("### Slide 1\ntitle: A\nrecipe: ranked-columns-one-accent\n")[0].get("recipe") == "ranked-columns-one-accent",
    "spec: a 'recipe:' line is read")
 

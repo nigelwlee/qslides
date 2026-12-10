@@ -14,6 +14,12 @@ Pack rules that cheap models skip when they are only written down, checked from 
   S4 quote-only proof    a main slide whose only proof is a quotation (pattern evidence, no number in the visual).
   S5 chart mark lost     a `highlight=` or `diff=` the renderer would drop or refuse (names no bar, or a sum that
                          doesn't check), so the chart shows no focal point or isn't drawn.
+  S7 recipe first        (on only when QUARTERMASTER.md carries the generated layout menu) every slide names the
+                         vault recipe it follows (`recipe: <id>`) or `recipe: none (closest <id>): <why>`:
+                         S7a no layout choice, S7b unknown recipe, S7c off-recipe (pattern or chart type differs from
+                         the recipe's spec), S7d skipped a match (none, no reason, though a recipe fits the
+                         relationship), S7e placeholder leaked (a recipe's FORMAT EXAMPLE text or placeholder names
+                         copied into the deck: blocking, it is made-up content).
 Findings print as checker rows (| id | checker | slide | severity | rule | quote | fix |). They are leads tied to
 pack rules, so the builder fixes them in the same round; a reason to keep the slide as it is goes in `notes`.
 """
@@ -72,8 +78,60 @@ def drawn_as(s):
     return next((ln.strip() for ln in err.getvalue().splitlines() if "PATTERN FALLBACK" in ln or "drawn as columns" in ln), "")
 
 
-def check(slides):
+PLACEHOLDER = re.compile(r"\b(?:Item|Segment|Group|Option|Phase) [A-J]\b")
+
+
+def recipe_first():
+    """S7 runs only once the pack adopts recipe-first building (the generated menu is in QUARTERMASTER.md)."""
+    qm = Path(__file__).resolve().parent.parent / "QUARTERMASTER.md"
+    try:
+        import vault
+        return qm.exists() and vault.MENU_START in qm.read_text(encoding="utf-8")
+    except Exception:
+        return False
+
+
+def recipe_rows(slides):
+    import vault
+    recipes = {r["id"]: r for r in vault.load()}
     rows = []
+    for s in slides:
+        sid = str(s.get("id", ""))
+        blob = " ".join(str(v) for v in s.values() if isinstance(v, str))
+        if "FORMAT EXAMPLE" in blob or "<from source>" in blob or len(set(PLACEHOLDER.findall(blob))) >= 2:
+            rows.append((sid, "S7e placeholder leaked (blocking)", (PLACEHOLDER.findall(blob) or ["FORMAT EXAMPLE"])[0],
+                         "a recipe's example values are not data: fill every slot from the source, or write [DATA NEEDED: ...]"))
+        rid = (s.get("recipe") or "").strip()
+        rel = s.get("relationship") or ""
+        if not rid:
+            hit = vault.suggest(f"{rel} {s.get('show', '')}", list(recipes.values()))
+            near = f" (closest: {hit[0]['id']})" if hit else ""
+            rows.append((sid, "S7a no layout choice", rel[:60] or "(no relationship)",
+                         f"write recipe: <id> from the layout menu{near}, or recipe: none (closest <id>): <why no recipe fits>"))
+            continue
+        if rid.lower().startswith("none"):
+            if not re.search(r"none\s*\(closest\s*[\w-]+\)\s*:?\s*\S", rid, re.I):
+                hit = vault.suggest(f"{rel} {s.get('show', '')}", list(recipes.values()))
+                if hit:
+                    rows.append((sid, "S7d skipped a match", rid[:60], f"use recipe: {hit[0]['id']} (fits '{rel[:40]}'), "
+                                 "or say why not: recipe: none (closest <id>): <why>"))
+            continue
+        r = recipes.get(rid.split()[0])
+        if not r:
+            rows.append((sid, "S7b unknown recipe", rid[:60], "name a recipe id from the layout menu, or recipe: none (closest <id>): <why>"))
+            continue
+        pat = ((s.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")
+        cd = chart_data(s.get("chart_data"))
+        ctype = (cd[0].get("type", "") if cd else "").lower()
+        if pat != r["pattern"] or (r["ctype"] and ctype != r["ctype"]):
+            want = r["pattern"] + (f" with chart_data type={r['ctype']}" if r["ctype"] else "")
+            rows.append((sid, "S7c off-recipe", f"{rid}: {pat}{' type=' + ctype if ctype else ''}",
+                         f"follow the recipe ({want}), or switch to recipe: none (closest {rid}): <why it does not fit>"))
+    return rows
+
+
+def check(slides, recipes=None):
+    rows = recipe_rows(slides) if (recipe_first() if recipes is None else recipes) else []
     main = [str(s.get("id", "")) for s in slides if str(s.get("id", "")).isdigit()]
     for s in slides:
         sid = str(s.get("id", ""))
@@ -113,7 +171,8 @@ def main():
     print(f"CHECK story: {'FAIL' if rows else 'PASS'}")
     for i, (sid, rule, quote, fix) in enumerate(rows, 1):
         q = quote.replace("|", "/").replace("\n", " ")[:90]
-        print(f"| S{i} | story | {sid} | fix | {rule} | {q} | {fix} |")
+        sev = "blocking" if "(blocking)" in rule else "fix"
+        print(f"| S{i} | story | {sid} | {sev} | {rule.replace(' (blocking)', '')} | {q} | {fix} |")
     sys.exit(1 if rows else 0)
 
 

@@ -23,11 +23,13 @@ enforces), a **spec** with `FORMAT EXAMPLE` placeholder values, its redraw PNG, 
 Every recipe spec renders with no warnings and passes `render/lint_slides.py`.
 
 ## Recipes
-| Job | Recipe | Use when |
-|---|---|---|
-| ranking | [ranked-columns-one-accent](recipes/ranked-columns-one-accent.md) | where one item sits in a ranking |
-| composition | [mekko-share-by-group](recipes/mekko-share-by-group.md) | a total split two ways at once |
-| forecast-with-history | [stacked-forecast-cagr-insight](recipes/stacked-forecast-cagr-insight.md) | growth over time and what drives it |
-| before-after | [before-after-stacked-new-segment](recipes/before-after-stacked-new-segment.md) | a mix shift with a new or freed share |
+The full menu, by relationship, is generated in [`INDEX.md`](INDEX.md) (`python3 render/vault.py index`), which
+also writes the layout menu into QUARTERMASTER.md once the pack carries its markers. Recipes come from two
+sources: slides the owner approved in the private vault (studied, then redrawn), and our own
+`gallery/visuals/` examples. Two more (`recommendation-build-pilot-watch`, `the-ask-decision-table`) are
+our own patterns from bench builds.
 
-`gallery/visuals/` (15 before/after examples) remains the seed set for the jobs not yet covered here.
+**Recipe first.** Each slide names its recipe (`recipe: <id>`), or `recipe: none (closest <id>): <why>`.
+Story check S7 (`render/check_story.py`) flags a missing choice, an unknown id, a slide off its recipe's
+pattern or chart type, a skipped match, and recipe placeholder text leaking into a deck.
+`python3 render/vault.py gaps deck.md ...` tallies the `none` lines: the next recipes to build.

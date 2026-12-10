@@ -26,6 +26,7 @@
 ### Slide 1
 title:    FORMAT EXAMPLE: Demand grows about 30% a year to 2030, led by Segment 1
 relationship: over time
+recipe:   stacked-forecast-cagr-insight
 pattern:  chart
 focal:    Segment 1
 visual:

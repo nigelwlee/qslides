@@ -305,7 +305,9 @@ def build(meta, data, t, w, h):
         if is_date:
             yrs = {int(str(r[k])[:4]) for r in rows for k in ("a", "b")}
             fmt = "%Y" if max(yrs) - min(yrs) >= 3 else "%b %Y"
-            x = {"field": "a", "type": typ, "title": None, "axis": {"orient": "top", "format": fmt}}
+            span = max(yrs) - min(yrs)  # a long span ticks every 2 or 5 years, so year labels never touch
+            tick = {"tickCount": {"interval": "year", "step": 5 if span > 12 else 2}} if span > 6 else {}
+            x = {"field": "a", "type": typ, "title": None, "axis": {"orient": "top", "format": fmt, "labelOverlap": "greedy", **tick}}
         else:
             x = {"field": "a", "type": typ, "title": None, "axis": {"orient": "top", "format": "d"}}
         return {**base, "data": {"values": rows}, "layer": [

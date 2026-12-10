@@ -49,5 +49,23 @@ PAN = HEAD + "### Slide 2\ntitle: Two builds\nshow: the two builds\npattern: pan
 ok("S6" in rules(PAN), "a panels slide whose lines don't fit is flagged S6, not silently drawn as a list")
 PANOK = HEAD + "### Slide 2\ntitle: Two builds\nshow: the two builds\npattern: panels\nvisual:\n  - panel: 1 | Now\n  - stat: 19% → 33% | x\n  - panel: 2 | Next\n  - stat: 9 | y\n" + TAIL
 ok("S6" not in rules(PANOK), "a 'from → to' stat in panels draws as asked: no S6")
+
+# ---- S7 recipe first (forced on here; in the pack it switches on with the layout menu in QUARTERMASTER.md)
+def r7(md):
+    return [r[1] for r in check(parse_specs(md), recipes=True) if r[1].startswith("S7")]
+_RK = "### Slide 1\ntitle: A leads\nrelationship: ranking\n{rec}pattern: chart\nfocal: A\nchart_data: type=bar; highlight=A; A=5; B=3; C=2\nsource: s\n"
+ok(any(x.startswith("S7a") for x in r7(_RK.format(rec=""))), "S7a: a slide with no recipe line is flagged")
+ok(not r7(_RK.format(rec="recipe: ranked-bars-leader\n")), "S7: a slide that follows its recipe passes")
+ok(any(x.startswith("S7b") for x in r7(_RK.format(rec="recipe: no-such-recipe\n"))), "S7b: an unknown recipe id is flagged")
+ok(any(x.startswith("S7c") for x in r7(_RK.format(rec="recipe: ranked-columns-one-accent\n"))),
+   "S7c: a bar chart under the columns recipe is off-recipe")
+ok(any(x.startswith("S7d") for x in r7(_RK.format(rec="recipe: none\n"))), "S7d: 'none' with no reason when a recipe fits is flagged")
+ok(not r7(_RK.format(rec="recipe: none (closest ranked-bars-leader): the source ranks only two items\n")),
+   "S7: 'none (closest X): why' is accepted")
+_LEAK = _RK.format(rec="recipe: ranked-bars-leader\n").replace("title: A leads", "title: FORMAT EXAMPLE: Item A leads Item B")
+ok(any(x.startswith("S7e") for x in r7(_LEAK)), "S7e: recipe placeholder text copied into a deck is flagged (blocking)")
+ok(not [r for r in check(parse_specs(_RK.format(rec=""))) if r[1].startswith("S7")] or "layout-menu" in
+   (Path(__file__).resolve().parent.parent / "QUARTERMASTER.md").read_text(encoding="utf-8"),
+   "S7 stays off until the pack carries the layout menu")
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

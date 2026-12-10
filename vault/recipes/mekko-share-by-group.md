@@ -27,6 +27,7 @@
 ### Slide 1
 title:    FORMAT EXAMPLE: Two groups make up two-thirds of a ~4,000 total
 relationship: parts
+recipe:   mekko-share-by-group
 pattern:  chart
 focal:    Item 3
 visual:

@@ -25,6 +25,7 @@
 ### Slide 1
 title:    FORMAT EXAMPLE: The new tool frees about a quarter of team time
 relationship: change
+recipe:   before-after-stacked-new-segment
 pattern:  chart
 focal:    Freed capacity
 visual:
