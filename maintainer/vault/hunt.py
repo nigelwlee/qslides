@@ -184,6 +184,10 @@ def _ahash(png):
     return "".join("1" if v > m else "0" for v in px)
 
 
+def _tkey(t):
+    return " ".join(re.findall(r"[a-z0-9]+", t.lower()))[:60]
+
+
 def _near(a, b):
     return sum(x != y for x, y in zip(a, b)) <= 10
 
@@ -198,19 +202,33 @@ def pick(rnd, outdir):
     qstats = jload(QUERIES, {})
     seen = set(st["seen_hash"].values())
     seen |= {_ahash(p) for p in (REPO / "vault" / "originals").glob("*.png")}
+    cat_seen = collections.Counter()
+    cat_kept = collections.Counter()
+    for v in qstats.values():
+        cat_seen[v.get("cat", "")] += v["shown"]
+        cat_kept[v.get("cat", "")] += v["kept"]
+    shown_titles, deck_stats = set(), collections.defaultdict(lambda: [0, 0])
+    for e in jload(HUNT / "decisions.json", []):
+        deck_stats[e["deck"]][0] += e["keep"]
+        deck_stats[e["deck"]][1] += 1
+    for rf in (HUNT / "rounds").glob("r*.json"):
+        if rf.stem != f"r{rnd}":
+            shown_titles |= {_tkey(c.get("title", "")) for c in jload(rf, [])}
+    dead_decks = {d for d, (k, n) in deck_stats.items() if n >= 3 and k == 0}  # the owner passed on all of it
+    dead_cats = {c for c in cat_seen if cat_seen[c] >= 5 and cat_kept[c] == 0}  # a whole kind of deck that never lands
     cands = []
     for sid, s in src.items():
-        if s["status"] != "screened":
+        if s["status"] != "screened" or s.get("cat") in dead_cats or sid in dead_decks:
             continue
         q = qstats.get(s.get("query", ""), {})
         qrate = (q.get("kept", 0) + 1) / (q.get("shown", 0) + 4)  # smoothed keep rate of the search term
         for r in jload(DECKS / sid / "pages" / "screen.json", []):
-            if r.get("verdict") not in ("STRONG", "OK") or r.get("total", 0) < st["bar"] - 2:
+            if r.get("verdict") not in ("STRONG", "OK") or r.get("total", 0) < st["bar"] - 3:
                 continue
             key = f"{sid}:{r['page']}"
-            if key in st["seen_hash"]:
+            if key in st["seen_hash"] or _tkey(r.get("title", "")) in shown_titles:
                 continue
-            score = r["total"] + 4 * need.get(r.get("job", "other"), 0.5) + 6 * qrate + (2 if s.get("landscape") else 0)
+            score = r["total"] + (4 if r["total"] >= st["bar"] - 2 else 0) + 4 * need.get(r.get("job", "other"), 0.5) + 6 * qrate + (5 if s.get("landscape") else -4)
             cands.append((score, sid, r))
     cands.sort(key=lambda c: -c[0])
     chosen, per = [], collections.Counter()
@@ -222,6 +240,7 @@ def pick(rnd, outdir):
         if any(_near(h, x) for x in seen):
             continue
         seen.add(h)
+        shown_titles.add(_tkey(r.get("title", "")))
         per[sid] += 1
         cid = f"r{rnd}-{len(chosen) + 1:02d}"
         chosen.append({"id": cid, "deck": sid, "page": r["page"], "png": str(png.relative_to(HUNT)), "job": r.get("job", ""),
@@ -240,7 +259,7 @@ def pick(rnd, outdir):
     st["rounds"][str(rnd)] = {"ids": [c["id"] for c in chosen], "picked": str(datetime.date.today())}
     jsave(HUNT / "rounds" / f"r{rnd}.json", chosen)
     jsave(STATE, st)
-    print(f"round {rnd}: {len(chosen)} slides from {len(per)} decks ({len(cands)} candidates over the bar {st['bar'] - 2})")
+    print(f"round {rnd}: {len(chosen)} slides from {len(per)} decks ({len(cands)} candidates scoring {st['bar'] - 3}+)")
     return chosen
 
 
@@ -282,7 +301,7 @@ def learn(rnd, decisions):
     shown = sum(1 for c in chosen if c in dec)
     rate = kept / shown if shown else 0
     # the bar: a low keep rate means the screen is too lenient for this owner; a high one, too strict
-    st["bar"] = max(12, min(18, st["bar"] + (1 if rate < 0.25 else -1 if rate > 0.6 else 0)))
+    st["bar"] = max(12, min(16, st["bar"] + (1 if rate < 0.25 else -1 if rate > 0.6 else 0)))
     st["rounds"].setdefault(str(rnd), {}).update({"shown": shown, "kept": kept, "rate": round(rate, 2)})
     jsave(HUNT / "decisions.json", log)
     jsave(QUERIES, q)
@@ -318,6 +337,9 @@ def write_taste(log):
     lines.append("- Keep rate by job: " + ", ".join(f"{j} {k}/{n}" for j, (k, n) in sorted(by_job.items(), key=lambda x: -x[1][1])))
     lines.append("- Recently kept: " + "; ".join(f"{e['job']} ({', '.join(e['devices'][:2])})" for e in kept))
     lines.append("- Recently skipped: " + "; ".join(f"{e['job']} ({', '.join(e['devices'][:2])})" for e in skipped))
+    rules = HUNT / "rules.md"  # the owner's standing rules, distilled from their notes after each round
+    if rules.exists():
+        lines = ["## The owner's rules (follow these first)", rules.read_text(encoding="utf-8").strip(), "", "## What the owner has picked"] + lines
     TASTE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
