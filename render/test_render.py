@@ -234,6 +234,13 @@ ok(all(v in g for v in (">840<", ">5,400<", ">190<", ">4,500<")) and "8,405,400"
    "grouped columns: two series over x draw each printed value, never a sum")
 b = chart({"chart_data": "type=bar; unit=months; highlight=Army and Air Force; Army=33; Air Force=31; Navy=17"})
 ok(b.count(f"fill='{_A}'") >= 2, "highlight 'Army and Air Force' marks both bars")
+_m = chart({"chart_data": "type=column; unit=x; Average=1.0; C=2.0; diff=Average>C:2.0x"})
+ok("2.0x" in _m, "a multiplier label (2.0x) draws a bracket when B/A computes")
+with contextlib.redirect_stderr(io.StringIO()):
+    _m = chart({"chart_data": "type=column; Average=1.0; C=2.6; diff=Average>C:~2x"})
+ok("~2x" not in _m, "an approximate multiplier that doesn't round to the data is dropped")
+_m = chart({"chart_data": "type=column; Then=4; Now=47; diff=Then>Now:~12x"})
+ok("~12x" in _m, "~12x is checked to the nearest whole multiple")
 _m = chart({"chart_data": "type=bar; unit=bn USD; diff=Low>High:+38%; High=2.18; Low=1.58"})
 ok("+38%" in _m, "a horizontal bar chart with diff= is drawn as columns so the bracket shows")
 _m = chart({"chart_data": "type=column; diff=High>Low:+38%; High=2.18; Low=1.58"})

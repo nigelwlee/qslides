@@ -37,3 +37,12 @@ regions on scatter/bubble, Venn, framework grid, two-row numbered grid, several 
   image with `callout:` boxes positioned around it.
 - **map-clusters** (liked): a map with cluster circles. Route: none planned; the quote half is `evidence-quotes-pair`.
 - **icons** (several liked slides): icons beside rows or bars are dropped; the recipes work without them.
+
+**From the slide hunt (rounds 1–7, 21 kept):** layouts in two or more kept slides.
+- Built: **columns-multiplier-brackets** (`diff=A>B:2.0x`, also `~12x`), from two kept before-after and
+  composition-shift slides.
+- **back-to-back bars** (2 kept): two opposing series on one row around a centre axis (e.g. agree vs disagree,
+  permitting vs under construction). Signed single-series bars already draw (`type=bar` with negatives), but that
+  colours every negative red. Route: `type=bar; split=Left|Right` with two values per row, grey and accent.
+- **numbered event markers on a line** (2 kept): circled numbers on the series tied to a short event list beside the
+  chart. Route: `event=Date:1:label` on line charts, drawn as markers with the list in the side zone.

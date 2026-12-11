@@ -101,10 +101,24 @@ def native(svg_html, spec):
 ND = "class='nd'"
 
 
+def _is_mult(lab):
+    """'2.0x', '~12x', '3×': a multiplier label (B divided by A), not a difference."""
+    return str(lab).strip().rstrip().lower().endswith(("x", "×"))
+
+
+def _diff_calc(lab, va, vb):
+    """The value a diff label states for A>B: a multiplier (B/A), a % change, or a plain difference."""
+    lab = str(lab).strip()
+    if _is_mult(lab):
+        return vb / va
+    return (vb / va - 1) * 100 if lab.endswith("%") else vb - va
+
+
 def check(stated, calc, what):
-    """Stated annotation must match the recomputed value to the precision it was written with."""
-    s = str(stated).strip()
-    dec = len(s.split(".")[1].rstrip("%pM").strip()) if "." in s else 0
+    """Stated annotation must match the recomputed value to the precision it was written with.
+    A '~' (about) label is checked to the nearest whole unit it states: ~12x accepts 11.5–12.5."""
+    s = str(stated).strip().lstrip("~≈").strip()
+    dec = len(s.split(".")[1].rstrip("%pMx×").strip()) if "." in s else 0
     tol = 0.5 * 10 ** -dec + 1e-9
     if abs(num(s.replace("+", "").replace("−", "-")) - calc) > tol:
         raise SpecError(f"{what}: stated {s} but the data gives {calc:.2f}")
@@ -589,13 +603,10 @@ def ann_columns(meta, data, w, h):
         pair, _, lab = d.partition(":")
         try:
             a, b = [find(s.strip()) for s in pair.split(">")]
-            pct = lab.strip().endswith("%")
-            calc = (val(b) / val(a) - 1) * 100 if pct else val(b) - val(a)
             try:
-                check(lab, calc, f"diff {pair}")
+                check(lab, _diff_calc(lab, val(a), val(b)), f"diff {pair}")
             except SpecError:  # 'A>B:+36%' also reads as 'A is 36% above B': accept that reading when its sum checks
-                rev = (val(a) / val(b) - 1) * 100 if pct else val(a) - val(b)
-                check(lab, rev, f"diff {pair}")
+                check(lab, _diff_calc(lab, val(b), val(a)), f"diff {pair}")
                 a, b = b, a
         except SpecError as e:
             print(f"  ANNOTATION DROPPED: {e}", file=sys.stderr)
@@ -797,8 +808,7 @@ def _bar_diffs(meta, data):
             a, b = [resolve(x.strip(), keys) for x in pair.split(">")]
             if not a or not b:
                 raise SpecError(f"diff {pair}: names no bar")
-            pct = lab.strip().endswith("%")
-            calc = lambda p, q: (vals[q] / vals[p] - 1) * 100 if pct else vals[q] - vals[p]
+            calc = lambda p, q: _diff_calc(lab, vals[p], vals[q])
             try:
                 check(lab, calc(a, b), f"diff {pair}")
             except SpecError:  # 'A>B:+4' also reads as 'A is 4 above B'
