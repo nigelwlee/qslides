@@ -19,7 +19,11 @@ House rules that good consulting slides keep (use them when scoring):
 Verdict: STRONG (worth a recipe: total >= 15 and proof >= 3), OK (good ideas, flawed), WEAK (don't copy).
 
 Also give:
-- **job**: the message it serves, one of: drivers-of-change, trend-over-time, trend-vs-benchmark, forecast-with-history, gap-to-target, ranking, composition, composition-shift, before-after, scenario-outcome, correlation, single-number, options-compared, process-steps, timeline, claim-with-reasons, risks-upside-downside, framework, table-detail, other.
+- **job**: the message it serves, one of: drivers-of-change, trend-over-time, trend-vs-benchmark, forecast-with-history, gap-to-target, ranking, composition, composition-shift, before-after, scenario-outcome, correlation, single-number, options-compared, process-steps, timeline, roadmap, tracker, claim-with-reasons, risks-upside-downside, framework, table-detail, other.
+  - **tracker**: a slide whose job is to show status or progress: a RAG / status dashboard, progress against plan, a workstream status board, a KPI scorecard with on-track / at-risk markers.
+  - **process-steps**: flows, value chains, funnels, operating models, journeys (boxes and arrows, not a chart).
+  - **roadmap** / **timeline**: phases, waves, Gantt bars, milestones over time.
+- In **devices**, add `status-tracker` for status or RAG markers, and `nav-tracker` when the slide carries a navigation tracker (an agenda strip or chevron showing the current section, or A/B/C markers that point to deep-dive slides), whatever its job.
 - **anatomy**: the zones in reading order, one short phrase each (e.g. "chart panel with header + unit", "side panel: key drivers", "callout boxes tied to 2 bars", "takeaway bar", "footnotes").
 - **devices**: the reusable craft moves (e.g. "event callouts on a time series", "chip row under columns: % of revenue", "dashed reference line labelled at right").
 - **flaws**: up to 3 short phrases.

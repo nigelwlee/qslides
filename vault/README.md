@@ -48,8 +48,10 @@ pattern or chart type, a skipped match, and recipe placeholder text leaking into
 
 ## The slide hunt (building the reference bank)
 
-The goal is about 500 reference slides covering every job (`vault/COVERAGE.md`, from `python3 render/vault.py coverage`).
-Rounds of about 20 go to the owner's phone, and the owner keeps or skips each one.
+The goal is about 500 reference slides across 11 slide families: trend, ranking, parts and bridges, one number,
+process and flow, timeline and roadmap, tracker and status, framework, table, risks, other diagrams (`FAMILIES` in
+`render/vault.py`; counts in `vault/COVERAGE.md`). Rounds of about 30 go to the owner's phone, and the owner keeps or
+skips each one.
 
 1. **Find:** `python3 maintainer/vault/hunt.py plan <round>` lists the search terms for the round.
    - From round 4, a new group of terms joins every two rounds: consulting templates, board decks, strategy decks, government briefings, IPO roadshows, then industry associations.
@@ -57,8 +59,12 @@ Rounds of about 20 go to the owner's phone, and the owner keeps or skips each on
    - Each PDF found is added with `hunt.py add <url> --query=... --cat=...`.
 2. **Fetch and screen:**
    - `hunt.py fetch` downloads each PDF (40 MB cap, git-ignored `vault/inbox/hunt/`) and splits it into pages.
-   - `hunt.py screen` runs a free pre-filter, then AI-scores the likely exhibits, with the owner's taste profile added to the prompt.
-3. **Pick:** `hunt.py pick <round>` chooses 20, with at most 3 per deck, spread across the emptiest coverage rows, and drops near-duplicates of kept or already-shown slides.
+   - `hunt.py screen` runs a free pre-filter, then AI-scores the likely pages, with the owner's taste profile added to the prompt.
+     The pre-filter sends up to 10 number-heavy exhibit pages and up to 6 diagram pages (structure words: phase, roadmap,
+     status, pillar, value chain...) per deck, so diagrams are not crowded out by charts.
+3. **Pick:** `hunt.py pick <round>` chooses 30: at least 3 from each family behind target, at most a fifth of the round
+   from any one family, at most 3 per deck. It drops near-duplicates of kept or already-shown slides (same image,
+   title, or job and main device). A check by eye then drops busy or off-taste picks before the round goes out.
 4. **Owner picks:** the command center's Hunt tab shows one slide at a time, with Keep / Skip and reason chips. Choices are saved to the page's store.
 5. **Learn:** `hunt.py learn <round> decisions.json`:
    - copies kept slides into `vault/originals/` as `hunt-*`, with their tags;

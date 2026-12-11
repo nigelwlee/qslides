@@ -381,6 +381,9 @@ _cov = _vault.coverage()
 ok(sum(_vault.TARGETS.values()) == 500 and _cov[3] == 500 and len(_cov[0]) == len(_vault.TARGETS)
    and all(_cov[0][k][1] / _cov[0][k][2] <= _cov[0][k + 1][1] / _cov[0][k + 1][2] for k in range(len(_cov[0]) - 1)),
    "vault coverage: targets add to 500 and rows come emptiest first")
+ok(_vault.family("process-steps") == "Process and flow" and _vault.family("tracker") == "Tracker and status"
+   and _vault.family("no-such-job") == "Other diagrams" and len(set(_vault.JOB_FAMILY)) == sum(len(js) for _, js in _vault.FAMILIES.values()),
+   "vault families: every job maps to one family, unknown jobs to 'Other diagrams'")
 ok({r["id"] for r in _vault.suggest("Ranking")} == {"ranked-columns-one-accent", "ranked-bars-leader",
                                                    "ranked-bars-groups-reference", "ranked-bars-bands-callouts"}
    and [r["id"] for r in _vault.suggest("Choices against criteria")][:1] == ["the-ask-decision-table"]

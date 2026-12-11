@@ -1,9 +1,10 @@
-"""Slide hunt: find strong slides in public decks, send ~20 a round to the owner's phone, keep what they pick.
+"""Slide hunt: find strong slides in public decks, send ~30 a round to the owner's phone, keep what they pick.
 
     python3 maintainer/vault/hunt.py add <url> --query="<search terms>" --cat=<category>   # a PDF found by search
     python3 maintainer/vault/hunt.py fetch [--max=6]        # download new PDFs, split them into pages
-    python3 maintainer/vault/hunt.py screen [--max=6]       # AI-score likely exhibit pages, with the taste profile
-    python3 maintainer/vault/hunt.py pick <round> [outdir]  # choose 20; phone-size images to rounds/r<round>/
+    python3 maintainer/vault/hunt.py screen [--max=6]       # AI-score likely exhibit and diagram pages, with the taste profile
+    python3 maintainer/vault/hunt.py rescreen [--max=50]    # backfill: diagram pages of decks screened before v2
+    python3 maintainer/vault/hunt.py pick <round> [outdir] [--n=30]  # choose 30 under family quotas; images to rounds/r<round>/
     python3 maintainer/vault/hunt.py learn <round> <decisions.json>  # keep the picks, update stats and taste
     python3 maintainer/vault/hunt.py plan <round>          # search terms for a round (widening schedule + keep rates)
     python3 maintainer/vault/hunt.py status
@@ -14,7 +15,8 @@ pdftotext) and PIL; nothing inside them is run.
 
 Rounds get easier because learn() feeds back: sources and search terms are ranked by keep rate (dead ones retired),
 the screen prompt gets the owner's taste (reason chips + kept/skipped examples), the pick bar moves with the keep
-rate, and each pick aims at the emptiest coverage rows (render/vault.py coverage).
+rate, and each pick aims at the emptiest slide families (render/vault.py FAMILIES): at least 3 from each family
+behind target, at most a fifth of the round from any one family.
 """
 import collections
 import datetime
@@ -31,7 +33,7 @@ HUNT = REPO / "vault" / "inbox" / "hunt"
 DECKS = HUNT / "decks"
 SOURCES, QUERIES, STATE = HUNT / "sources.json", HUNT / "queries.json", HUNT / "state.json"
 TASTE = HUNT / "taste.md"
-MAX_MB, PER_DECK, PER_ROUND, PAGES_PER_DECK = 40, 3, 20, 16
+MAX_MB, PER_DECK, PER_ROUND, PAGES_PER_DECK, STRUCT_PAGES = 40, 3, 30, 16, 6
 sys.path.insert(0, str(REPO / "render"))
 
 
@@ -147,6 +149,34 @@ def exhibit_score(txt):
     return min(nums, 40) + (8 if re.search(r"\bsources?\b|\bnote", txt, re.I) else 0) + (6 if "%" in txt else 0)
 
 
+STRUCT_WORDS = re.compile(
+    r"\b(steps?|phases?|stages?|waves?|roadmap|milestones?|q[1-4]|status|on track|at risk|delayed|completed?|"
+    r"pillars?|levers?|framework|enablers?|value chain|workstreams?|journey|process|operating model|funnel|"
+    r"timeline|gantt|horizons?|priorities|initiatives?|rag|kpis?|scorecard|progress)\b", re.I)
+
+
+def structure_score(txt):
+    """Free pre-filter for diagrams, which carry words but few numbers: structure words in a short page.
+    Bullet-text walls and bare titles score 0."""
+    w = len(txt.split())
+    if not 12 <= w <= 220 or re.match(r"\s*(contents|agenda|thank you|q&a|disclaimer|forward-looking)", txt, re.I):
+        return 0
+    lines = [l for l in txt.splitlines() if l.strip()]
+    if lines and sum(len(l.split()) > 14 for l in lines) > len(lines) * 0.5:  # mostly long sentences: a text page
+        return 0
+    return len(set(m.lower() for m in STRUCT_WORDS.findall(txt)))
+
+
+def _pages_to_screen(pd, pages, exclude=()):
+    """Up to 10 exhibit pages (numbers) plus up to STRUCT_PAGES structure pages (diagrams), never the excluded ones."""
+    rd = lambda p: (pd / p["txt"]).read_text(encoding="utf-8", errors="ignore")
+    pages = [p for p in pages if p["page"] not in exclude]
+    ex = [p["page"] for p in sorted(pages, key=lambda p: -exhibit_score(rd(p))) if exhibit_score(rd(p)) > 0]
+    ex = ex[:PAGES_PER_DECK - STRUCT_PAGES]
+    st = [p["page"] for p in sorted(pages, key=lambda p: -structure_score(rd(p))) if structure_score(rd(p)) >= 2 and p["page"] not in ex]
+    return ex + st[:STRUCT_PAGES]
+
+
 def screen(maxn=6, model="sonnet"):
     src = jload(SOURCES, [])
     done = 0
@@ -155,8 +185,7 @@ def screen(maxn=6, model="sonnet"):
             continue
         pd = DECKS / s["id"] / "pages"
         pages = [p for p in jload(pd / "pages.json", []) if p["kind"] in ("slide", "divider") and p["page"] > 1]
-        ranked = sorted(pages, key=lambda p: -exhibit_score((pd / p["txt"]).read_text(encoding="utf-8", errors="ignore")))
-        pick = [p["page"] for p in ranked[:PAGES_PER_DECK] if exhibit_score((pd / p["txt"]).read_text(encoding="utf-8", errors="ignore")) > 0]
+        pick = _pages_to_screen(pd, pages)
         if not pick:
             s["status"] = "screened"
             s["strong"] = 0
@@ -174,7 +203,31 @@ def screen(maxn=6, model="sonnet"):
         print(f"screened {s['id']}: {len(recs)} pages, {s['strong']} strong, ${s['cost']}")
 
 
-# ---- pick: 20 candidates, best first, spread across decks and the emptiest coverage rows
+def rescreen(maxn=50, model="sonnet"):
+    """Backfill: screen the structure pages (diagrams) of decks already screened under the old number-only pre-filter."""
+    src = jload(SOURCES, [])
+    done = 0
+    for s in src:
+        if s["status"] != "screened" or s.get("struct_screened") or done >= maxn:
+            continue
+        pd = DECKS / s["id"] / "pages"
+        pages = [p for p in jload(pd / "pages.json", []) if p["kind"] in ("slide", "divider") and p["page"] > 1]
+        seen = {r["page"] for r in jload(pd / "screen.json", [])}
+        rd = lambda p: (pd / p["txt"]).read_text(encoding="utf-8", errors="ignore")
+        extra = [p["page"] for p in sorted(pages, key=lambda p: -structure_score(rd(p)))
+                 if structure_score(rd(p)) >= 2 and p["page"] not in seen][:STRUCT_PAGES]
+        s["struct_screened"] = True
+        if extra:
+            cmd = [sys.executable, str(HERE / "screen.py"), str(pd), f"--model={model}", "--pages=" + ",".join(map(str, extra))]
+            if TASTE.exists():
+                cmd.append(f"--taste={TASTE}")
+            subprocess.run(cmd, check=False, stdin=subprocess.DEVNULL)
+            done += 1
+            print(f"rescreened {s['id']}: {len(extra)} structure pages")
+        jsave(SOURCES, src)
+
+
+# ---- pick: 30 candidates, best first, spread across decks and the emptiest coverage rows
 def _ahash(png):
     from PIL import Image
     with Image.open(png) as im:
@@ -192,12 +245,20 @@ def _near(a, b):
     return sum(x != y for x, y in zip(a, b)) <= 10
 
 
-def pick(rnd, outdir):
+def pick(rnd, outdir, n=PER_ROUND):
+    """n candidates: at least 3 from each family behind target (when there are any), at most n/5 from any one family."""
     import vault
     from PIL import Image
     st = jload(STATE, {"bar": 15, "rounds": {}, "seen_hash": {}})
     rows, _, _, _ = vault.coverage()
-    need = {j: max(0.0, 1 - h / n) for j, h, n in rows}  # 1 = empty row
+    need = {f: max(0.0, 1 - h / t) for f, h, t in rows}  # 1 = empty family
+    cap, floor = max(3, -(-n // 5)), 3
+    kept_keys = set()
+    for t in (REPO / "vault" / "originals").glob("*.json"):  # same job + same main device as a kept slide: a repeat
+        d = json.loads(t.read_text(encoding="utf-8"))
+        dv = d.get("devices", "")
+        dv = (dv if isinstance(dv, list) else re.split(r"[;]", dv)) or [""]
+        kept_keys.add((d.get("job", ""), " ".join(str(dv[0]).lower().split()[:4])))
     src = {s["id"]: s for s in jload(SOURCES, [])}
     qstats = jload(QUERIES, {})
     seen = set(st["seen_hash"].values())
@@ -228,26 +289,48 @@ def pick(rnd, outdir):
             key = f"{sid}:{r['page']}"
             if key in st["seen_hash"] or _tkey(r.get("title", "")) in shown_titles:
                 continue
-            score = r["total"] + (4 if r["total"] >= st["bar"] - 2 else 0) + 4 * need.get(r.get("job", "other"), 0.5) + 6 * qrate + (5 if s.get("landscape") else -4)
-            cands.append((score, sid, r))
+            dv = r.get("devices") or [""]
+            if (r.get("job", ""), " ".join(str(dv[0]).lower().split()[:4])) in kept_keys:
+                continue
+            fam = vault.family(r.get("job"))
+            score = r["total"] + (4 if r["total"] >= st["bar"] - 2 else 0) + 4 * need.get(fam, 0.5) + 6 * qrate + (5 if s.get("landscape") else -4)
+            cands.append((score, sid, r, fam))
     cands.sort(key=lambda c: -c[0])
-    chosen, per = [], collections.Counter()
-    for score, sid, r in cands:
-        if len(chosen) >= PER_ROUND or per[sid] >= PER_DECK:
-            continue
+    chosen, per, fams = [], collections.Counter(), collections.Counter()
+
+    def take(c):
+        score, sid, r, fam = c
+        if len(chosen) >= n or per[sid] >= PER_DECK or fams[fam] >= cap:
+            return False
         png = DECKS / sid / "pages" / r["png"]
         h = _ahash(png)
-        if any(_near(h, x) for x in seen):
-            continue
+        if any(_near(h, x) for x in seen) or _tkey(r.get("title", "")) in shown_titles:
+            return False
         seen.add(h)
         shown_titles.add(_tkey(r.get("title", "")))
         per[sid] += 1
+        fams[fam] += 1
         cid = f"r{rnd}-{len(chosen) + 1:02d}"
-        chosen.append({"id": cid, "deck": sid, "page": r["page"], "png": str(png.relative_to(HUNT)), "job": r.get("job", ""),
+        chosen.append({"id": cid, "deck": sid, "page": r["page"], "png": str(png.relative_to(HUNT)), "job": r.get("job", ""), "family": fam,
                        "title": r.get("title", ""), "scores": {k: r.get(k) for k in ("proof", "focus", "labels", "clean", "reuse")},
                        "total": r.get("total"), "devices": r.get("devices", []), "anatomy": r.get("anatomy", []),
                        "flaws": r.get("flaws", []), "host": src[sid]["host"], "query": src[sid].get("query", ""),
                        "cat": src[sid].get("cat", ""), "hash": h})
+        return True
+
+    for f in sorted(need, key=lambda f: -need[f]):  # the floor: the emptiest families get their places first
+        if need[f] > 0:
+            got = 0
+            for c in cands:
+                if got >= floor:
+                    break
+                if c[3] == f and take(c):
+                    got += 1
+    for c in cands:  # then the best of the rest, under the family cap
+        if len(chosen) >= n:
+            break
+        take(c)
+    chosen.sort(key=lambda c: c["id"])
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     for c in chosen:
@@ -260,6 +343,7 @@ def pick(rnd, outdir):
     jsave(HUNT / "rounds" / f"r{rnd}.json", chosen)
     jsave(STATE, st)
     print(f"round {rnd}: {len(chosen)} slides from {len(per)} decks ({len(cands)} candidates scoring {st['bar'] - 3}+)")
+    print("  by family: " + ", ".join(f"{f} {k}" for f, k in fams.most_common()))
     return chosen
 
 
@@ -292,7 +376,7 @@ def learn(rnd, decisions):
             except SystemExit:
                 continue
             t = json.loads(Path(tag).read_text(encoding="utf-8"))
-            t.update({"job": c["job"], "anatomy": "; ".join(c["anatomy"]), "devices": "; ".join(c["devices"]),
+            t.update({"job": c["job"], "family": vault.family(c["job"]), "anatomy": "; ".join(c["anatomy"]), "devices": "; ".join(c["devices"]),
                       "scores": c["scores"], "source": src.get(c["deck"], {}).get("url", ""), "title": c["title"],
                       "reasons": d.get("r", []), "note": d.get("n", ""), "round": rnd})
             Path(tag).write_text(json.dumps(t, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -366,7 +450,9 @@ def main(argv):
     elif a[:1] == ["screen"]:
         screen(int(kw.get("max", 6)), kw.get("model", "sonnet"))
     elif a[:1] == ["pick"] and len(a) in (2, 3):
-        pick(int(a[1]), a[2] if len(a) == 3 else HUNT / "rounds" / f"r{a[1]}")
+        pick(int(a[1]), a[2] if len(a) == 3 else HUNT / "rounds" / f"r{a[1]}", int(kw.get("n", PER_ROUND)))
+    elif a[:1] == ["rescreen"]:
+        rescreen(int(kw.get("max", 50)), kw.get("model", "sonnet"))
     elif a[:1] == ["learn"] and len(a) == 3:
         learn(int(a[1]), a[2])
     elif a[:1] == ["plan"] and len(a) == 2:

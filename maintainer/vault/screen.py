@@ -39,6 +39,9 @@ def main(d, model="sonnet", jobs=6, only=None):
     pages = [p for p in json.loads((d / "pages.json").read_text()) if (p["page"] in only if only else p["kind"] == "slide")]
     with ThreadPoolExecutor(jobs) as ex:
         recs = list(ex.map(lambda p: judge(d, p, model), pages))
+    if only and (d / "screen.json").exists():  # screening more pages of a deck adds to its record, never replaces it
+        old = [r for r in json.loads((d / "screen.json").read_text()) if r["page"] not in only]
+        recs = old + recs
     recs.sort(key=lambda r: r["page"])
     (d / "screen.json").write_text(json.dumps(recs, indent=1, ensure_ascii=False), encoding="utf-8")
     cost = sum(r.get("cost", 0) for r in recs)
