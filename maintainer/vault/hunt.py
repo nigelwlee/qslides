@@ -2,7 +2,7 @@
 
     python3 maintainer/vault/hunt.py add <url> --query="<search terms>" --cat=<category>   # a PDF found by search
     python3 maintainer/vault/hunt.py fetch [--max=6]        # download new PDFs, split them into pages
-    python3 maintainer/vault/hunt.py screen [--max=6]       # AI-score likely exhibit and diagram pages, with the taste profile
+    python3 maintainer/vault/hunt.py screen [--max=6] [--decks=4] # AI-score likely exhibit and diagram pages, with the taste profile
     python3 maintainer/vault/hunt.py rescreen [--max=50]    # backfill: diagram pages of decks screened before v2
     python3 maintainer/vault/hunt.py pick <round> [outdir] [--n=30]  # choose 30 under family quotas; images to rounds/r<round>/
     python3 maintainer/vault/hunt.py learn <round> <decisions.json>  # keep the picks, update stats and taste
@@ -177,30 +177,41 @@ def _pages_to_screen(pd, pages, exclude=()):
     return ex + st[:STRUCT_PAGES]
 
 
-def screen(maxn=6, model="sonnet"):
+def screen(maxn=6, model="sonnet", decks=4):
+    """Screen up to maxn ingested decks, `decks` at a time (each with 4 pages at once). Only this process writes
+    sources.json: workers return results and the main thread saves after each deck."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     src = jload(SOURCES, [])
-    done = 0
+    todo = []
     for s in src:
-        if s["status"] != "ingested" or done >= maxn:
+        if s["status"] != "ingested" or len(todo) >= maxn:
             continue
         pd = DECKS / s["id"] / "pages"
         pages = [p for p in jload(pd / "pages.json", []) if p["kind"] in ("slide", "divider") and p["page"] > 1]
         pick = _pages_to_screen(pd, pages)
         if not pick:
-            s["status"] = "screened"
-            s["strong"] = 0
-            jsave(SOURCES, src)
+            s["status"], s["strong"] = "screened", 0
             continue
-        cmd = [sys.executable, str(HERE / "screen.py"), str(pd), f"--model={model}", "--pages=" + ",".join(map(str, pick))]
+        todo.append((s, pd, pick))
+    jsave(SOURCES, src)
+
+    def run(item):
+        s, pd, pick = item
+        cmd = [sys.executable, str(HERE / "screen.py"), str(pd), f"--model={model}", "--jobs=4",
+               "--pages=" + ",".join(map(str, pick))]
         if TASTE.exists():
             cmd.append(f"--taste={TASTE}")
-        subprocess.run(cmd, check=False, stdin=subprocess.DEVNULL)
-        recs = jload(pd / "screen.json", [])
-        s["status"], s["strong"] = "screened", sum(r.get("verdict") == "STRONG" for r in recs)
-        s["cost"] = round(sum(r.get("cost", 0) for r in recs), 3)
-        jsave(SOURCES, src)
-        done += 1
-        print(f"screened {s['id']}: {len(recs)} pages, {s['strong']} strong, ${s['cost']}")
+        subprocess.run(cmd, check=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+        return item
+
+    with ThreadPoolExecutor(max(1, decks)) as ex:
+        for fut in as_completed([ex.submit(run, t) for t in todo]):
+            s, pd, _ = fut.result()
+            recs = jload(pd / "screen.json", [])
+            s["status"], s["strong"] = "screened", sum(r.get("verdict") == "STRONG" for r in recs)
+            s["cost"] = round(sum(r.get("cost", 0) for r in recs), 3)
+            jsave(SOURCES, src)
+            print(f"screened {s['id']}: {len(recs)} pages, {s['strong']} strong, ${s['cost']}", flush=True)
 
 
 def rescreen(maxn=50, model="sonnet"):
@@ -448,7 +459,7 @@ def main(argv):
     elif a[:1] == ["fetch"]:
         fetch(int(kw.get("max", 6)))
     elif a[:1] == ["screen"]:
-        screen(int(kw.get("max", 6)), kw.get("model", "sonnet"))
+        screen(int(kw.get("max", 6)), kw.get("model", "sonnet"), int(kw.get("decks", 4)))
     elif a[:1] == ["pick"] and len(a) in (2, 3):
         pick(int(a[1]), a[2] if len(a) == 3 else HUNT / "rounds" / f"r{a[1]}", int(kw.get("n", PER_ROUND)))
     elif a[:1] == ["rescreen"]:
