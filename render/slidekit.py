@@ -1,5 +1,6 @@
 """Shared slide-rendering helpers (HTML/SVG) for the renderer, the gallery and the bench. Stdlib only."""
 
+import re
 import math
 import os
 import shutil
@@ -63,6 +64,14 @@ def page(before, after):
             f"<div><div class='lab a'>✓ AFTER</div>{after}</div></div></body></html>")
 
 
+
+def _lab(part, i):
+    """A footnote line: a leading 'Label:' (Note:, SLA:, Sources:) set in bold; the first unlabelled line gets 'Note:'."""
+    m = re.match(r"^([A-Z][A-Za-z ]{0,18}):\s*(.*)$", part)
+    if m:
+        return f"<b>{esc(m.group(1))}:</b> {esc(m.group(2))}"
+    return esc(part) if i or part[:1] in "¹²³⁴⁵*†" else f"<b>Note:</b> {esc(part)}"
+
 def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
@@ -77,9 +86,9 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     t_css = " style='top:44px'" if tracker else ""
     # 'Note: x | ¹ y | ² z': each part its own line (a note, then numbered footnotes), as kept slides set them
     parts = [p_.strip() for p_ in footnote.removeprefix("Note:").split(" | ") if p_.strip()] if footnote else []
-    note = "".join(f"<div class='note'>{'' if i or p_[:1] in '¹²³⁴⁵*†' else 'Note: '}{esc(p_)}</div>"
+    note = "".join(f"<div class='note'>{_lab(p_, i)}</div>"
                    for i, p_ in enumerate(parts))
-    src_html = (f"<div class='src'>{note}Source: {esc(source)}</div>" if source else f"<div class='src'>{note}</div>")
+    src_html = (f"<div class='src'><div class='note'><b>Source:</b> {esc(source)}</div>{note}</div>" if source else f"<div class='src'>{note}</div>")
     return (f"<div class='panel good'>{trk}{stp}<div class='t'{t_css}>{esc(title)}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div>{src_html}"
             f"<div class='pg'>{pg}</div></div>")

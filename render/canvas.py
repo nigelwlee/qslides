@@ -180,6 +180,8 @@ def _type(o, default="body"):
     role = str(o.get("role", default)).lower()
     if role not in ROLES:
         raise SpecError(f"canvas: role={role} is not a type role ({', '.join(ROLES)})")
+    if "size" in o:  # an explicit size wins over the role's size (the role still sets the weight); fit checks agree
+        return _f(o, "size", "text"), ROLES[role][1]
     return ROLES[role]
 
 
@@ -277,8 +279,6 @@ class Canvas:
     # html text block
     def text_div(self, x, y, w, h, texts, o, fill=None, focal=False, first_bold=None, z=None, valign="top"):
         size, weight = _type(o)
-        if "size" in o:  # an explicit size wins over the role's size (the role still sets the weight)
-            size = _f(o, "size", "text")
         align = o.get("align", "left")
         if align not in ("left", "center", "right"):
             raise SpecError(f"canvas: align={align} (left, center or right)")

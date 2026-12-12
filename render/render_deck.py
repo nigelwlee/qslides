@@ -52,13 +52,15 @@ def layout(slide):
     sub = sub_line(slide)
     sub_h = (6 + sum(math.ceil(len(x) * 8.1 / (CW - 4)) for x in sub.split(" | ")) * 21) if sub else 0
     trk = 18 if not _none(slide.get("tracker") or "") else 0  # the section label pushes the title down
-    top = max(112 + trk, int(26 + trk + title_lines * 27.5 + sub_h + 14))
+    head = int(26 + trk + title_lines * 27.5 + sub_h + 14)
+    # canvas copies a kept slide's composition: its area starts right under the title, not at the house top line
+    top = head + 8 if (slide.get("pattern") or "").strip().lower() == "canvas" else max(112 + trk, head)
     # a source too long for one line wraps upward (10px, ~137 characters a line); the content area gives up that room
     src = (slide.get("source") or "").removeprefix("Source:").strip()
     src_lines = max(1, math.ceil(len("Source: " + src) * 5.0 / (800 - 36 - 60)))
     note = (slide.get("footnote") or "").strip()
-    if not _none(note):  # the 'Note:' line sits above the source and wraps the same way
-        src_lines += max(1, math.ceil(len("Note: " + note) * 5.0 / (800 - 36 - 60)))
+    if not _none(note):  # each footnote part (split on ' | ') is its own line under the source, wrapping the same way
+        src_lines += sum(max(1, math.ceil(len("Note: " + p_) * 5.0 / (800 - 36 - 60))) for p_ in note.split(" | "))
     bottom = 44 if src_lines == 1 else 16 + math.ceil(src_lines * 12.5) + 10
     return top, 450 - bottom - top
 

@@ -546,7 +546,7 @@ ok("(heat)" not in _tb and "#15803D" in _tb and "<circle" in _tb and "width:70px
 # Vault devices, round 2 (Dec 13 2026): frame extras, takeaway band, paired bars, pills, ramp, bridges, spans, callouts, scatter
 from slidekit import good as _good  # noqa: E402
 _g = _good("T", "", "S", 1, tracker="Resilience", footnote="n = 136", stamp="Illustrative")
-ok("class='trk'" in _g and "Note: n = 136" in _g and "class='stamp'" in _g, "frame: tracker label, note line and stamp")
+ok("class='trk'" in _g and "<b>Note:</b> n = 136" in _g and "class='stamp'" in _g, "frame: tracker label, note line and stamp")
 ok("<b>key</b>" in banner("So what: the **key** point") and "border-left" not in banner("x"), "banner: bold markup, no accent rail")
 _pb, _e = _quiet(chart, {"chart_data": "type=paired; palette=ramp; x=Pre,Post; A=10>18; B=9>13; chip.A=+85%; chip.B=+90%"})
 ok("+85%" in _pb and "+44%" in _pb and "DROPPED" in _e, "paired: a printed chip within rounding is kept; one that isn't is replaced by the computed change")
@@ -568,7 +568,7 @@ ok("2x" in _gm and "DROPPED" not in _e, "grouped columns: a multiplier bracket (
 _pr, _e = _quiet(chart, {"chart_data": "type=paired; palette=ramp-rev; legend=bottom-right; x=Pre,Post; A=10>18; B=9>13"})
 import vegalite as _vl  # noqa: E402
 ok(_vl._ramp(2)[0] in _pr and "Pre" in _pr and "KEY IGNORED" not in _e, "paired: reversed shades and a bottom-right legend")
-ok(_good("T", "", "S", 1, footnote="Note: a | ¹ b").count("class='note'") == 2, "frame: footnote parts on their own lines")
+ok(_good("T", "", "S", 1, footnote="Note: a | ¹ b | SLA: c").count("class='note'") == 4, "frame: footnote parts on their own lines")
 import canvas as _cv  # noqa: E402
 ok(_cv.colour("ramp2") == _vl._ramp(3)[1] and _cv.colour("ramp1-4") == _vl._ramp(4)[0], "canvas: ramp shades match a chart's palette=ramp")
 
