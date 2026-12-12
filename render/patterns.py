@@ -692,8 +692,10 @@ def paired(meta, data, w, h):
         out.append(arrow(ex, yb + bh * 0.65, X(b) + 4, yb + bh * 0.65, MUTED, 1.3, 7))
         pw = max(pill_w - 6, tw(st, fs, True) + 18)
         px_ = min(ex + 8, w - pw)  # the pill sits just right of the elbow, clear of its line
-        out.append(f"<rect x='{px_:.1f}' y='{yc - 13:.1f}' width='{pw:.1f}' height='26' rx='13' fill='{col}'/>"
-                   + text(px_ + pw / 2, yc + 5.5, st, fs, vegalite._on(col), "middle", "bold"))
+        # pills=soft: only highlighted rows get a filled pill; the others a pale pill with dark text (as kept slides do)
+        pc = col if not (str(meta.get("pills", "")).lower() == "soft" and not _is_hl(k, hl_)) else SOFT
+        out.append(f"<rect x='{px_:.1f}' y='{yc - 13:.1f}' width='{pw:.1f}' height='26' rx='13' fill='{pc}'/>"
+                   + text(px_ + pw / 2, yc + 5.5, st, fs, INK if pc == SOFT else vegalite._on(pc), "middle", "bold"))
     return svg(w, h, "".join(out))
 
 
