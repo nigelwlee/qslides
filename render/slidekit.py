@@ -71,7 +71,8 @@ def _lab(part, i):
     m = re.match(r"^([A-Z][A-Za-z ]{0,18}):\s*(.*)$", part)
     if m:
         return f"<b>{esc(m.group(1))}:</b> {esc(m.group(2))}"
-    return esc(part) if i or part[:1] in "¹²³⁴⁵*†" else f"<b>Note:</b> {esc(part)}"
+    numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^\d{1,2}[.)]\s", part)  # a numbered footnote keeps its own number
+    return esc(part) if i or numbered else f"<b>Note:</b> {esc(part)}"
 
 def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)

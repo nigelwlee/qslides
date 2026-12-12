@@ -45,7 +45,7 @@ FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas 
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient"}
 FLAGS = {"focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
@@ -644,8 +644,22 @@ def d_curve(cv, o, texts, focal):
             base = p["py"] + p["ph"]
         else:
             base = max(y for _, y in pts)
-        lay.append(f"<path d='{path} L{pts[-1][0]:.1f},{base:.1f} L{pts[0][0]:.1f},{base:.1f} Z' "
-                   f"fill='{colour(o['fill'])}'{_op(o)} stroke='none'/>")
+        area = f"{path} L{pts[-1][0]:.1f},{base:.1f} L{pts[0][0]:.1f},{base:.1f} Z"
+        if o.get("gradient"):  # gradient=lr|rl|tb|bt: pale to full shade of the fill, as kept slides fill an S-curve
+            g = str(o["gradient"]).lower()
+            if g not in ("lr", "rl", "tb", "bt"):
+                raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt)")
+            full = colour(o["fill"])
+            c0, c1 = _tint(full, 0.08), _tint(full, 0.6)
+            if g in ("rl", "bt"):
+                c0, c1 = c1, c0
+            gid = f"cvg{len(cv.under) + len(cv.over)}{id(o) % 9973}"
+            x2, y2 = ("1", "0") if g in ("lr", "rl") else ("0", "1")
+            lay.append(f"<defs><linearGradient id='{gid}' x1='0' y1='0' x2='{x2}' y2='{y2}'><stop offset='0' stop-color='{c0}'/>"
+                       f"<stop offset='1' stop-color='{c1}'/></linearGradient></defs>"
+                       f"<path d='{area}' fill='url(#{gid})' data-grad='{c0},{c1},{0 if x2 == '1' else 90}' stroke='none'/>")
+        else:
+            lay.append(f"<path d='{area}' fill='{colour(o['fill'])}'{_op(o)} stroke='none'/>")
     if c and sw > 0:
         lay.append(f"<path d='{path}' fill='none' stroke='{c}' stroke-width='{sw:g}'{dash} stroke-linejoin='round'/>")
     if o.get("dots"):

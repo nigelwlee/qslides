@@ -88,7 +88,8 @@ document.querySelectorAll('.panel').forEach(panel => {
       const st = {fill: num(cs.fillOpacity) === 0 && cs.fillOpacity !== '' ? null : fill,
                   stroke: (cs.strokeOpacity !== '' && num(cs.strokeOpacity) === 0) || num(cs.strokeWidth) === 0 ? null : stroke,
                   sw: num(cs.strokeWidth) * sc, dash: cs.strokeDasharray !== 'none',
-                  fo: num(cs.fillOpacity || 1) * num(cs.opacity || 1)};
+                  fo: num(cs.fillOpacity || 1) * num(cs.opacity || 1), grad: el.dataset ? el.dataset.grad : null};
+      if (st.grad) st.fill = st.grad.split(',')[1];  // a gradient fill (data-grad: from,to,angle) has no flat colour
       const tag = el.tagName.toLowerCase();
       if (tag === 'text') {
         const r = el.getBoundingClientRect(); if (!r.width) return;
@@ -537,7 +538,15 @@ def write(slides, measured, out_path, base, default_font="Arial"):
                 fb = sl.shapes.build_freeform(E(pts[0][0]), E(pts[0][1]), scale=1.0)
                 fb.add_line_segments([(E(px), E(py)) for px, py in pts[1:]], close=it.get("closed", False))
                 shp = fb.convert_to_shape()
-                _fill(shp, it.get("fill") if it.get("closed") or it.get("fill") else None, it.get("fo", 1))
+                if it.get("grad"):  # a linear gradient stays a gradient fill PowerPoint can edit
+                    c0, c1, ang = it["grad"].split(",")
+                    shp.fill.gradient()
+                    shp.fill.gradient_angle = float(ang)
+                    st_ = shp.fill.gradient_stops
+                    st_[0].color.rgb, st_[0].position = _rgb(c0), 0.0
+                    st_[1].color.rgb, st_[1].position = _rgb(c1), 1.0
+                else:
+                    _fill(shp, it.get("fill") if it.get("closed") or it.get("fill") else None, it.get("fo", 1))
                 _line_style(shp.line, it.get("stroke"), it.get("sw", 1), it.get("dash"))
                 _plain(shp)
                 n_shape += 1

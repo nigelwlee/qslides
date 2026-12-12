@@ -587,5 +587,8 @@ ok("**bold**" in _ps2("## Slide 1\ntitle: T\npattern: canvas\nvisual:\n  - text:
    "spec: a canvas visual keeps its ** runs")
 _bl = _cv2.canvas({"visual": "- box: x=0 y=0 w=30 h=100 fill=soft bleed=left,bottom"})
 ok("class='bleed'" in _bl and "left:-36.0px" in _bl, "canvas: bleed= runs a panel to the slide edge (and auto-fit ignores it)")
+ok("<b>Note:</b>" not in _good("T", "", "S", 1, footnote="1. Includes approvals"), "frame: a footnote numbered '1.' gets no Note: label")
+_gr = _cv2.canvas({"visual": "- curve: points=5,90 50,40 95,10 smooth fill=accent gradient=lr base=90"})
+ok("linearGradient" in _gr and "data-grad=" in _gr, "canvas: gradient area fill (exported as a PowerPoint gradient)")
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
