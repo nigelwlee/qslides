@@ -32,7 +32,8 @@ slide edge); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks th
 line `dot` (dotted); icon `circle`; colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
-white, a second accent step), on-accent, none. Type roles: head 20 bold, body 16, small 14, key 32 bold.
+white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category
+family the original colours apart) and red-tint (a pale negative zone). Type roles: head 20 bold, body 16, small 14, key 32 bold.
 `focal` marks the one focal element (accent outline / accent text). Text that won't fit its box, and objects
 that leave the canvas, are reported on stderr. A malformed object raises SpecError.
 """
@@ -49,6 +50,7 @@ ROLES = {"head": (20, 700), "body": (16, 400), "small": (14, 400), "key": (32, 7
 LH = 1.25
 OBJECTS = ("box", "text", "line", "arrow", "chevron", "ellipse", "circle", "curve", "dots", "icon", "chart",
            "bracket", "plot", "polygon", "callout")
+BLEED_BOTTOM = []  # (x0, x1, canvas width) of boxes bled to the bottom edge on the slide being drawn; render_deck reads it
 _IDS = itertools.count(1)  # gradient / hatch ids, unique across every slide drawn in one deck
 FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas area to the slide edges (render_deck sets it)
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
@@ -162,7 +164,8 @@ def colour(name, default=None):
         return vegalite._ramp(of)[k - 1]
     table = {"ink": K.INK, "muted": K.MUTED, "grey": K.GREY, "gray": K.GREY, "light": K.LIGHT, "accent": K.ACCENT,
              "accent-text": K.ACCENT_TEXT, "soft": K.SOFT, "paper": K.PAPER, "white": K.PAPER, "red": K.RED,
-             "on-accent": K.ON_ACCENT, "tint": _tint(K.ACCENT, 0.55), "none": None}
+             "on-accent": K.ON_ACCENT, "tint": _tint(K.ACCENT, 0.55), "none": None,
+             "accent2": K.ACCENT2, "tint2": _tint(K.ACCENT2, 0.55), "red-tint": _tint(K.RED, 0.2)}
     if n not in table:
         raise SpecError(f"canvas: colour '{name}' is not a theme role ({', '.join(table)})")
     return table[n]
@@ -382,6 +385,8 @@ def d_polygon(cv, o, texts, focal):
 def d_box(cv, o, texts, focal):
     x, y, bw, bh = cv.rect(o, "box")
     bx, by, bbw, bbh = _bleed(o, x, y, bw, bh, cv) if o.get("bleed") else (x, y, bw, bh)
+    if "bottom" in str(o.get("bleed", "")):  # the source line must not straddle a panel run to the bottom edge
+        BLEED_BOTTOM.append((bx, bx + bbw, cv.w))
     if o.get("hatch"):  # a hatched box is an SVG shape (a pattern fill), drawn under the text
         defs, url, data = _hatch(cv, colour(o.get("fill"), "grey"))
         cv.under.append(f"{defs}<polygon points='{bx:.1f},{by:.1f} {bx + bbw:.1f},{by:.1f} {bx + bbw:.1f},{by + bbh:.1f} "

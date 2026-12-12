@@ -15,6 +15,7 @@ GALLERY = ROOT / "gallery"
 
 INK, MUTED, GREY, LIGHT = "#1F2937", "#6B7280", "#C7CCD4", "#E5E7EB"
 ACCENT, RED = "#1D4ED8", "#B91C1C"
+ACCENT2 = "#0F766E"  # optional second hue (theme accent2)
 # Theme tokens (render/theme.py rebinds all of these; defaults = board style)
 SOFT, ON_ACCENT, ACCENT_TEXT, PAPER, BG = "#EEF2FF", "#FFFFFF", "#1D4ED8", "#FFFFFF", "#FFFFFF"
 FONT, RADIUS, PALE_ACCENT = "Arial, Helvetica, sans-serif", 0, False

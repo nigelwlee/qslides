@@ -173,6 +173,7 @@ def slide_html(slide, page_no):
     import canvas as _cv  # a canvas box with bleed= runs to the slide's edges: it needs the frame around its area
     k = scale_of(slide)
     _cv.FRAME = {"left": 36 / k, "right": 36 / k, "bottom": (450 - top - h) / k, "top": (top - 8 - _title_h(slide)) / k}
+    _cv.BLEED_BOTTOM.clear()
     drv = drawn_driver(slide)  # what drives a gain or gap, drawn so it can't hide in the notes
     try:
         if drv:  # a 'Why' strip under the picture; the picture gives up its height
@@ -188,8 +189,17 @@ def slide_html(slide, page_no):
     src = (slide.get("source") or "").removeprefix("Source:").strip()
     out = good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top, tracker=_frame(slide, "tracker"),
                footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"))
+    # a panel bled to the bottom edge: set the source line beside it, never across its edge
+    l_, r_ = 36.0, 60.0
+    for x0, x1, cw in _cv.BLEED_BOTTOM:
+        if x0 <= 1:  # a left panel: start the source after it
+            l_ = max(l_, 36 + x1 * k + 12)
+        elif x1 >= cw - 1:  # a right panel: stop the source before it
+            r_ = max(r_, 36 + (cw - x0) * k + 12)
+    if (l_, r_) != (36.0, 60.0) and l_ < 800 - r_ - 120:
+        out = out.replace("<div class='src'>", f"<div class='src' style='left:{l_:.0f}px;right:{r_:.0f}px'>", 1)
     # a dense slide's source and notes shrink with it (kept slides set them in small grey type)
-    return out.replace("<div class='src'>", "<div class='src sm'>", 1) if k < 1 else out
+    return out.replace("<div class='src'", "<div class='src sm'", 1) if k < 1 else out
 
 
 def _frame(slide, key):

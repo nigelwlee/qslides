@@ -160,6 +160,21 @@ try:
 except Exception as e:
     ok("callout style" in str(e), "unknown callout style refuses")
 
+# 10. Second hue and pale negative zone are theme roles (lint accepts them); a bottom-bled panel moves the source aside.
+c, _ = draw(["box: x=0 y=0 w=20 h=20 fill=tint2 | A", "box: x=30 y=0 w=20 h=20 fill=red-tint | B", "box: x=60 y=0 w=20 h=20 fill=accent2 | C"])
+ok(canvas.colour("accent2") in c and canvas.colour("red-tint") in c, "accent2 / tint2 / red-tint resolve to theme colours")
+import render_deck as _R  # noqa: E402
+from spec import parse_specs as _ps  # noqa: E402
+_h = _R.slide_html(_ps("""## Slide 1
+title: t
+pattern: canvas
+visual:
+  - box: x=0 y=0 w=30 h=100 fill=soft bleed=left,bottom |
+  - text: x=40 y=10 w=50 | words here
+source: somewhere
+""")[0], 1)
+ok("<div class='src' style='left:" in _h, "the source line starts beside a bottom-bled left panel")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

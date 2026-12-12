@@ -224,7 +224,7 @@ def lint(deck, argv=()):
     tk["copy"] = "--copy" in argv
     tk["ramps"] = sorted({c for n in range(2, 7) for c in vegalite._ramp(n)})
     import canvas
-    tk["ramps"].append(canvas.colour("tint"))
+    tk["ramps"] += [canvas.colour(c) for c in ("tint", "accent2", "tint2", "red-tint")]
     js = JS.replace("__THEME__", json.dumps(tk))
     html = (f"<!doctype html><html><head><meta charset='utf-8'><style>{slidekit.CSS} body{{margin:0;background:{t['bg']}}}"
             f" .panel{{border:none}}</style></head><body>{body}{render_deck.FIT}{js}</body></html>")
