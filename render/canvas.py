@@ -28,8 +28,8 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
   - callout: x=0 y=85 w=100 style=band|rule|bar | takeaway with *accent phrase*   (a quiet design-system callout,
     never a saturated filled box: band = light fill no border, rule = thin accent rule above, bar = accent bar at left)
 
-More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|bottom` (to the
-slide edge); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve `gradient=lr|rl|tb|bt`;
+More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
+slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve `gradient=lr|rl|tb|bt`;
 line `dot` (dotted); icon `circle`; text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
@@ -51,6 +51,7 @@ ROLES = {"head": (20, 700), "body": (16, 400), "small": (14, 400), "key": (32, 7
 LH = 1.25
 OBJECTS = ("box", "text", "line", "arrow", "chevron", "ellipse", "circle", "curve", "dots", "icon", "chart",
            "bracket", "plot", "polygon", "callout", "image")
+BLEED_TOP = []  # boxes bled to the slide's top edge (bleed=page-top): render_deck narrows the title beside them
 BLEED_BOTTOM = []  # (x0, x1, canvas width) of boxes bled to the bottom edge on the slide being drawn; render_deck reads it
 _IDS = itertools.count(1)  # gradient / hatch ids, unique across every slide drawn in one deck
 FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas area to the slide edges (render_deck sets it)
@@ -355,8 +356,11 @@ def _bleed(o, x, y, w, h, cv):
             h = cv.h + FRAME["bottom"] - y
         elif side == "top":
             h, y = h + y + FRAME["top"], -FRAME["top"]
+        elif side == "page-top":  # up to the slide's top edge; the title then stops short of this panel
+            h, y = h + y + FRAME.get("page", FRAME["top"]), -FRAME.get("page", FRAME["top"])
+            BLEED_TOP.append((x, x + w, cv.w))
         else:
-            raise SpecError(f"canvas: bleed={side} (left, right, top or bottom)")
+            raise SpecError(f"canvas: bleed={side} (left, right, top, page-top or bottom)")
     return x, y, w, h
 
 

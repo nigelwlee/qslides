@@ -47,6 +47,8 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
                border: 1px solid {INK}; color: {INK}; background: {BG}; }}
 .good .note {{ margin-bottom: 2px; }}
 .good .tband {{ position: absolute; left: 0; right: 0; top: 0; }}
+.good .srcband {{ position: absolute; left: 0; right: 0; bottom: 0; height: 40px; }}
+.good.src-band .src, .good.src-band .pg {{ color: {INK}; }}
 .good .trule {{ position: absolute; left: 36px; right: 36px; height: 2px; }}
 .good.on-band .t, .good.on-band .t .sub, .good.on-band .t .ct, .good.on-band .t .un, .good.on-band .trk, .good.on-band .stamp {{ color: {ON_ACCENT}; border-color: {ON_ACCENT}; }}
 .good .src.sm {{ font-size: 9px; line-height: 1.2; }}
@@ -78,7 +80,7 @@ def _lab(part, i):
     numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^\d{1,2}[.)]\s", part)  # a numbered footnote keeps its own number
     return esc(part) if i or numbered else f"<b>Note:</b> {esc(part)}"
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style=""):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -109,6 +111,11 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
         trk = trk.replace("<div class='trk'>", f"<div class='trk' data-bg='{INK}'>")
         stp = stp.replace("<div class='stamp'>", f"<div class='stamp' data-bg='{INK}'>")
         t_css += f" data-bg='{INK}'"
+    # source-style: band = a light tinted strip across the slide foot carrying the source and page number
+    if (source_style or "").strip().lower() == "band":
+        deco += f"<div class='srcband' style='background:{SOFT}'></div>"
+        cls += " src-band"
+        src_html = src_html.replace("<div class='src'>", f"<div class='src' data-bg='{SOFT}'>", 1)
     return (f"<div class='panel good{cls}'>{deco}{trk}{stp}<div class='t'{t_css}>{esc(title)}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div>{src_html}"
             f"<div class='pg'>{pg}</div></div>")

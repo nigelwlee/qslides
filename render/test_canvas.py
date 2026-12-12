@@ -183,6 +183,18 @@ _b = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-style: band\npattern: canvas
 _r = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-style: rule\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
 ok("class='tband'" in _b and "on-band" in _b and "class='trule'" in _r, "title-style band / rule draw header shapes")
 
+# 12. A panel bled to the slide's top edge narrows the title beside it; a source band tints the foot.
+_p = _R.slide_html(_ps("""## Slide 1
+title: Aspirational targets sit well above what most insurers deliver today
+source-style: band
+pattern: canvas
+visual:
+  - box: x=72 y=0 w=28 h=100 fill=ink bleed=page-top,bottom,right |
+  - text: x=0 y=10 w=65 | Body
+source: s
+""")[0], 1)
+ok("<div class='t' style='right:" in _p and "class='srcband'" in _p, "page-top panel narrows the title; source-style band draws a strip")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

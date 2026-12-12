@@ -12,6 +12,7 @@ Stdlib + headless Chrome (set CHROME=/path if it isn't found). The spec is the s
 any tool (PowerPoint, Google Slides, Canva, Copilot) can build the same slide from it by hand.
 This renderer is one consumer of the format, used for previews, tests and the gallery.
 """
+import re
 import sys
 from html import escape as esc
 from pathlib import Path
@@ -55,12 +56,21 @@ def _wrap_count(text, cols):
     return lines
 
 
+def _title_w(slide):
+    """Title width in px: a canvas panel bled to the slide top (bleed=page-top) on the right narrows the title."""
+    vis = slide.get("visual") or ""
+    vis = "\n".join(vis) if isinstance(vis, list) else str(vis)
+    xs = [float(m.group(1)) for line in vis.splitlines() if "page-top" in line
+          for m in [re.search(r"\bx=([\d.]+)", line)] if m]
+    return (CW - 4) * min(xs) / 100 - 12 if xs and min(xs) > 30 else CW - 4
+
+
 def _title_h(slide):
     """Height of the title block (section label + title + subtitle) from the slide top, as layout() estimates it."""
     import math
     title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 / (CW - 4)))
     if (slide.get("pattern") or "").strip().lower() == "canvas":
-        title_lines = _wrap_count(slide.get("title", ""), (CW - 4) / 9.8)
+        title_lines = _wrap_count(slide.get("title", ""), _title_w(slide) / 9.8)
     trk = 18 if not _none(slide.get("tracker") or "") else 0
     return int(26 + trk + title_lines * 27.5 + 14)
 
@@ -74,7 +84,7 @@ def layout(slide):
     sub_h = (6 + sum(math.ceil(len(x) * 8.1 / (CW - 4)) for x in sub.split(" | ")) * 21) if sub else 0
     trk = 18 if not _none(slide.get("tracker") or "") else 0  # the section label pushes the title down
     if (slide.get("pattern") or "").strip().lower() == "canvas":  # word-wrapped at the title's real ~9.8px a character
-        title_lines = _wrap_count(slide.get("title", ""), (CW - 4) / 9.8)
+        title_lines = _wrap_count(slide.get("title", ""), _title_w(slide) / 9.8)
     head = int(26 + trk + title_lines * 27.5 + sub_h + 14)
     # canvas copies a kept slide's composition: its area starts right under the title, not at the house top line
     top = head + 8 if (slide.get("pattern") or "").strip().lower() == "canvas" else max(112 + trk, head)
@@ -172,8 +182,9 @@ def slide_html(slide, page_no):
     top, h = layout(slide)
     import canvas as _cv  # a canvas box with bleed= runs to the slide's edges: it needs the frame around its area
     k = scale_of(slide)
-    _cv.FRAME = {"left": 36 / k, "right": 36 / k, "bottom": (450 - top - h) / k, "top": (top - 8 - _title_h(slide)) / k}
-    _cv.BLEED_BOTTOM.clear()
+    _cv.FRAME = {"left": 36 / k, "right": 36 / k, "bottom": (450 - top - h) / k, "top": (top - 8 - _title_h(slide)) / k,
+                 "page": top / k}
+    _cv.BLEED_BOTTOM.clear(); _cv.BLEED_TOP.clear()
     drv = drawn_driver(slide)  # what drives a gain or gap, drawn so it can't hide in the notes
     try:
         if drv:  # a 'Why' strip under the picture; the picture gives up its height
@@ -188,7 +199,13 @@ def slide_html(slide, page_no):
         print(f"  slide {slide['id']}: NOT RENDERED: {e}", file=sys.stderr)
     src = (slide.get("source") or "").removeprefix("Source:").strip()
     out = good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top, tracker=_frame(slide, "tracker"),
-               footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"), title_style=_frame(slide, "title-style"))
+               footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"), title_style=_frame(slide, "title-style"),
+               source_style=_frame(slide, "source-style"))
+    # a panel bled to the slide's top edge: the title (and its label and stamp) stop short of it
+    tr = max([36 + (cw - x0) * k + 16 for x0, x1, cw in _cv.BLEED_TOP if x1 >= cw - 1] or [0])
+    if tr:
+        out = out.replace("<div class='t'", f"<div class='t' style='right:{tr:.0f}px'", 1) if "<div class='t' style=" not in out \
+            else out.replace("<div class='t' style='", f"<div class='t' style='right:{tr:.0f}px;", 1)
     # a panel bled to the bottom edge: set the source line beside it, never across its edge
     l_, r_ = 36.0, 60.0
     for x0, x1, cw in _cv.BLEED_BOTTOM:
