@@ -524,5 +524,24 @@ ok(_vg["chart_data"] == "none" and _vg["vega"].startswith("{"), "spec: a vega bl
 _bn = PATTERNS["big-number"]({"visual": "  - number: $2,708,633,870 available | total\n  - compare: $2,629,083,870 appropriated | net\n  - compare: -$25,000,000 | after"})
 ok("fitw" in _bn and "minmax(0, 1fr)" not in _bn, "big-number: values carry a fit width and the comparison column keeps ~1/3")
 
+# Vault devices (Dec 2026): side panel with header/KPIs, takeaway under a chart, dumbbell, line annotations, table cells
+from patterns import side as _side  # noqa: E402
+_sd = _side({"side": "  - style: tint\n  - header: Impact\n  - point: 20% | productivity increase\n  - point: Why | it matters"})
+ok("Impact" in _sd and "#F3F4F6" in _sd and "font-size:32px" in _sd and _sd.count("font-size:32px") == 1,
+   "side: header, tint, a short-number point drawn as a KPI and a word point as text")
+ok("font-size:32px" not in _side({"side": "  - point: 2017 | ICE peaked"}), "side: a year is a label, not a KPI")
+_tk = content({"pattern": "chart", "visual": "  - takeaway: So what: act now", "chart_data": "type=column; A=1; B=2"})
+ok("So what:" in _tk and "flex-direction:column" in _tk, "chart: a takeaway line draws the strip under the chart")
+_db, _e = _quiet(chart, {"chart_data": "type=dumbbell; unit=%; x=2023,2024; highlight=Jobs; Jobs=61.6>66.9; Housing=96.9>97.5"})
+ok("+5.3 pts" in _db and "+0.6 pts" in _db and "66.9%" in _db, "dumbbell: after values and the change in points")
+_ln, _e = _quiet(chart, {"chart_data": "type=line; x=2020,2021,2022,2023; highlight=A; A=2,4,8,11; B=1,1,2,2; forecast=2023+; cagr=2020>2022:+100%; line=Goal:10; event=2021:Rule"})
+ok("Forecast" in _ln and "CAGR 2020–2022: +100%" in _ln and "Goal: 10" in _ln and ">Rule<" in _ln and "DROPPED" not in _e,
+   "line: forecast span, checked CAGR, reference line and an event marker")
+_ln2, _e = _quiet(chart, {"chart_data": "type=line; x=2020,2021; highlight=A; A=2,4; cagr=2020>2021:+50%"})
+ok("DROPPED" in _e and "CAGR" not in _ln2, "line: a CAGR that doesn't match the data is dropped")
+_tb = PATTERNS["table"]({"visual": "  - header: Item | Score (heat) | Share (bar) | Fit | RAG\n  - row: A | 1 | 10 | ◑ | Green\n  - row: B | 5 | 40 | ● | R"})
+ok("(heat)" not in _tb and "#15803D" in _tb and "<circle" in _tb and "width:70px" in _tb,
+   "table: heat and bar columns, Harvey glyphs and RAG words drawn as marks")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

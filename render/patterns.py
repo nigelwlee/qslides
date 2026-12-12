@@ -417,7 +417,7 @@ def chart(slide, w=CW, h=CH):
     vt = vegalite.vega_type(t)
     if vt:  # any other chart: Vega-Lite, house theme, annotations checked
         return vegalite.chart_svg(meta, data, vt, w, h)
-    t = next((n for n in ("waterfall", "mekko", "slope", "line", "column", "bar") if n in t), t)  # "horizontal bar" -> bar
+    t = next((n for n in ("dumbbell", "waterfall", "mekko", "slope", "line", "column", "bar") if n in t), t)  # "horizontal bar" -> bar
     raw = [x for _, v in data for x in re.split(r"[,>]", v)] + [l.split(":")[-1] for l in meta["line"]]
     DP["n"] = max([len(x.strip().split(".")[1].rstrip("%")) if "." in x else 0 for x in raw] + [0]) if t != "mekko" else None
     try:
@@ -470,6 +470,8 @@ def _chart(meta, data, t, w, h):
         return ann_bars(meta, [(k, num(v)) for k, v in data], w, h)
     if t == "mekko":
         return mekko(meta, data, w, h)
+    if t == "dumbbell":
+        return dumbbell(meta, data, w, h)
     if t == "slope":
         rows = [(k, num(v.split(">")[0]), num(v.split(">")[1]), _is_hl(k, hl)) for k, v in data]
         vals = [x for _, a, b, _ in rows for x in (a, b)]
@@ -478,15 +480,163 @@ def _chart(meta, data, t, w, h):
         xs = [x.strip() for x in meta.get("x", "Before,After").split(",")]
         return slope(rows, xs[0], xs[-1], w, h, lo - pad, hi + pad, lambda v: fmt_num(v, unit))
     if t == "line":
-        xs = split_list(meta["x"])
-        for d in meta["diff"] + meta["cagr"]:  # a line chart draws no brackets: say so rather than fail
-            print(f"  ANNOTATION DROPPED: '{d}' (a line chart draws no brackets; use a column chart)", file=sys.stderr)
-        series = [(k, [num(x) for x in v.split(",")]) for k, v in data]
-        vals = [x for _, s in series for x in s]
-        lo, hi = min(0, min(vals)), max(vals) * 1.1
-        ser = [(k, s, ACCENT if _is_hl(k, hl) else GREY, 3.5 if _is_hl(k, hl) else 2, _is_hl(k, hl)) for k, s in series]
-        return line_chart(ser, xs, w, h, lo, hi, point_labels=len(series) == 1, fmt=lambda v: fmt_num(v, unit))[0]
+        return ann_line(meta, data, w, h)
     raise SpecError(f"chart type '{t}' not supported yet")
+
+
+def ann_line(meta, data, w, h):
+    """Line chart with the annotations kept slides use: reference lines (line=Name:v), a shaded forecast span
+    (forecast=2025F,2026F or forecast=2025F+ for 'from here on'), CAGR / difference labels on the focal series
+    (cagr=2020>2025:+12%, diff=A>B:+3.1), and event markers (event=2017:Peak production). Each is checked or dropped."""
+    unit, hl = meta.get("unit", ""), meta.get("highlight", "")
+    xs = split_list(meta["x"])
+    series = [(k, [num(x) for x in v.split(",")]) for k, v in data]
+    if any(len(v) != len(xs) for _, v in series):
+        raise SpecError("x labels and values differ in count")
+    refs = []
+    for l in meta["line"]:
+        try:
+            nm, v = l.rsplit(":", 1)
+            refs.append((nm.strip(), num(v)))
+        except (ValueError, SpecError):
+            _drop(f"reference line '{l}' has no value")
+    vals = [x for _, s_ in series for x in s_] + [v for _, v in refs]
+    anns = meta["diff"] + meta["cagr"]
+    lo, hi = min(0, min(vals)), max(vals) * 1.1
+    top_room = 30 * len(anns) + (26 if meta.get("forecast") else 0)
+    ser = [(k, s_, ACCENT if _is_hl(k, hl) else GREY, 3.5 if _is_hl(k, hl) else 2, _is_hl(k, hl)) for k, s_ in series]
+    fmt = lambda v: fmt_num(v, unit)
+    body, X, Y = line_chart(ser, xs, w, h - top_room, lo, hi, point_labels=len(series) == 1, fmt=fmt)
+    inner = body[body.index(">") + 1:body.rindex("</svg>")]
+    under, over = [], []
+    pw_right = X(len(xs) - 1)
+    # forecast span: shaded behind the lines, headed 'Forecast'
+    fc = meta.get("forecast", "").strip()
+    if fc:
+        names = [x.strip() for x in fc.rstrip("+").split(",") if x.strip()]
+        idx = [i for i, x in enumerate(xs) if any(resolve(n, xs) == x for n in names)]
+        if fc.endswith("+") and idx:
+            idx = list(range(idx[0], len(xs)))
+        if idx:
+            i0 = idx[0]
+            x0 = (X(i0 - 1) + X(i0)) / 2 if i0 else X(0)
+            under.append(f"<rect x='{x0:.1f}' y='{-top_room + 4:.1f}' width='{pw_right + 6 - x0:.1f}' height='{h - 30:.1f}' fill='#F3F4F6'/>")
+            under.append(f"<line x1='{x0:.1f}' x2='{x0:.1f}' y1='{-top_room + 4:.1f}' y2='{h - top_room - 30:.1f}' stroke='{MUTED}' stroke-dasharray='4,3'/>")
+            over.append(text(x0 + 8, -top_room + 22, "Forecast", F_BODY, MUTED, "start", "bold"))
+        else:
+            _drop(f"forecast '{fc}' names no x label")
+    for nm, v in refs:
+        over.append(_ref_line(nm, v, Y(v), pw_right, unit))
+    # CAGR / difference on the focal (or only) series, checked against its own values
+    foc = next((s_ for k, s_ in series if _is_hl(k, hl)), series[0][1] if len(series) == 1 else None)
+    for n_, a_ in enumerate(anns):
+        kind = "cagr" if a_ in meta["cagr"] else "diff"
+        try:
+            if foc is None:
+                raise SpecError("name the series in highlight= so the label knows which line it measures")
+            span, stated = a_.split(":", 1)
+            a, b = [resolve(x.strip(), xs) for x in span.split(">")]
+            ia, ib = xs.index(a), xs.index(b)
+            va, vb = foc[ia], foc[ib]
+            if kind == "cagr":
+                yrs = abs(ib - ia) or 1
+                check(stated.strip(), ((vb / va) ** (1 / yrs) - 1) * 100, f"cagr {a}–{b}")
+            else:
+                check(stated.strip(), _diff_calc(stated, va, vb), f"diff {a}>{b}")
+            lab = f"{'CAGR ' if kind == 'cagr' else ''}{a}–{b}: {stated.strip()}"
+            ty = -top_room + 22 + 30 * n_ + (26 if fc else 0)
+            by = max(ty + 22, min(Y(va), Y(vb)) - 14)  # a span bracket under the label, above both points
+            over.append(f"<path d='M{X(ia):.1f},{by + 6:.1f} V{by:.1f} H{X(ib):.1f} V{by + 6:.1f}' fill='none' stroke='{INK}' stroke-width='1.2'/>"
+                        f"<line x1='{(X(ia) + X(ib)) / 2:.1f}' x2='{(X(ia) + X(ib)) / 2:.1f}' y1='{ty + 15:.1f}' y2='{by:.1f}' stroke='{INK}' stroke-width='1.2'/>")
+            lw = tw(lab, F_BODY, True) + 14
+            mx = min(max((X(ia) + X(ib)) / 2, lw / 2), w - lw / 2)
+            over.append(f"<rect x='{mx - lw / 2:.1f}' y='{ty - 9:.1f}' width='{lw:.1f}' height='24' rx='12' fill='{PAPER}' stroke='{INK}'/>"
+                        + text(mx, ty + 8, lab, F_BODY, INK, "middle", "bold"))
+        except (SpecError, ValueError, ZeroDivisionError) as e:
+            _drop(f"{kind} '{a_}': {e}")
+    # event markers: a numbered dot on the focal line and the event named beside it
+    for n_, ev in enumerate(meta.get("event", []) or []):
+        at, _, what = ev.partition(":")
+        x = resolve(at.strip(), xs)
+        if x not in xs or foc is None:
+            _drop(f"event '{ev}' names no x label (or no highlighted series)")
+            continue
+        i = xs.index(x)
+        cx, cy = X(i), Y(foc[i])
+        over.append(f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='11' fill='{INK}' stroke='{PAPER}' stroke-width='2'/>"
+                    + text(cx, cy + 5, str(n_ + 1), 13, PAPER, "middle", "bold"))
+        if what.strip():
+            lw = tw(what.strip(), 14)
+            tx = min(max(cx - lw / 2, 0), w - lw)
+            ty = cy - 20 if cy > 40 else cy + 30
+            over.append(f"<rect x='{tx - 4:.1f}' y='{ty - 14:.1f}' width='{lw + 8:.1f}' height='19' fill='{PAPER}' fill-opacity='.85'/>"
+                        + text(tx, ty, what.strip(), 14, INK))
+    return svg(w, h, f"<g transform='translate(0,{top_room})'>{''.join(under)}{inner}{''.join(over)}</g>")
+
+
+def dumbbell(meta, data, w, h):
+    """type=dumbbell; x=2023,2024; Item=61.6>66.9: one row per item, a hollow dot for the first value, a filled dot
+    for the second, joined; the change printed at the right (points for a % unit). note.<Item>= adds a muted note."""
+    unit, hl = meta.get("unit", ""), meta.get("highlight", "")
+    rows = []
+    for k, v in data:
+        if ">" not in v:
+            raise SpecError(f"dumbbell row '{k}' needs 'before>after' (e.g. {k}=61.6>66.9)")
+        a, b = v.split(">", 1)
+        rows.append((k, num(a), num(b)))
+    hl = _norm_hl(hl, [k for k, *_ in rows])
+    xs = [x.strip() for x in split_list(meta.get("x", "Before,After"))] + ["Before", "After"]
+    pct = "%" in unit
+    notes = meta.get("note", {}) or {}
+    fs, small = F_BODY, 14
+    fmt = lambda v: fmt_num(v, unit)
+    chg = lambda a, b: ("+" if b >= a else "") + fmt_num(b - a, "" if pct else unit) + (" pts" if pct else "")
+    chg_w = max(tw(chg(a, b), fs, True) for _, a, b in rows) + 14
+    note_w = max([tw(str(notes.get(k, "")), small) for k, *_ in rows] + [0])
+    note_w = note_w + 14 if note_w else 0
+    # label column: as wide as the longest name up to 30% of the width; longer names wrap to two lines
+    lab_w = min(0.3 * w, max(tw(k, fs) for k, *_ in rows) + 12)
+    wraps = {k: _wrap(k, max(8, int(lab_w / (fs * 0.5)))) for k, *_ in rows}
+    val_w = max(tw(fmt(b), small, True) for _, _, b in rows) + 12  # room for the after value beside its dot
+    if w - lab_w - chg_w - note_w - 2 * val_w < 0.38 * w and note_w:
+        print("  NOTE: dumbbell too narrow for the note column; notes dropped", file=sys.stderr)
+        notes, note_w = {}, 0  # a narrow chart keeps the dots and the change, not the notes
+    x0, x1 = lab_w + 6 + val_w, w - chg_w - note_w - val_w
+    vals = [x for _, a, b in rows for x in (a, b)]
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * 0.04 or 1
+    lo, hi = lo - pad, hi + pad
+    X = lambda v: x0 + (v - lo) / (hi - lo) * max(x1 - x0, 40)
+    top, n = 30, len(rows)
+    rh = max(40 if any(len(v) > 1 for v in wraps.values()) else 30, min(58, (h - top - 4) / max(n, 1)))
+    lx = lab_w + 6
+    out = [f"<circle cx='{lx + 6}' cy='11' r='6' fill='{PAPER}' stroke='{MUTED}' stroke-width='2'/>",
+           text(lx + 17, 16, xs[0], small, MUTED),
+           f"<circle cx='{lx + 34 + tw(xs[0], small)}' cy='11' r='6' fill='{ACCENT}'/>",
+           text(lx + 45 + tw(xs[0], small), 16, xs[1], small, MUTED),
+           text(w - note_w, 16, "Change", small, MUTED, "end")]
+    for i, (k, a, b) in enumerate(rows):
+        y = top + i * rh + rh / 2
+        f = _is_hl(k, hl)
+        col = ACCENT if (f or not hl) else MUTED
+        if i:
+            out.append(f"<line x1='0' x2='{w}' y1='{y - rh / 2:.1f}' y2='{y - rh / 2:.1f}' stroke='{LIGHT}' stroke-width='1'/>")
+        out.append(f"<line x1='{X(a):.1f}' x2='{X(b):.1f}' y1='{y:.1f}' y2='{y:.1f}' stroke='{col}' stroke-width='4' stroke-opacity='.4'/>")
+        out.append(f"<circle cx='{X(a):.1f}' cy='{y:.1f}' r='7' fill='{PAPER}' stroke='{MUTED}' stroke-width='2'/>")
+        out.append(f"<circle cx='{X(b):.1f}' cy='{y:.1f}' r='8' fill='{col}'/>")
+        up = b >= a
+        out.append(text(X(b) + (13 if up else -13), y + 5, fmt(b), small, ACCENT_TEXT if col == ACCENT else INK,
+                        "start" if up else "end", "bold"))
+        bw = tw(fmt(a), small) + 12
+        if (X(a) - bw >= lab_w + 6) if up else (X(a) + bw <= x1 + val_w):  # the before value only where it has room
+            out.append(text(X(a) + (-12 if up else 12), y + 5, fmt(a), small, MUTED, "end" if up else "start"))
+        ls = wraps[k][:2]
+        for j, ln in enumerate(ls):
+            out.append(text(0, y + 5 + (j - (len(ls) - 1) / 2) * 19, ln, fs, INK, "start", "bold" if f else "normal"))
+        out.append(text(w - note_w, y + 5, chg(a, b), fs, ACCENT_TEXT if f else INK, "end", "bold"))
+        if notes.get(k):
+            out.append(text(w, y + 5, str(notes[k]), small, MUTED, "end"))
+    return svg(w, top + n * rh + 4, "".join(out))  # taller than the box: the slide's auto-fit shrinks it, never clips
 
 
 def _bracket(x1, y1, x2, y2, top, label, color=None):
@@ -778,25 +928,65 @@ def _wrap(s, width):
 
 
 # ------------------------------------------------------------------ side panel
+_KPI = re.compile(r"^[~≈<>+\-−]?\s*(A\$|US\$|\$|£|€)?[\d.,]+\s*(%|[KMB]|pp|pts?|x|×|bn|m)?(\s*(→|->|to|–|-)\s*[~+\-−]?(A\$|US\$|\$|£|€)?[\d.,]+\s*(%|[KMB]|pp|bn|m)?)?$", re.I)
+
+
+def _side_parts(slide):
+    """side: lines -> (style, header, rows). Roles: 'header: Takeaways', 'style: tint|dark', 'kpi: 20% | caption',
+    'point: head | text'. A point whose head is one short number (or 'a → b') is drawn as a KPI: big, then its caption."""
+    style, head, rows = "", "", []
+    for r, p, f in items(slide.get("side")):
+        txt = " ".join(p).strip()
+        if txt.lower() in ("none", "n/a", ""):
+            continue
+        if r == "style":
+            style = p[0].strip().lower()
+        elif r in ("header", "head", "title"):
+            head = p[0].strip()
+        else:
+            h0 = p[0].strip()
+            kpi = r == "kpi" or (len(h0) <= 16 and bool(_KPI.match(h0)) and not re.fullmatch(r"(19|20)\d\d", h0))  # a year is a label
+            rows.append(("kpi" if kpi else "point", p, f))
+    return style, head, rows
+
+
 def side(slide, w=SIDE_W):
-    pts = [x for x in items(slide.get("side")) if " ".join(x[1]).strip().lower() not in ("none", "n/a", "")]
-    rows = []
-    for i, (_, p, f) in enumerate(pts):
-        head, rest = p[0], p[1] if len(p) > 1 else ""
-        mb = 16 if i < len(pts) - 1 else 0
-        rows.append(f"<div style='border-top:2px solid {ACCENT if f else GREY};padding-top:8px;margin-bottom:{mb}px'>"
-                    f"<div style='font-size:{F_BODY}px;font-weight:700;color:{INK};line-height:1.3'>{esc(head)}</div>"
-                    + (para(rest, F_BODY, MUTED, 400, "margin-top:3px;line-height:1.3") if rest else "") + "</div>")
-    return f"<div style='width:{w}px'>{''.join(rows)}</div>"
+    style, head, rows = _side_parts(slide)
+    dark = style.startswith("dark")
+    ink, mute, rule = (PAPER, "#D1D5DB", "#4B5563") if dark else (INK, MUTED, GREY)
+    out = []
+    if head:
+        out.append(f"<div style='font-size:{F_BODY}px;font-weight:700;color:{ink};padding-bottom:6px;"
+                   f"border-bottom:2px solid {PAPER if dark else ACCENT};margin-bottom:12px'>{esc(head)}</div>")
+    for i, (kind, p, f) in enumerate(rows):
+        mb = 16 if i < len(rows) - 1 else 0
+        top = "" if (head and i == 0) else f"border-top:{2 if f else 1}px solid {(PAPER if dark else ACCENT) if f else rule};padding-top:8px;"
+        rest = p[1] if len(p) > 1 else ""
+        if kind == "kpi":
+            col = (PAPER if dark else (ACCENT_TEXT if f or not i else INK))
+            out.append(f"<div style='{top}margin-bottom:{mb}px'>"
+                       f"<div class='fitw' data-maxw='{int(w - 4)}' style='font-size:{F_KEY + 4}px;font-weight:700;line-height:1.05;"
+                       f"letter-spacing:-.01em;white-space:nowrap;color:{col}'>{hl(esc(p[0]), f and not dark)}</div>"
+                       + (para(rest, 15, mute, 400, "margin-top:4px;line-height:1.3") if rest else "") + "</div>")
+        else:
+            out.append(f"<div style='{top}margin-bottom:{mb}px'>"
+                       f"<div style='font-size:{F_BODY}px;font-weight:700;color:{ink};line-height:1.3'>{esc(p[0])}</div>"
+                       + (para(rest, F_BODY, mute, 400, "margin-top:3px;line-height:1.3") if rest else "") + "</div>")
+    box = (f"background:{INK};padding:16px 16px;border-radius:{RADIUS}px;" if dark else
+           f"background:#F3F4F6;padding:16px 16px;border-radius:{RADIUS}px;" if style.startswith("tint") else "")
+    return f"<div style='width:{w}px;box-sizing:border-box;{box}'>{''.join(out)}</div>"
 
 
 def side_height(slide, w=SIDE_W):
-    """Estimated height of the side panel at width w (16px text, 1.3 line height), to pick a width it fits in."""
-    lines = lambda s: max(1, math.ceil(tw(s, F_BODY) * 1.08 / max(w - 4, 1)))  # wrapping wastes ~8% of each line
-    pts = [p for _, p, _ in items(slide.get("side")) if " ".join(p).strip().lower() not in ("none", "n/a", "")]
-    return sum(10 + 21 * lines(p[0]) + (3 + 21 * lines(p[1]) if len(p) > 1 else 0) for p in pts) + 16 * (len(pts) - 1)
-
-
+    """Estimated height of the side panel at width w, to pick a width it fits in."""
+    style, head, rows = _side_parts(slide)
+    if style:
+        w -= 32
+    lines = lambda s, size=F_BODY: max(1, math.ceil(tw(s, size) * 1.08 / max(w - 4, 1)))  # wrapping wastes ~8%
+    hgt = (32 if head else 0) + (32 if style else 0)
+    for kind, p, _ in rows:
+        hgt += 10 + (36 if kind == "kpi" else 21 * lines(p[0])) + (3 + 20 * lines(p[1], 15) if len(p) > 1 else 0)
+    return hgt + 16 * (len(rows) - 1)
 
 
 def _bar_diffs(meta, data):
@@ -1592,14 +1782,92 @@ def table(slide, w=CW, h=CH):
             break
         fs -= 1
     pad = max(5 if fs == F_BODY else 2, min(13, pad))
+    # column modes from the header: 'Score (heat)' shades each number by its size, 'Share (bar)' draws an in-cell bar
+    modes = {}
+    for i, c in enumerate(head or []):
+        m = re.search(r"\((heat|bar)\)\s*$", c, re.I)
+        if m:
+            modes[i] = m.group(1).lower()
+    if head:
+        head = [re.sub(r"\s*\((heat|bar)\)\s*$", "", c, flags=re.I) for c in head]
+    rng = {}
+    for i in modes:
+        vs = []
+        for p, _ in rows:
+            try:
+                vs.append(num(p[i])) if i < len(p) and not is_gap(p[i]) else None
+            except (SpecError, ValueError):
+                pass
+        rng[i] = (min(vs), max(vs)) if vs else None
+
     th = "".join(f"<th style='text-align:{al(i)};font-size:{fs}px;color:{MUTED};padding:{6 if fs == F_BODY else 3}px 10px'>{esc(c)}</th>"
                  for i, c in enumerate(head or []))
+    def cell(c, i, f):
+        st = _status(c)
+        if st:  # RAG / status word: a coloured dot, then the word
+            col, word = st
+            return (f"<span style='white-space:nowrap'><span style='display:inline-block;width:12px;height:12px;border-radius:50%;"
+                    f"background:{col};vertical-align:-1px;margin-right:7px'></span>{esc(word)}</span>")
+        hv = _harvey_score(c)
+        if hv is not None:
+            return harvey(hv, 20, ACCENT if f else INK)
+        if modes.get(i) == "bar" and rng.get(i):
+            try:
+                v = num(c)
+                lo_, hi_ = min(0, rng[i][0]), rng[i][1] or 1
+                bw = max(2, (v - lo_) / ((hi_ - lo_) or 1) * 70)
+                return (f"<span style='display:inline-flex;align-items:center;gap:8px;justify-content:flex-end'>{esc(c)}"
+                        f"<span style='display:inline-block;width:70px;height:12px;background:{LIGHT}'>"
+                        f"<span style='display:block;width:{bw:.0f}px;height:12px;background:{ACCENT if f else GREY}'></span></span></span>")
+            except (SpecError, ValueError):
+                pass
+        return esc(c)
+
+    def bg(c, i, f):
+        if modes.get(i) == "heat" and rng.get(i):
+            try:
+                lo_, hi_ = rng[i]
+                t = (num(c) - lo_) / ((hi_ - lo_) or 1)
+                return f"background:{_tint(ACCENT, 0.08 + 0.45 * t)};"
+            except (SpecError, ValueError):
+                pass
+        return ""
     tr = "".join(f"<tr style='border-top:1px solid {LIGHT};{'background:' + SOFT if f else ''}'>"
-                 + "".join(f"<td style='text-align:{al(i)};padding:{pad}px 10px;font-size:{fs}px;line-height:1.3;"
+                 + "".join(f"<td style='text-align:{al(i)};padding:{pad}px 10px;font-size:{fs}px;line-height:1.3;{bg(c, i, f)}"
                            + (f"color:{MUTED};font-style:italic;font-weight:400'>" if is_gap(c) else  # a gap reads as a gap, never as data
-                              f"color:{ACCENT_TEXT if f else INK};font-weight:{700 if f or i == 0 else 400}'>") + f"{esc(c)}</td>" for i, c in enumerate(p))
+                              f"color:{ACCENT_TEXT if f else INK};font-weight:{700 if f or i == 0 else 400}'>") + f"{cell(c, i, f)}</td>" for i, c in enumerate(p))
                  + "</tr>" for p, f in rows)
     return stage(f"<table style='border-collapse:collapse;width:{w}px'><tr>{th}</tr>{tr}</table>", w, h)
+
+
+_STATUS = {"green": "#15803D", "on track": "#15803D", "complete": "#15803D", "completed": "#15803D", "done": "#15803D",
+           "amber": "#B45309", "yellow": "#B45309", "at risk": "#B45309", "delayed": "#B45309", "partial": "#B45309",
+           "red": RED, "off track": RED, "blocked": RED, "missed": RED}
+
+
+def _status(c):
+    """'Green', 'At risk', 'R' / 'A' / 'G' (alone in a cell) -> (colour, word); anything else None."""
+    t = c.strip().lower().rstrip(".")
+    t = {"g": "green", "a": "amber", "r": "red"}.get(t, t)
+    return (_STATUS[t], c.strip() if len(c.strip()) > 1 else t.capitalize()) if t in _STATUS else None
+
+
+def _harvey_score(c):
+    """A Harvey ball written as a glyph (○ ◔ ◑ ◕ ●) or 'harvey 3/4' / '3/4 ball'; else None."""
+    t = c.strip()
+    g = {"○": 0, "◔": 1, "◑": 2, "◕": 3, "●": 4}
+    if t in g:
+        return g[t]
+    m = re.fullmatch(r"(?:harvey\s*)?([0-4])\s*/\s*4(?:\s*ball)?", t, re.I)
+    return int(m.group(1)) if m and ("harvey" in t.lower() or "ball" in t.lower()) else None
+
+
+def _tint(hexcol, t):
+    """hexcol mixed with white: t=0 white, t=1 the colour."""
+    hexcol = hexcol.lstrip("#")
+    r, g, b = (int(hexcol[i:i + 2], 16) for i in (0, 2, 4))
+    mix = lambda v: round(255 + (v - 255) * t)
+    return f"#{mix(r):02X}{mix(g):02X}{mix(b):02X}"
 
 
 def _note(role, p, w):

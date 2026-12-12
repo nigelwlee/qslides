@@ -134,7 +134,7 @@ def num(v):
 
 
 ANNOT = ("line", "diff", "cagr", "total", "forecast", "start", "end")
-LISTS = ("group", "band", "region")  # repeatable opt-in keys (see format-examples.md)
+LISTS = ("group", "band", "region", "event")  # repeatable opt-in keys (see format-examples.md)
 
 
 def chart_data(line):

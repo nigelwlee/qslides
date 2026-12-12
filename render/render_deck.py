@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from patterns import CH, CW, GAP, IMG_BASE, PATTERNS, SIDE_W, side, side_height, text_rows  # noqa: E402
+from patterns import CH, CW, GAP, IMG_BASE, PATTERNS, SIDE_W, banner, side, side_height, text_rows, tw  # noqa: E402
 from slidekit import CSS, INK, MUTED, RED, good, screenshot  # noqa: E402
 from spec import SpecError, drawn_driver, items, parse_specs, words  # noqa: E402
 import slidekit  # noqa: E402
@@ -64,7 +64,17 @@ def content(slide, h=CH):
     name = ((slide.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")  # "chart (column)" -> chart
     fn0 = PATTERNS.get(name, text_rows)
 
+    take = next((" | ".join(p) for r, p, _ in items(slide.get("visual")) if r == "takeaway"), "") \
+        if name not in ("flow", "pillars", "panels") else ""  # those draw their own takeaway strip
+
     def fn(s, w_, h_):
+        if take:  # the takeaway strip under any other picture (a chart, table, matrix): the picture gives up the room
+            bh = 44 if tw(take) < w_ - 40 else 66
+            return (f"<div style='width:{w_}px;display:flex;flex-direction:column'>{fn1(s, w_, h_ - bh - 12)}"
+                    f"<div style='margin-top:12px'>{banner(take)}</div></div>")
+        return fn1(s, w_, h_)
+
+    def fn1(s, w_, h_):
         """A pattern whose lines don't fit its shape shows the slide's own lines as text rows, not an error box.
         Charts still refuse: a chart whose numbers don't hold must not be drawn."""
         try:
@@ -76,7 +86,9 @@ def content(slide, h=CH):
             return text_rows(s, w_, h_)
     if slide.get("side") and slide["side"].strip().lower() not in ("none", "n/a", "-"):
         # long side points get a wider column (up to 1/3 more) before anything is shrunk to fit
-        sw = next((x for x in (SIDE_W, SIDE_W + 40, SIDE_W + 80) if side_height(slide, x - (GAP - 8) - 1) <= h), SIDE_W + 80)
+        # beside a chart the plot keeps its width: the side column widens by 40px at most, then shrinks its own text
+        widths = (SIDE_W, SIDE_W + 40) if name == "chart" else (SIDE_W, SIDE_W + 40, SIDE_W + 80)
+        sw = next((x for x in widths if side_height(slide, x - (GAP - 8) - 1) <= h), widths[-1])
         # 'safe center': a side column taller than the area runs down (and the auto-fit shrinks it), never up into the title
         # min-height, not height: a side column taller than the area grows the box, so the auto-fit sees it and
         # shrinks the whole slide, instead of the column running into the 'Why' strip below
@@ -132,7 +144,8 @@ document.querySelectorAll('.good .c').forEach(c => {
   // a side column taller than the area shrinks on its own (to 80%) before the whole slide is zoomed
   c.querySelectorAll('.fith').forEach(el => {
     const max = parseFloat(el.dataset.maxh); let z = 1;
-    while (el.scrollHeight * z > max && z > 0.8) { z -= 0.05; el.style.zoom = z; }
+    const inner = el.firstElementChild, w0 = inner ? inner.offsetWidth : 0;
+    while (el.scrollHeight * z > max && z > 0.8) { z -= 0.05; el.style.zoom = z; if (inner) inner.style.width = (w0 / z) + 'px'; }
   });
   const cs = getComputedStyle(c), box = ['top', 'left', 'right', 'bottom'].map(k => [k, parseFloat(cs[k])]);
   let s = 1;
