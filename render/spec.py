@@ -2,7 +2,8 @@
 import re
 
 FIELDS = ("title", "so_what", "show", "relationship", "recipe", "pattern", "focal", "visual", "side", "layout", "body",
-          "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver", "label")
+          "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver", "label",
+          "tracker", "footnote", "stamp", "scale")  # slide frame extras seen on kept slides (vault/DEVICES.md)
 MULTI = ("visual", "side", "body", "numbers", "notes", "vega", "chart_data")
 # visual item lines a builder sometimes writes at the top level, with no 'visual:' above them
 LOOSE = ("header", "row", "stat", "step", "tier", "pillar", "panel", "milestone", "task", "quote", "before", "after")
@@ -106,6 +107,9 @@ def drawn_driver(slide):
 def words(slide):
     """Words of running text on the slide, for the word budget. Not counted: title, source, notes, numbers,
     and labels (the first part of a multi-part line, e.g. a step, pillar or axis name)."""
+    if (slide.get("pattern") or "").strip().lower().startswith("canvas"):  # geometry and options aren't words
+        import canvas
+        return canvas.words(slide) + (len(re.findall(r"[A-Za-z][A-Za-z'’-]*", drawn_driver(slide))) if drawn_driver(slide) else 0)
     parts = [p[2:] if r == "row" else p[1:] if len(p) > 1 else p  # a panels row: count and label are labels
              for r, p, _ in items(slide.get("visual", "")) + items(slide.get("side", ""))
              if r not in ("label", "header", "criteria", "axes", "quadrant", "scale", "image", "chart")]  # a chart line is data
@@ -134,7 +138,7 @@ def num(v):
 
 
 ANNOT = ("line", "diff", "cagr", "total", "forecast", "start", "end")
-LISTS = ("group", "band", "region", "event")  # repeatable opt-in keys (see format-examples.md)
+LISTS = ("group", "band", "region", "event", "span", "zone", "set")  # repeatable opt-in keys (see format-examples.md)
 
 
 def chart_data(line):
@@ -174,9 +178,9 @@ def chart_data(line):
                 meta["line"].append(f"{nm.group(1).strip()}:{nm.group(2)}")
         elif kl in LISTS:  # repeatable opt-in annotations: group=, band=, region= (free text; never data rows)
             meta.setdefault(kl, []).append(v)
-        elif kl in ("orient", "break", "col2", "quadrants"):
+        elif kl in ("orient", "break", "col2", "quadrants", "palette", "pills", "bridges", "trend"):
             meta[kl] = v
-        elif re.match(r"^(note|chip)\.", kl):  # note.<Item>=text, chip.<Item>=-14%: per-row words, never data
+        elif re.match(r"^(note|chip|pill|callout)\.", kl):  # note.<Item>=text, chip.<Item>=-14%: per-row words, never data
             meta.setdefault(kl.split(".")[0], {})[k.split(".", 1)[1].strip()] = v
         elif kl == "metric":
             meta[kl] = v

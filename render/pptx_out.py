@@ -49,7 +49,8 @@ document.querySelectorAll('.panel').forEach(panel => {
     const visit = n => {
       if (n.nodeType === 3) {
         if (!n.textContent.replace(/\s+/g, '')) { if (runs.length) runs.push(runStyle(n.parentElement, ' ')); return; }
-        runs.push(runStyle(n.parentElement, n.textContent.replace(/\s+/g, ' ')));
+        const tt = getComputedStyle(n.parentElement).textTransform, tx = n.textContent.replace(/\s+/g, ' ');
+        runs.push(runStyle(n.parentElement, tt === 'uppercase' ? tx.toUpperCase() : tx));  // CSS caps (a section label) kept as typed caps
         const r = document.createRange(); r.selectNodeContents(n); rects.push(...r.getClientRects());
       } else if (n.nodeType === 1) {
         if (n.tagName === 'BR') { runs.push(runStyle(n.parentElement, '\n')); return; }

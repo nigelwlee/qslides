@@ -39,6 +39,11 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good .c {{ position: absolute; left: 36px; right: 36px; top: 112px; bottom: 44px; }}
 .good .c > svg, .good .c > div > svg {{ display: block; }}  /* no inline descender gap under a full-height chart */
 .good .src {{ position: absolute; left: 36px; right: 60px; bottom: 16px; font-size: 10px; line-height: 1.25; text-wrap: balance; color: {MUTED}; }}  /* stops short of the page number; a long source wraps upward */
+.good .trk {{ position: absolute; left: 36px; top: 22px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+             text-transform: uppercase; color: {ACCENT_TEXT}; }}
+.good .stamp {{ position: absolute; right: 36px; top: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px;
+               border: 1px solid {INK}; color: {INK}; background: {BG}; }}
+.good .note {{ margin-bottom: 2px; }}
 .good .pg {{ position: absolute; right: 36px; bottom: 16px; font-size: 10px; color: {MUTED}; }}
 .box {{ border-top: 3px solid {GREY}; padding-top: 10px; }}
 .box.hl {{ border-top-color: {ACCENT}; }}
@@ -58,15 +63,22 @@ def page(before, after):
             f"<div><div class='lab a'>✓ AFTER</div>{after}</div></div></body></html>")
 
 
-def good(title, content, source, pg, sub="", top=None):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
     else:
         sub_html = f"<span class='sub'>{esc(sub)}</span>" if sub else ""
     top_css = f" style='top:{top}px'" if top and top != 112 else ""
-    return (f"<div class='panel good'><div class='t'>{esc(title)}{sub_html}</div>"
-            f"<div class='c'{top_css}>{content}</div><div class='src'>Source: {esc(source)}</div>"
+    # frame extras the kept slides use (vault/DEVICES.md): a small section label over the title, a status stamp
+    # ('Illustrative') at the top right, and a 'Note:' line (sample sizes, method) of its own above the source
+    trk = f"<div class='trk'>{esc(tracker)}</div>" if tracker else ""
+    stp = f"<div class='stamp'>{esc(stamp)}</div>" if stamp else ""
+    t_css = " style='top:44px'" if tracker else ""
+    note = f"<div class='note'>Note: {esc(footnote.removeprefix('Note:').strip())}</div>" if footnote else ""
+    src_html = (f"<div class='src'>{note}Source: {esc(source)}</div>" if source else f"<div class='src'>{note}</div>")
+    return (f"<div class='panel good'>{trk}{stp}<div class='t'{t_css}>{esc(title)}{sub_html}</div>"
+            f"<div class='c'{top_css}>{content}</div>{src_html}"
             f"<div class='pg'>{pg}</div></div>")
 
 
@@ -375,3 +387,43 @@ def screenshot(html, out_png, chrome=None, width=1720, height=530):
                     "--force-device-scale-factor=2", f"--window-size={width},{height}",
                     f"--screenshot={out_png}", Path(f.name).as_uri()],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# ---------------------------------------------------------------- shared drawing pieces for vault devices (Dec 2026)
+def icon_slot(x, y, size, name=""):
+    """A placeholder where the original slide has an icon: a pale rounded square with the icon's name, drawn from
+    plain shapes so PowerPoint/Canva show it as an editable box. A later 'add visuals' step swaps in real icons."""
+    r = size * 0.18
+    lab = esc(str(name))[:14]
+    fs = max(9, min(12, size * 0.22))
+    return (f"<g class='icon-slot' data-icon='{lab}'><rect x='{x:.1f}' y='{y:.1f}' width='{size:.1f}' height='{size:.1f}' rx='{r:.1f}' "
+            f"fill='{SOFT}' stroke='{ACCENT}' stroke-width='1.2' stroke-dasharray='3 2'/>"
+            + (f"<text x='{x + size / 2:.1f}' y='{y + size / 2 + fs * 0.35:.1f}' font-size='{fs:.0f}' fill='{ACCENT_TEXT}' "
+               f"text-anchor='middle'>{lab}</text>" if lab else "") + "</g>")
+
+
+def icon_slot_html(size=36, name=""):
+    """The same placeholder as an inline HTML block (for patterns laid out with HTML, not SVG)."""
+    return svg(size, size, icon_slot(0.6, 0.6, size - 1.2, name))
+
+
+def arrow(x1, y1, x2, y2, color=None, width=1.6, head=7, dash=""):
+    """A straight arrow drawn as a line plus a filled triangle head (no SVG markers: they don't survive the
+    PowerPoint export), so it stays an editable line and shape."""
+    color = color or MUTED
+    import math as _m
+    ang = _m.atan2(y2 - y1, x2 - x1)
+    bx, by = x2 - head * _m.cos(ang), y2 - head * _m.sin(ang)
+    px, py = head * 0.55 * _m.sin(ang), -head * 0.55 * _m.cos(ang)
+    d = f" stroke-dasharray='{dash}'" if dash else ""
+    return (f"<line x1='{x1:.1f}' y1='{y1:.1f}' x2='{bx:.1f}' y2='{by:.1f}' stroke='{color}' stroke-width='{width}'{d}/>"
+            f"<polygon points='{x2:.1f},{y2:.1f} {bx + px:.1f},{by + py:.1f} {bx - px:.1f},{by - py:.1f}' fill='{color}'/>")
+
+
+def elbow_arrow(pts, color=None, width=1.6, head=7):
+    """An arrow through a list of points (an elbow connector): a polyline, then the head on the last leg."""
+    color = color or MUTED
+    body = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts[:-1])
+    (ax, ay), (bx, by) = pts[-2], pts[-1]
+    return (f"<polyline points='{body} {ax:.1f},{ay:.1f}' fill='none' stroke='{color}' stroke-width='{width}'/>"
+            + arrow(ax, ay, bx, by, color, width, head))

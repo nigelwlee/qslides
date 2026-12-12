@@ -104,6 +104,17 @@ def _ok(m, c, got):
     return abs(got - c) <= 0.5 * 10 ** (-dec) + 1e-9, dec
 
 
+def _drawn(text):
+    """A canvas slide (pattern: canvas) lists coordinates, sizes and axis ticks as key=value: those are layout, not
+    figures. Keep only what the canvas draws as text (and a chart object's data); see canvas.strip_geometry."""
+    if not re.search(r'^\s*pattern:\s*canvas\b', text, re.M | re.I):
+        return text
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from canvas import strip_geometry
+    return strip_geometry(text)
+
+
 def check(source_text, deck_text):
     base, shares = _pool(source_text)
     # results of correct sums shown anywhere in the deck count as traced (the working is on the slide)
@@ -111,6 +122,7 @@ def check(source_text, deck_text):
     base = sorted(set(base) | set(worked))
     rows, seen = [], set()
     for label, text in slides(deck_text):
+        text = _drawn(text)
         plain = YEAR_RANGE.sub(r'\1', text)  # '2021–22' is one period, not the figure 22
         for raw, v, kind, tol in numbers(plain):
             if kind == 'abs' and float(v).is_integer() and (v <= 12 or 1900 <= v <= 2100):

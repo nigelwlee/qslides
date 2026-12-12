@@ -341,3 +341,210 @@ visual:
   - item: Item D | 6.6 | 3.2
   - item: Item E | 7.6 | 2.4
 source:   placeholder
+
+## Diagrams (Dec 13 2026): process, grid, staircase, pyramid, tree, hub, cycle (render/diagrams.py)
+
+### Slide 38
+title:    FORMAT EXAMPLE: process with phase bands, detail under each step and a skip-ahead arrow
+pattern:  process
+visual:
+  - phase: Phase one | span=2
+  - phase: Phase two | span=2
+  - phase: Phase three | span=1
+  - step: Step one | First point | Second point | icon=search
+  - step: Step two | One *key* point
+  - step: Step three | First point | Second point | focal
+  - step: Step four | One point
+  - step: Step five | First point | Second point
+  - arrow: 2>4 | Fast track
+source:   placeholder
+notes:    process: '- phase: Name | span=N' header bands (optional); '- step: Title | detail | detail | icon=x | focal' (2-8); '- arrow: 2>4 | label | dashed' (up to 3, drawn above the steps); '- style: chevrons|boxes'.
+
+### Slide 39
+title:    FORMAT EXAMPLE: grid framework with header bands, row headers, a spanning box and an arrow
+pattern:  grid
+visual:
+  - header: Column A | Column B | Column C
+  - rowhead: Row one | sub line
+  - cell: Box title | First point | Second point
+  - cell: Box title | One point
+  - cell: Short text in one box
+  - rowhead: Row two
+  - cell: Wide box over two columns | First point | Second point | span=2 | focal
+  - cell: Box title | One point | icon=chart
+  - band: A full-width row shared by every column
+  - arrow: r1c1>r1c2
+source:   placeholder
+notes:    grid: '- header: A | B | C' (or one header line each with span=N); '- rowhead: Name | sub' starts a row; '- cell: Title | detail | span=2 | rows=2 | icon=x | focal' fills rows left to right; '- band: text'; '- arrow: r1c1>r1c2' between neighbouring cells.
+
+### Slide 40
+title:    FORMAT EXAMPLE: staircase of maturity steps, the current step focal
+pattern:  staircase
+visual:
+  - axis: Rising value to the business
+  - step: Level one | Short detail line
+  - step: Level two | Short detail line
+  - step: Level three | A slightly longer detail line | focal
+  - step: Level four | Short detail line
+  - step: Level five | A slightly longer detail line
+  - group: Group A | span=2
+  - group: Group B | span=2
+  - group: Group C | span=1
+source:   placeholder
+notes:    staircase: '- step: Label | detail | icon=x | focal' (2-6, lowest first); '- axis: text' (optional); '- group: Name | span=N' brackets under the steps.
+
+### Slide 41
+title:    FORMAT EXAMPLE: pyramid of tiers with the detail beside each tier
+pattern:  pyramid
+visual:
+  - header: Tiers | What each tier does
+  - tier: Tier one | Lead: one short point | Other: second point | sub=(top)
+  - tier: Tier two | Lead: one short point | Other: second point
+  - tier: Tier three | Lead: one short point | focal
+  - tier: Tier four | Lead: one short point | Other: second point | sub=(base)
+source:   placeholder
+notes:    pyramid: '- header: Left | Right' (optional); '- tier: Label | detail | sub=short | icon=x | focal' (2-6, top first); a 'Lead: text' detail sets the lead in bold.
+
+### Slide 42
+title:    FORMAT EXAMPLE: driver tree with operator chips
+pattern:  tree
+visual:
+  - node: t | Total | 13%
+  - node: a | Driver A | 4% | parent=t | op=+
+  - node: b | Driver B | -2% | parent=t
+  - node: c | Driver C | 11% | parent=t
+  - node: a1 | Sub-driver A1 | 4% | parent=a | op=/
+  - node: a2 | Sub-driver A2 | 85% | parent=a
+  - node: c1 | Sub-driver C1 | 3% | parent=c | op=x | focal
+  - node: c2 | Sub-driver C2 | 302% | parent=c
+source:   placeholder
+notes:    tree: '- node: id | Label | value | parent=id | op=+ | focal'; one root; op on a first child sets the operator for its sibling group, on a later child the operator above it (+ - x /).
+
+### Slide 43
+title:    FORMAT EXAMPLE: hub with spokes joined to a centre
+pattern:  hub
+visual:
+  - center: Centre item | short sub line
+  - spoke: Spoke one | One short detail line | icon=people
+  - spoke: Spoke two | One short detail line
+  - spoke: Spoke three | One short detail line | focal
+  - spoke: Spoke four | One short detail line
+  - spoke: Spoke five | One short detail line
+source:   placeholder
+notes:    hub: '- center: Label | sub | icon=x | focal'; '- spoke: Label | detail | icon=x | focal' (3-8, clockwise from top right).
+
+### Slide 44
+title:    FORMAT EXAMPLE: cycle of four stages around a flywheel
+pattern:  cycle
+visual:
+  - center: Centre label
+  - stage: Stage one | First point | Second point
+  - stage: Stage two | One short detail line | focal
+  - stage: Stage three | One short detail line
+  - stage: Stage four | First point | Second point
+source:   placeholder
+notes:    cycle: '- center: Label' (optional); '- stage: Label | detail | icon=x | focal' (3-6, clockwise from the top).
+
+### Slide 45
+title:    FORMAT EXAMPLE: process drawn as boxes
+pattern:  process
+visual:
+  - style: boxes
+  - step: Step one | First point | Second point | icon=search
+  - step: Step two | First point | Second point | focal
+  - step: Step three | One point | icon=chart
+  - step: Step four | First point | Second point
+  - arrow: 4>1 | Loop back | dashed
+source:   placeholder
+notes:    process with '- style: boxes': boxes with arrows between them; a dashed loop-back arrow.
+
+## Vault devices, round 2 (Dec 13 2026): frame extras, series colour, pills, paired bars, spans, callouts, scatter zones
+Built from the device audit of the kept slides (`vault/DEVICES.md`). All opt-in.
+
+### Slide 60
+title:    FORMAT EXAMPLE: section label, status stamp and a note line in the frame
+tracker:  Section name
+stamp:    Illustrative
+pattern:  chart
+visual:
+  - label: Measure by year | units
+chart_data: type=column; highlight=Year 3; Year 1=40; Year 2=42; Year 3=50
+footnote: n = 136; values rounded
+source:   placeholder
+notes:    tracker: is the small label over the title; stamp: a tag at the top right ('Illustrative', 'Conceptual'); footnote: a 'Note:' line above the source (sample size, method, definitions).
+
+### Slide 61
+title:    FORMAT EXAMPLE: two bars per row with an elbow arrow and the % change in a pill
+pattern:  chart
+visual:
+  - label: Measure before and after | units
+chart_data: type=paired; palette=ramp; x=Before,After; Group A=10>18; Group B=9>13; Group C=8>9; chip.Group A=+85%
+source:   placeholder
+notes:    Row=before>after. chip.<Row>= prints the source's own change; it is checked against the printed values (allowing for their rounding) and replaced by the computed change if it doesn't follow. palette=ramp colours rows in shades of the accent.
+
+### Slide 62
+title:    FORMAT EXAMPLE: stacked columns with a value pill beside each series
+pattern:  chart
+visual:
+  - label: Volume by segment | units
+chart_data: type=stacked; palette=ramp; x=Year 1,Year 2,Year 3; Segment A=38,40,42; Segment B=2,22,38; pill.Segment B=+25%; pill.Segment A=+1%; pills=Year 1-3 CAGR
+source:   placeholder
+notes:    pill.<Series>=text puts a coloured chip after the series name (a CAGR, a share); pills=Header heads the chips. Pills print the source's words: give them in numbers: too.
+
+### Slide 63
+title:    FORMAT EXAMPLE: 100% stacks joined by connector lines
+pattern:  chart
+visual:
+  - label: Share by segment | %
+chart_data: type=stacked100; palette=ramp; bridges=on; x=Before,After; Segment A=5,50; Segment B=20,30; Segment C=75,20
+source:   placeholder
+
+### Slide 64
+title:    FORMAT EXAMPLE: a highlighted span and callouts tied to columns
+pattern:  chart
+visual:
+  - label: Measure by year | units
+chart_data: type=column; highlight=Year 7; Year 1=40; Year 2=42; Year 3=30; Year 4=28; Year 5=36; Year 6=44; Year 7=50; span=Year 3>Year 4:Downturn; callout.Year 7=What changed in this year; callout.Year 3=What happened here
+source:   placeholder
+notes:    span=A>B:Label (repeatable) shades a run of columns or line points; callout.<Category>=text draws a boxed note above the plot with a leader to the mark. Both work on column and line charts.
+
+### Slide 65
+title:    FORMAT EXAMPLE: scatter with point groups, a tinted zone and a computed trend line
+pattern:  chart
+visual:
+  - label: Measure Y vs measure X | units
+chart_data: type=scatter; axes=Measure X,Measure Y; trend=on; set=Group 1:A,B,C; set=Group 2:D,E,F; zone=Leaders:4>12,6>16; A=1,2; B=2,4; C=-2,-3; D=5,8; E=9,13; F=3,1
+source:   placeholder
+notes:    set=Name:A,B (repeatable) colours points by group with a legend; zone=Label:x0>x1,y0>y1 tints an area; trend=on draws a least-squares line labelled with its R² (computed, never typed).
+
+### Slide 66
+title:    FORMAT EXAMPLE: a chart beside a small table
+pattern:  panels
+visual:
+  - panel: Chart title | units | width=55%
+  - chart: type=stacked; palette=ramp; x=Year 1,Year 2,Year 3; Segment A=40,41,42; Segment B=22,34,38
+  - panel: Table title | units
+  - cells: Item | Value | Change
+  - cells: Item A | 12 | +30%
+  - cells: Item B | 9 | +5%
+source:   placeholder
+notes:    cells: lines in a panel draw a table (the first line is the header). Panels take 2-4 columns.
+
+### Slide 67
+title:    FORMAT EXAMPLE: canvas, free-drawn editable objects on a grid
+pattern:  canvas
+visual:
+  - plot: id=p x=7 y=16 w=36 h=68 xrange=0,10 yrange=0,100 xticks=0,5,10 yticks=0,50,100 | Measure X | Measure Y (%)
+  - curve: in=p points=0,4 2,8 4,25 5,50 6,75 8,92 10,96 smooth fill=soft
+  - line: in=p x1=5 y1=0 x2=5 y2=50 color=ink dash width=1
+  - dots: in=p points=2,8 5,50 8,92 color=ink r=5 at=above | Point A | Point B | Point C
+  - line: x1=52 y1=0 x2=52 y2=100 color=light width=1
+  - box: id=a x=56 y=0 w=18 h=24 | Step one | short line
+  - box: id=b x=82 y=0 w=18 h=24 | Step two | short line | focal
+  - arrow: from=a to=b
+  - icon: x=56 y=36 w=7 | icon
+  - circle: cx=70 cy=46 w=8 fill=accent role=body bold | 42%
+  - chart: x=78 y=34 w=22 h=40 | type=column; highlight=B; A=1; B=2
+  - bracket: x1=58 y1=84 x2=100 y2=84 side=below | Bracket label
+source:   placeholder
+notes:    canvas draws editable objects (box, text, line, arrow, chevron, ellipse/circle, curve, dots, icon, chart, bracket, plot). First part = geometry and options on a 0-100 grid (x across, y down); later parts = text. in=<plot id> puts x/y in data units. See render/canvas.py.

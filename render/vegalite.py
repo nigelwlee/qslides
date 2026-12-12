@@ -67,7 +67,16 @@ def _hl(meta):
     return [x.strip() for x in re.split(r",(?![^()]*\))", meta.get("highlight", "")) if x.strip()]  # commas inside () kept
 
 
+def _ramp(n):
+    """n shades of the accent, dark to light (series told apart by one hue, as kept slides do)."""
+    dark = _mix(ACCENT, "#000000", 0.35)
+    fs = [i / max(n - 1, 1) for i in range(n)]
+    return [_mix(dark, ACCENT, f * 2) if f <= 0.5 else _mix(ACCENT, "#FFFFFF", (f - 0.5) * 1.3) for f in fs]
+
+
 def _colors(names, meta):
+    if str(meta.get("palette", "")).lower().startswith("ramp"):
+        return _ramp(len(names))
     hl = _hl(meta)
     if hl:
         return [ACCENT if n in hl else SHADES[i % len(SHADES)] for i, n in enumerate(names)]
@@ -181,11 +190,36 @@ def build(meta, data, t, w, h):
             e = 10 ** math.floor(math.log10(v / 5))
             step = next(m * e for m in (1, 2, 2.5, 5, 10) if v / (m * e) <= 7)
             return math.ceil(v / step) * step
-        dom = lambda k: [min(0, min(r[k] for r in rows)), _nice(max(r[k] for r in rows) * pad)]
+        zb = {"x": [], "y": []}  # zones widen the axes so the whole tinted area shows
+        for zv in meta.get("zone", []) or []:
+            mz = re.match(r"^[^:]*:\s*([-\d.]+)\s*>\s*([-\d.]+)\s*,\s*([-\d.]+)\s*>\s*([-\d.]+)\s*$", zv)
+            if mz:
+                zb["x"] += [float(mz.group(1)), float(mz.group(2))]
+                zb["y"] += [float(mz.group(3)), float(mz.group(4))]
+
+        def dom(k):
+            vals = [r[k] for r in rows] + zb[k]
+            lo_, hi_ = min(vals), max(vals)
+            span_ = (hi_ - lo_) or 1
+            lo_ = 0 if lo_ >= 0 else -_nice(-(lo_ - span_ * (pad - 1)))  # negatives get the same headroom, rounded out
+            return [lo_, _nice(max(hi_, max(r[k] for r in rows) * pad))]
         enc = {"x": {"field": "x", "type": "quantitative", "title": axes[0], "scale": {"domain": dom("x"), "nice": False}},
                "y": {"field": "y", "type": "quantitative", "title": axes[1] if len(axes) > 1 else "y",
                      "scale": {"domain": dom("y"), "nice": False}}}
         col = {"condition": {"test": "datum.hl", "value": ACCENT}, "value": "#9CA3AF"}
+        # set=Group:A,B,C (repeatable): points coloured by their group (shades of the accent) with a legend, as kept
+        # scatters colour segments; points in no set stay grey
+        sets = []
+        for sv in meta.get("set", []) or []:
+            gname, _, members = sv.partition(":")
+            sets.append((gname.strip(), [m.strip() for m in members.split(",") if m.strip()]))
+        if sets:
+            names_ = [g for g, _ in sets]
+            for r in rows:
+                r["g"] = next((g for g, ms in sets if r["name"] in ms), "Other")
+            dom_ = names_ + (["Other"] if any(r["g"] == "Other" for r in rows) else [])
+            col = {"field": "g", "type": "nominal", "sort": dom_, "scale": {"domain": dom_, "range": _ramp(len(names_) + 1)[:len(names_)] + ["#9CA3AF"]},
+                   "legend": {"orient": "bottom", "title": None, "direction": "horizontal"}}
         pt = {"mark": {"type": "circle", "opacity": 0.85 if t == "bubble" else 1}, "encoding": {**enc, "color": col}}
         if t == "bubble":
             pt["encoding"]["size"] = {"field": "s", "type": "quantitative", "legend": None, "scale": {"range": [60, 2400]}}
@@ -212,7 +246,39 @@ def build(meta, data, t, w, h):
                               "fontWeight": {"condition": {"test": "datum.hl", "value": "bold"}, "value": "normal"},
                               "color": {"condition": {"test": "datum.hl", "value": ACCENT_TEXT}, "value": INK}}}
                 for k, (al, dx, dy) in offs.items()]
-        return {**base, "data": {"values": rows}, "layer": regions + [pt] + labs + _ref_layers(meta, "y")}
+        extra_under, extra_over = [], []
+        dx_, dy_ = dom("x"), dom("y")
+        for zv in meta.get("zone", []) or []:  # zone=Label:x0>x1,y0>y1 : a tinted area (e.g. 'Leaders') behind the points
+            m = re.match(r"^([^:]*):\s*([-\d.]+)\s*>\s*([-\d.]+)\s*,\s*([-\d.]+)\s*>\s*([-\d.]+)\s*$", zv)
+            if not m:
+                print(f"  DROPPED: zone '{zv}' should be Label:x0>x1,y0>y1", file=sys.stderr)
+                continue
+            lab, x0, x1, y0, y1 = m.group(1).strip(), *[float(m.group(i)) for i in range(2, 6)]
+            zd = {"x0": x0, "x1": x1, "y0": y0, "y1": y1, "t": lab}
+            extra_under.append({"data": {"values": [zd]}, "mark": {"type": "rect", "color": "#EEF2F7"},
+                                "encoding": {"x": {**enc["x"], "field": "x0"}, "x2": {"field": "x1"},
+                                             "y": {**enc["y"], "field": "y0"}, "y2": {"field": "y1"}}})
+            if lab:
+                extra_under.append({"data": {"values": [zd]}, "mark": {"type": "text", "align": "left", "baseline": "top", "dx": 6,
+                                                                        "dy": 6, "fontSize": 14, "fontWeight": "bold", "color": MUTED},
+                                    "encoding": {"x": {**enc["x"], "field": "x0"}, "y": {**enc["y"], "field": "y1"}, "text": {"field": "t"}}})
+        if str(meta.get("trend", "")).lower() in ("on", "yes", "true", "linear"):  # least-squares line, computed from the points
+            n_ = len(rows)
+            mx, my = sum(r["x"] for r in rows) / n_, sum(r["y"] for r in rows) / n_
+            sxx = sum((r["x"] - mx) ** 2 for r in rows)
+            if n_ >= 3 and sxx > 0:
+                b_ = sum((r["x"] - mx) * (r["y"] - my) for r in rows) / sxx
+                a_ = my - b_ * mx
+                xa, xb = min(r["x"] for r in rows), max(r["x"] for r in rows)
+                ss = sum((r["y"] - my) ** 2 for r in rows)
+                r2 = 1 - sum((r["y"] - (a_ + b_ * r["x"])) ** 2 for r in rows) / ss if ss else 0
+                td = [{"x": xa, "y": a_ + b_ * xa}, {"x": xb, "y": a_ + b_ * xb, "t": f"Trend (R² {r2:.2f})"}]
+                extra_under.append({"data": {"values": td}, "mark": {"type": "line", "color": MUTED, "strokeWidth": 1.5,
+                                                                      "strokeDash": [6, 4]}, "encoding": {"x": enc["x"], "y": enc["y"]}})
+                extra_over.append({"data": {"values": td[1:]}, "mark": {"type": "text", "align": "right", "dy": -10, "fontSize": 13,
+                                                                          "color": MUTED},
+                                   "encoding": {"x": enc["x"], "y": enc["y"], "text": {"field": "t"}}})
+        return {**base, "data": {"values": rows}, "layer": regions + extra_under + [pt] + labs + extra_over + _ref_layers(meta, "y")}
 
     if t in ("stacked", "stacked100", "area", "heatmap"):
         xs = [x.strip() for x in re.split(r",(?![^()]*\))", meta.get("x", "")) if x.strip()]
@@ -230,9 +296,14 @@ def build(meta, data, t, w, h):
         ax = {"labelAngle": 0}
         horiz = False
         # direct series labels (stacked, <=6 series) need room right of the last column; the plot gives it up
-        name_w = max(len(n) for n in names) * 8.6 + 12
+        pills = {k: v for k, v in (meta.get("pill") or {}).items() if k in names}  # pill.<Series>=+25%: a chip beside the series name
+        for k in (meta.get("pill") or {}):
+            if k not in names:
+                print(f"  DROPPED: pill.{k} names no series", file=sys.stderr)
+        pill_w = max([len(v) * 9.5 + 22 for v in pills.values()] + [0])
+        name_w = max(len(n) for n in names) * (9.2 if pills else 8.6) + 12 + (pill_w + 24 if pills else 0)
         direct = t in ("stacked", "stacked100") and len(names) <= 6 and (w - name_w - 50) / len(xs) >= 40
-        w_eff = w - (name_w - 28 if direct else 0)
+        w_eff = w - ((name_w + 8 if pills else name_w - 28) if direct else 0)
         col_chars = max(1, int((w_eff / len(xs) - 10) / 9.5))  # 16px labels, ~9.5px a character on the safe side
         if xs and max(len(x) for x in xs) > col_chars:  # names wider than their column: wrap whole words, up to 3 lines
             wrapped = [_wrap_words(x, col_chars) for x in xs]
@@ -315,6 +386,20 @@ def build(meta, data, t, w, h):
                                    "text": {"field": "share" if norm else "v", "type": "quantitative",
                                             "format": ".0%" if norm else vfmt},
                                    "color": {"field": "fg", "type": "nominal", "scale": None}}}]
+            if meta.get("bridges") and not horiz:  # connector lines from each segment edge to the same edge of the next stack
+                br = []
+                for i in range(len(xs) - 1):
+                    for nm in names[:-1] + ([names[-1]] if not norm else []):
+                        ra = next((r for r in rows if r["x"] == xs[i] and r["s"] == nm), None)
+                        rb = next((r for r in rows if r["x"] == xs[i + 1] and r["s"] == nm), None)
+                        if ra and rb:
+                            br.append({"x": xs[i], "xb": xs[i + 1], "ya": ra["y1"], "yb": rb["y1"]})
+                half = bar_w / 2 / 0.9 * 0.9  # half the drawn bar width in px
+                layer.append({"data": {"values": br}, "mark": {"type": "rule", "color": MUTED, "strokeWidth": 1,
+                                                                "xOffset": half, "x2Offset": -half},
+                              "encoding": {"x": {**xenc},
+                                           "x2": {"field": "xb"},
+                                           "y": {"field": "ya", "type": "quantitative"}, "y2": {"field": "yb"}}})
             if not norm:  # totals on top, think-cell style
                 layer.append({"data": {"values": [{"x": x, "tot": v} for x, v in totals.items()]},
                               "mark": {"type": "text", "dy": -9, "fontWeight": "bold", "fontSize": 16},
@@ -350,6 +435,25 @@ def build(meta, data, t, w, h):
                                                                   "baseline": "middle", "color": INK},
                               "encoding": {"x": {**xenc, "bandPosition": 0.81}, "y": {"field": "ly", "type": "quantitative"},
                                            "text": {"field": "name"}}})
+                if pills:  # a coloured pill after each name, in its series' colour, holding the printed value (e.g. a CAGR)
+                    off = 6 + max(len(n) for n in names) * 9.2 + 10 + pill_w / 2
+                    pl = [{**l, "p": pills[l["name"]], "fill": cols[names.index(l["name"])],
+                           "fg": _on(cols[names.index(l["name"])])} for l in labs if l["name"] in pills]
+                    layer.append({"data": {"values": pl}, "mark": {"type": "rect", "width": pill_w, "height": 24,
+                                                                    "cornerRadius": 12, "xOffset": off + pill_w / 2},  # a rect with a width is drawn ending at its x: shift it to centre on the text
+                                  "encoding": {"x": {**xenc, "bandPosition": 0.81}, "y": {"field": "ly", "type": "quantitative"},
+                                               "color": {"field": "fill", "type": "nominal", "scale": None}}})
+                    layer.append({"data": {"values": pl}, "mark": {"type": "text", "align": "center", "xOffset": off, "fontSize": 15,
+                                                                    "fontWeight": "bold", "baseline": "middle"},
+                                  "encoding": {"x": {**xenc, "bandPosition": 0.81}, "y": {"field": "ly", "type": "quantitative"},
+                                               "text": {"field": "p"},
+                                               "color": {"field": "fg", "type": "nominal", "scale": None}}})
+                    if meta.get("pills"):  # a header over the pills ('2008-2021 CAGR')
+                        layer.append({"data": {"values": [{"x": last, "t": meta["pills"]}]},
+                                      "mark": {"type": "text", "align": "center", "xOffset": off, "dy": -4, "fontSize": 14,
+                                               "fontWeight": "bold", "color": INK, "baseline": "bottom"},
+                                      "encoding": {"x": {**xenc, "bandPosition": 0.81}, "y": {"datum": top},
+                                                   "text": {"field": "t"}}})
             if horiz:  # swap the axes: categories down the side, values along; totals sit right of each bar
                 def flip(l):
                     e = l["encoding"]

@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Canvas self-test: python3 render/test_canvas.py (no Chrome needed)."""
+import contextlib
+import io
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import canvas  # noqa: E402
+from patterns import PATTERNS  # noqa: E402
+from render_deck import content  # noqa: E402
+from spec import SpecError, parse_specs, words  # noqa: E402
+import trace_numbers  # noqa: E402
+
+fails = 0
+
+
+def ok(cond, msg):
+    global fails
+    print(("PASS " if cond else "FAIL ") + msg)
+    fails += not cond
+
+
+def V(lines):
+    return "\n".join("  - " + l for l in lines)
+
+
+def draw(lines, w=728, h=290):
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        html = canvas.canvas({"pattern": "canvas", "visual": V(lines)}, w, h)
+    return html, err.getvalue()
+
+
+def refuses(lines, what):
+    try:
+        draw(lines)
+        ok(False, f"refuses {what}")
+    except SpecError:
+        ok(True, f"refuses {what}")
+
+
+# 1. Registered, and the format example draws through render_deck (no silent fallback to text rows).
+ok(PATTERNS.get("canvas") is not None, "canvas is a registered pattern")
+ex = [s for s in parse_specs((HERE / "format-examples.md").read_text(encoding="utf-8")) if s.get("pattern") == "canvas"]
+ok(len(ex) >= 1, "format-examples.md has a canvas example")
+for s in ex:
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        html = content(s)
+    ok("class='canvas'" in html and "FALLBACK" not in err.getvalue(), f"format example {s['id']} draws as a canvas")
+    ok("CANVAS" not in err.getvalue(), f"format example {s['id']} fits its grid (no fit/off-grid warnings)")
+
+# 2. Every object draws, and only as shapes the PowerPoint export reads (no markers, gradients, images, foreignObject).
+ALL = ["grid: 100x100",
+       "plot: id=p x=10 y=10 w=40 h=70 xrange=0,10 yrange=0,100 xticks=0,5,10 yticks=0,100 | X label | Y label",
+       "curve: in=p points=0,0 3,10 5,50 7,90 10,100 smooth fill=soft dots",
+       "dots: in=p points=2,5 8,95 color=ink | First | Second",
+       "line: in=p x1=5 y1=0 x2=5 y2=50 dash color=ink",
+       "box: id=a x=60 y=0 w=15 h=20 | Head | line",
+       "box: id=b x=85 y=0 w=15 h=20 fill=accent | Other",
+       "arrow: from=a to=b | go",
+       "arrow: x1=60 y1=30 x2=90 y2=45 elbow",
+       "chevron: x=78 y=50 w=2 h=8",
+       "ellipse: x=60 y=60 w=14 h=14 | Oval",
+       "circle: cx=84 cy=66 w=7 fill=ink role=body bold | 42%",
+       "icon: x=92 y=55 w=6 | icon",
+       "bracket: x1=60 y1=88 x2=99 y2=88 side=below curly | Span",
+       "text: x=60 y=24 w=30 role=small color=muted | A *key* note"]
+html, err = draw(ALL)
+ok(all(t not in html.lower() for t in ("<marker", "marker-end", "foreignobject", "<image", "gradient", "url(")),
+   "no SVG markers, gradients, images or foreignObject")
+tags = set(re.findall(r"<(\w+)[\s>/]", html)) - {"div", "b", "svg", "g"}
+ok(tags <= {"line", "polyline", "polygon", "path", "circle", "ellipse", "rect", "text"},
+   f"SVG marks are only the types pptx_out extracts ({sorted(tags)})")
+paths = re.findall(r"<path d='([^']+)'", html)
+ok(paths and all(p.count("M") == 1 for p in paths), "every curved path is a single subpath (the export samples it)")
+for word in ("Head", "Other", "Oval", "42%", "First", "Second", "Span", "X label", "Y label", "go"):
+    ok(re.search(r">[^<>]*" + re.escape(word), html) and f">{word}</text>" not in html, f"'{word}' is real HTML text")
+ok("<b style='color:" in html, "*phrase* draws an accent run inside the same text block")
+ok("icon-slot" in html, "icon draws slidekit's icon slot")
+ok("CANVAS" not in err, "the all-objects canvas fits")
+
+# 3. A chart object is drawn by patterns.chart: checks and the native-chart tag survive.
+ch, _ = draw(["chart: x=0 y=0 w=50 h=100 | type=column; highlight=B; A=1; B=2"])
+ok("data-native" in ch, "chart object keeps the native PowerPoint chart tag")
+ch2, e2 = draw(["chart: x=0 y=0 w=50 h=100 | type=column; diff=A>B:+50%; A=10; B=12"])
+ok("+50%" not in ch2 and "<svg" in ch2, "chart object: a wrong annotation is still dropped")
+
+# 4. Malformed objects raise SpecError (render_deck shows 'Not rendered'), never draw something else.
+refuses(["blob: x=1 y=1"], "an unknown object")
+refuses(["box: x=1 y=1 w=10 h=10 colour=accent | A"], "an unknown option")
+refuses(["box: Text first | x=1"], "text before geometry")
+refuses(["box: x=1 y=1 w=10 | A"], "a box without h=")
+refuses(["box: x=1 y=1 w=10 h=10 fill=purple | A"], "a colour that is not a theme role")
+refuses(["box: id=a x=1 y=1 w=10 h=10", "arrow: from=a to=zz"], "an arrow to an unknown id")
+refuses(["curve: in=q points=0,0 1,1"], "in= naming no plot")
+refuses(["curve: points=0,0"], "a one-point curve")
+refuses(["dots: points=1,1 2,2 | only one"], "dots with fewer labels than points")
+refuses(["plot: x=0 y=0 w=10 h=10 xrange=0,1 yrange=0,1"], "a plot without id")
+refuses(["chart: x=0 y=0 w=10 h=10"], "a chart without data")
+refuses(["grid: twelve"], "a bad grid line")
+from render_deck import slide_html  # noqa: E402
+with contextlib.redirect_stderr(io.StringIO()):
+    sh = slide_html({"id": "9", "title": "t", "pattern": "canvas", "visual": V(["blob: x=1"])}, 9)
+ok("Not rendered" in sh, "a malformed canvas shows 'Not rendered' on the slide, not text rows")
+
+# 5. Fit: text that won't fit its box, and objects off the canvas, are reported.
+_, e = draw(["box: x=0 y=0 w=10 h=5 | a sentence far too long to fit in this tiny box at body size"])
+ok("CANVAS FIT" in e, "overfull box is reported")
+_, e = draw(["box: x=90 y=0 w=20 h=10 | A"])
+ok("OFF-GRID" in e, "a box past the right edge is reported")
+_, e = draw(["grid: 12x8", "box: x=0 y=0 w=6 h=2 | Half width"])
+ok("OFF-GRID" not in e and "width:364.0px" in _, "grid: 12x8 units: w=6 is half the width")
+
+# 6. Curves: a monotone S-curve never overshoots its plateau; an area closes to the plot floor.
+c, _ = draw(["plot: id=p x=0 y=0 w=100 h=100 xrange=0,10 yrange=0,100 noaxis",
+             "curve: in=p points=0,0 4,5 5,50 6,95 7,100 10,100 smooth"])
+ys = [float(y) for y in re.findall(r"[ ,C]-?[\d.]+,(-?[\d.]+)", c.split("<path d='")[1].split("'")[0])]
+ok(min(ys) >= -0.05, "monotone curve stays at or under the 100 line (no overshoot)")
+
+# 7. Theme: colours are read at draw time, so a theme swap reaches the canvas.
+import theme  # noqa: E402
+theme.apply(theme.resolve({"accent": "#AA3300", "soft": "#FBEFEA"}))
+t1, _ = draw(["box: x=0 y=0 w=20 h=20 | A | focal"])
+theme.apply(theme.resolve())
+t2, _ = draw(["box: x=0 y=0 w=20 h=20 | A | focal"])
+ok("#AA3300" in t1 and "#FBEFEA" in t1 and "#AA3300" not in t2, "theme tokens are read at call time")
+ok("#FFFFFF" in draw(["box: x=0 y=0 w=20 h=20 fill=ink | Dark"])[0], "text on a dark fill switches to a contrasting colour")
+
+# 8. Word budget and number trace read the drawn text only, never geometry.
+s = {"pattern": "canvas", "visual": V(["box: x=10 y=20 w=30 h=40 fill=soft round | Two words", "line: x1=1 y1=2 x2=3 y2=4 dash",
+                                         "chart: x=50 y=0 w=50 h=100 | type=column; Alpha=1; Beta=2"])}
+ok(words(s) == 2, f"word budget counts text parts only ({words(s)} words)")
+deck = """### Slide 1
+title: t
+pattern: canvas
+visual:
+  - plot: id=p x=17 y=30 w=72 h=58 xrange=3,10 yrange=0,100 xticks=3,4,5 yticks=0,20,40 | Score | Share (%)
+  - circle: cx=40 cy=20 w=6.5 fill=ink | 28%
+  - text: x=55 y=40 w=30 | 37% of firms
+  - chart: x=0 y=0 w=30 h=30 | type=column; A=640; B=700
+"""
+rows = trace_numbers.check("Shares printed: 28%. Units: A 640, B 700.", deck)
+quotes = {r["quote"] for r in rows}
+ok("37%" in quotes and "28%" not in quotes, "trace: a drawn figure missing from the source flags; a sourced one doesn't")
+ok(not quotes & {"72", "58", "17", "30", "6.5", "55", "20", "40"}, f"trace: coordinates and ticks are not read as figures ({sorted(quotes)})")
+ok("640" not in quotes, "trace: a chart object's data is still traced")
+
+print("\nALL PASS" if not fails else f"\n{fails} FAILED")
+sys.exit(1 if fails else 0)

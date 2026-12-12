@@ -543,5 +543,25 @@ _tb = PATTERNS["table"]({"visual": "  - header: Item | Score (heat) | Share (bar
 ok("(heat)" not in _tb and "#15803D" in _tb and "<circle" in _tb and "width:70px" in _tb,
    "table: heat and bar columns, Harvey glyphs and RAG words drawn as marks")
 
+# Vault devices, round 2 (Dec 13 2026): frame extras, takeaway band, paired bars, pills, ramp, bridges, spans, callouts, scatter
+from slidekit import good as _good  # noqa: E402
+_g = _good("T", "", "S", 1, tracker="Resilience", footnote="n = 136", stamp="Illustrative")
+ok("class='trk'" in _g and "Note: n = 136" in _g and "class='stamp'" in _g, "frame: tracker label, note line and stamp")
+ok("<b>key</b>" in banner("So what: the **key** point") and "border-left" not in banner("x"), "banner: bold markup, no accent rail")
+_pb, _e = _quiet(chart, {"chart_data": "type=paired; palette=ramp; x=Pre,Post; A=10>18; B=9>13; chip.A=+85%; chip.B=+90%"})
+ok("+85%" in _pb and "+44%" in _pb and "DROPPED" in _e, "paired: a printed chip within rounding is kept; one that isn't is replaced by the computed change")
+_st, _e = _quiet(chart, {"chart_data": "type=stacked; palette=ramp; x=A,B; Dom=38,42; Exp=2,38; pill.Exp=+25%; pills=CAGR"})
+ok("+25%" in _st and "CAGR" in _st, "stacked: series pill and its header")
+_cs, _e = _quiet(chart, {"chart_data": "type=column; 2020=30; 2021=28; 2022=36; span=2020>2021:Downturn; callout.2022=Plant opened"})
+ok("Downturn" in _cs and "Plant opened" in _cs and "DROPPED" not in _e, "column: highlight span and a callout with a leader")
+_sc, _e = _quiet(chart, {"chart_data": "type=scatter; axes=X,Y; trend=on; set=G1:A,B; zone=Top:2>4,2>4; A=1,1; B=2,2; C=3,3.2"})
+ok("Trend (R²" in _sc and "Top" in _sc and "G1" in _sc, "scatter: trend line with R², a zone and point sets")
+_pt = PATTERNS["panels"]({"visual": "  - panel: Chart | units\n  - chart: type=column; A=1; B=2\n  - panel: Table | units\n  - cells: H | V\n  - cells: a | 1"})
+ok(">a<" in _pt or "a</" in _pt, "panels: a table beside a chart")
+
+import render_deck as _rd  # noqa: E402
+_dn = _rd.content({"pattern": "chart", "scale": "dense", "chart_data": "type=column; A=1; B=2"}, 290)
+ok("zoom:0.8" in _dn and _rd.CW == 728, "scale: dense lays the content out larger and zooms it to 0.8 (CW restored)")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

@@ -51,15 +51,48 @@ def layout(slide):
     title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 / (CW - 4)))
     sub = sub_line(slide)
     sub_h = (6 + sum(math.ceil(len(x) * 8.1 / (CW - 4)) for x in sub.split(" | ")) * 21) if sub else 0
-    top = max(112, int(26 + title_lines * 27.5 + sub_h + 14))
+    trk = 18 if not _none(slide.get("tracker") or "") else 0  # the section label pushes the title down
+    top = max(112 + trk, int(26 + trk + title_lines * 27.5 + sub_h + 14))
     # a source too long for one line wraps upward (10px, ~137 characters a line); the content area gives up that room
     src = (slide.get("source") or "").removeprefix("Source:").strip()
     src_lines = max(1, math.ceil(len("Source: " + src) * 5.0 / (800 - 36 - 60)))
+    note = (slide.get("footnote") or "").strip()
+    if not _none(note):  # the 'Note:' line sits above the source and wraps the same way
+        src_lines += max(1, math.ceil(len("Note: " + note) * 5.0 / (800 - 36 - 60)))
     bottom = 44 if src_lines == 1 else 16 + math.ceil(src_lines * 12.5) + 10
     return top, 450 - bottom - top
 
 
+def scale_of(slide):
+    """'scale: dense' (or a number such as 0.75): the content area is laid out larger and zoomed down, so every
+    element (type, marks, gaps) shrinks together to the density of a consulting slide. 1 = house size."""
+    v = (slide.get("scale") or "").strip().lower()
+    if not v or v in ("normal", "default", "none"):
+        return 1.0
+    if v.startswith("dense"):
+        return 0.8
+    try:
+        return min(1.0, max(0.6, float(v)))
+    except ValueError:
+        print(f"  SCALE IGNORED: '{v}' (use dense or a number 0.6-1)", file=sys.stderr)
+        return 1.0
+
+
 def content(slide, h=CH):
+    k = scale_of(slide)
+    if k == 1.0:
+        return _content(slide, h)
+    g = globals()
+    cw0 = g["CW"]
+    g["CW"] = int(cw0 / k)
+    try:
+        inner = _content(slide, int(h / k))
+    finally:
+        g["CW"] = cw0
+    return f"<div class='dense' style='zoom:{k};width:{int(cw0 / k)}px'>{inner}</div>"
+
+
+def _content(slide, h=CH):
     slide = v1_upgrade(slide)
     name = ((slide.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")  # "chart (column)" -> chart
     fn0 = PATTERNS.get(name, text_rows)
@@ -80,7 +113,7 @@ def content(slide, h=CH):
         try:
             return fn0(s, w_, h_)
         except (SpecError, ValueError, IndexError) as e:
-            if name == "chart" or fn0 is text_rows:
+            if name in ("chart", "canvas") or fn0 is text_rows:  # a canvas's lines are geometry, not text rows
                 raise
             print(f"  PATTERN FALLBACK: {name} drawn as text rows ({str(e)[:90]})", file=sys.stderr)
             return text_rows(s, w_, h_)
@@ -125,7 +158,13 @@ def slide_html(slide, page_no):
                 f"Not rendered: {esc(str(e))}</div>")
         print(f"  slide {slide['id']}: NOT RENDERED: {e}", file=sys.stderr)
     src = (slide.get("source") or "").removeprefix("Source:").strip()
-    return good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top)
+    return good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top, tracker=_frame(slide, "tracker"),
+                footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"))
+
+
+def _frame(slide, key):
+    v = (slide.get(key) or "").strip()
+    return "" if _none(v) else v
 
 FIT = """<script>
 // Auto-fit, like PowerPoint's 'shrink text on overflow': scale the content area down until it fits.

@@ -116,7 +116,7 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
     if (px < floor - 0.2) add('fix','L2 type size', o.text, `${px.toFixed(1)}px is under ${floor}px`);
     else if (!inMeta && px < 11.8 && o.text.split(/\s+/).length > 5) add('polish','L2 type size', o.text, `${px.toFixed(1)}px running text; 12px+ reads better`);
     // L6 tells
-    if (px <= 15 && /[A-Z]{2}/.test(o.text) && o.text === o.text.toUpperCase() && /[A-Z]{3,}/.test(o.text) && o.text.split(/\s+/).length >= 2 && !/\d/.test(o.text))
+    if (!o.el.closest('.trk, .stamp') && px <= 15 && /[A-Z]{2}/.test(o.text) && o.text === o.text.toUpperCase() && /[A-Z]{3,}/.test(o.text) && o.text.split(/\s+/).length >= 2 && !/\d/.test(o.text))
       add('fix','L6 all-caps label', o.text, 'sentence case; drop the label if the title already says it');
     if (o.text.includes('—')) add('polish','L6 em dash', o.text, 'use a colon, comma or full stop; en dash only in ranges');
     if (/\S\s·\s\S.*\s·\s\S/.test(o.text)) add('polish','L6 dot chain', o.text, 'write it as a phrase or a short list');

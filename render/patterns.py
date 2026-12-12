@@ -139,8 +139,10 @@ def banner(txt, extra=""):
         parts = parts[:-1]
     txt = "; ".join(parts)  # 'a | b' reads as two clauses, never a literal pipe
     lab, sep, rest = txt.partition(":")
-    body = f"<b>{esc(lab)}:</b>{esc(rest)}" if sep and rest.strip() and len(lab.split()) <= 5 else esc(txt)
-    return (f"<div style='background:{SOFT};border-left:3px solid {ACCENT};border-radius:{RADIUS}px;padding:9px 14px;"
+    body = f"<b>{rich(lab)}:</b>{rich(rest)}" if sep and rest.strip() and len(lab.split()) <= 5 else rich(txt)
+    # The so-what bar of the kept consulting slides: a quiet full-width grey band, the sentence centred in ink with its
+    # key words bold. Not a tinted card with a coloured rail (that reads as generated UI; owner review, Dec 2026).
+    return (f"<div style='background:#F3F4F6;border-radius:{RADIUS}px;padding:9px 18px;text-align:center;text-wrap:balance;"
             f"font-size:{F_BODY}px;line-height:1.3;color:{INK};{extra}'>{body}</div>")
 
 
@@ -153,9 +155,17 @@ def _numeric_col(rows, i):
     return bool(cells) and all(_NUM.match(c) for c in cells)
 
 
+_BOLD = re.compile(r"\*\*(.+?)\*\*")
+
+
+def rich(s):
+    """Escaped text with **key phrase** drawn bold: kept slides bold the words a reader should catch in running text."""
+    return _BOLD.sub(r"<b>\1</b>", esc(str(s)))
+
+
 def para(s, size=F_BODY, color=None, weight=400, extra=""):
     color = INK if color is None else (ACCENT_TEXT if color == ACCENT else color)
-    return f"<div style='font-size:{size}px;line-height:1.35;color:{color};font-weight:{weight};{extra}'>{esc(s)}</div>"
+    return f"<div style='font-size:{size}px;line-height:1.35;color:{color};font-weight:{weight};{extra}'>{rich(s)}</div>"
 
 
 # ------------------------------------------------------------------ big number
@@ -422,7 +432,7 @@ def chart(slide, w=CW, h=CH):
     vt = vegalite.vega_type(t)
     if vt:  # any other chart: Vega-Lite, house theme, annotations checked
         return vegalite.chart_svg(meta, data, vt, w, h)
-    t = next((n for n in ("dumbbell", "waterfall", "mekko", "slope", "line", "column", "bar") if n in t), t)  # "horizontal bar" -> bar
+    t = next((n for n in ("paired", "dumbbell", "waterfall", "mekko", "slope", "line", "column", "bar") if n in t), t)  # "horizontal bar" -> bar
     raw = [x for _, v in data for x in re.split(r"[,>]", v)] + [l.split(":")[-1] for l in meta["line"]]
     DP["n"] = max([len(x.strip().split(".")[1].rstrip("%")) if "." in x else 0 for x in raw] + [0]) if t != "mekko" else None
     try:
@@ -477,6 +487,8 @@ def _chart(meta, data, t, w, h):
         return mekko(meta, data, w, h)
     if t == "dumbbell":
         return dumbbell(meta, data, w, h)
+    if t == "paired":
+        return paired(meta, data, w, h)
     if t == "slope":
         rows = [(k, num(v.split(">")[0]), num(v.split(">")[1]), _is_hl(k, hl)) for k, v in data]
         vals = [x for _, a, b, _ in rows for x in (a, b)]
@@ -508,8 +520,11 @@ def ann_line(meta, data, w, h):
     vals = [x for _, s_ in series for x in s_] + [v for _, v in refs]
     anns = meta["diff"] + meta["cagr"]
     lo, hi = min(0, min(vals)), max(vals) * 1.1
-    top_room = 30 * len(anns) + (26 if meta.get("forecast") else 0)
+    top_room = 30 * len(anns) + (26 if meta.get("forecast") else 0) + _callout_h(meta)
     ser = [(k, s_, ACCENT if _is_hl(k, hl) else GREY, 3.5 if _is_hl(k, hl) else 2, _is_hl(k, hl)) for k, s_ in series]
+    if str(meta.get("palette", "")).lower().startswith("ramp"):  # series told apart by shades of the accent
+        rc = ramp(len(series) + 1)[:len(series)]
+        ser = [(k, s_, rc[i], 3.5 if f else 2.5, f) for i, (k, s_, _, _, f) in enumerate(ser)]
     fmt = lambda v: fmt_num(v, unit)
     body, X, Y = line_chart(ser, xs, w, h - top_room, lo, hi, point_labels=len(series) == 1, fmt=fmt)
     inner = body[body.index(">") + 1:body.rindex("</svg>")]
@@ -532,6 +547,12 @@ def ann_line(meta, data, w, h):
             _drop(f"forecast '{fc}' names no x label")
     for nm, v in refs:
         over.append(_ref_line(nm, v, Y(v), pw_right, unit))
+    if meta.get("span") or meta.get("callout"):
+        slot_ = (X(1) - X(0)) if len(xs) > 1 else w
+        _foc = next((s_ for k, s_ in series if _is_hl(k, hl)), series[0][1])
+        _u, _o = _spans_callouts(meta, xs, X, slot_, lambda i: Y(_foc[i]) - 6 + top_room, -top_room + 4, h - top_room - 30, pw_right + 40)
+        under += _u
+        over += [f"<g transform='translate(0,{-top_room})'>{''.join(_o)}</g>"]
     # CAGR / difference on the focal (or only) series, checked against its own values
     foc = next((s_ for k, s_ in series if _is_hl(k, hl)), series[0][1] if len(series) == 1 else None)
     for n_, a_ in enumerate(anns):
@@ -577,6 +598,94 @@ def ann_line(meta, data, w, h):
             over.append(f"<rect x='{tx - 4:.1f}' y='{ty - 14:.1f}' width='{lw + 8:.1f}' height='19' fill='{PAPER}' fill-opacity='.85'/>"
                         + text(tx, ty, what.strip(), 14, INK))
     return svg(w, h, f"<g transform='translate(0,{top_room})'>{''.join(under)}{inner}{''.join(over)}</g>")
+
+
+def ramp(n, dark_first=True):
+    """n shades of the accent, dark to light: series told apart by colour the way kept slides do (one hue, so the
+    slide keeps one accent family). The lightest stays dark enough to show on white."""
+    import vegalite
+    dark = vegalite._mix(ACCENT, "#000000", 0.35)
+    fs = [i / max(n - 1, 1) for i in range(n)]
+    out = [vegalite._mix(dark, ACCENT, f * 2) if f <= 0.5 else vegalite._mix(ACCENT, "#FFFFFF", (f - 0.5) * 1.3) for f in fs]
+    return out if dark_first else out[::-1]
+
+
+def _chg_ok(stated, a, b, dp):
+    """A printed % change between two printed (rounded) values: accept it if any pair of unrounded values that round
+    to the printed ones gives it, so '+85%' from 10 -> 18 passes (9.5..10.5 -> 17.5..18.5 spans +67%..+95%)."""
+    h = 0.5 * 10 ** -dp
+    lo_a, hi_a, lo_b, hi_b = a - h, a + h, b - h, b + h
+    if lo_a <= 0:
+        return False
+    s = num(str(stated).replace("+", "").replace("−", "-").rstrip("%"))
+    return (lo_b / hi_a - 1) * 100 - 0.5 <= s <= (hi_b / lo_a - 1) * 100 + 0.5
+
+
+def paired(meta, data, w, h):
+    """type=paired; x=Before,After; Row=10>18: two bars per row (before in grey, after in colour), an elbow arrow from
+    the end of the first to the end of the second and the % change in a pill. chip.<Row>=+85% prints the source's own
+    change (checked against the printed values, allowing for their rounding); else the change is computed.
+    palette=ramp colours each row's 'after' bar a shade of the accent, as kept slides do; highlight= keeps one accent."""
+    unit, hl_ = meta.get("unit", ""), meta.get("highlight", "")
+    rows = []
+    for k, v in data:
+        if ">" not in v:
+            raise SpecError(f"paired row '{k}' needs 'before>after' (e.g. {k}=10>18)")
+        a, b = v.split(">", 1)
+        rows.append((k, num(a), num(b)))
+    hl_ = _norm_hl(hl_, [k for k, *_ in rows])
+    xs = (split_list(meta.get("x", "")) + ["Before", "After"])[:2]
+    chips = meta.get("chip", {}) or {}
+    dp = max([len(x.split(".")[1]) if "." in x else 0 for _, v in data for x in v.split(">")] + [0])
+    cols = ramp(len(rows)) if str(meta.get("palette", "")).lower().startswith("ramp") else \
+        [ACCENT if (_is_hl(k, hl_) or not hl_) else MUTED for k, *_ in rows]
+    fs, small = F_BODY, 14
+    lab_w = min(0.28 * w, max(tw(k, fs, True) for k, *_ in rows) + 24)
+    leg_h = 26
+    n = len(rows)
+    rh = (h - leg_h) / n
+    bh = min(30, rh * 0.36)
+    vmax = max(max(a, b) for _, a, b in rows) or 1
+    pill_w = 64
+    x0 = lab_w + 12
+    plot_w = w - x0 - pill_w - 30
+    X = lambda v: x0 + v / vmax * plot_w
+    fmt = lambda v: fmt_num(v, unit)
+    out = [f"<rect x='{x0}' y='4' width='14' height='14' fill='#BFC3C9'/>", text(x0 + 20, 16, xs[0], small, MUTED),
+           f"<rect x='{x0 + 34 + tw(xs[0], small)}' y='4' width='14' height='14' fill='{cols[0]}'/>",
+           text(x0 + 54 + tw(xs[0], small), 16, xs[1], small, MUTED)]
+    import vegalite
+    for i, (k, a, b) in enumerate(rows):
+        yc = leg_h + i * rh + rh / 2
+        ya, yb = yc - bh, yc
+        col = cols[i]
+        # the row's name in a box of its colour (kept slides tie the label to the series this way)
+        out.append(f"<rect x='0' y='{yc - 17:.1f}' width='{lab_w:.1f}' height='34' fill='{col}'/>"
+                   + text(10, yc + 5.5, k, fs, vegalite._on(col), "start", "bold"))
+        out.append(f"<rect x='{x0}' y='{ya:.1f}' width='{X(a) - x0:.1f}' height='{bh:.1f}' fill='#BFC3C9'/>"
+                   + text((x0 + X(a)) / 2, ya + bh / 2 + 5.5, fmt(a), fs, INK, "middle"))
+        out.append(f"<rect x='{x0}' y='{yb:.1f}' width='{X(b) - x0:.1f}' height='{bh:.1f}' fill='{col}'/>"
+                   + text((x0 + X(b)) / 2, yb + bh / 2 + 5.5, fmt(b), fs, vegalite._on(col), "middle"))
+        # change: printed chip (checked) or computed
+        st = chips.get(k)
+        if st is not None and not _chg_ok(st, a, b, dp):
+            _drop(f"paired chip '{k}={st}' doesn't follow from {fmt(a)} -> {fmt(b)}; computed change shown")
+            st = None
+        if st is None:
+            if a == 0:
+                continue
+            c = (b / a - 1) * 100
+            st = f"{'+' if c >= 0 else '−'}{abs(c):.0f}%"
+        ex = max(X(a), X(b)) + 18
+        out.append(f"<polyline points='{X(a) + 4:.1f},{ya + bh * 0.35:.1f} {ex:.1f},{ya + bh * 0.35:.1f} {ex:.1f},{yb + bh * 0.65:.1f}' "
+                   f"fill='none' stroke='{MUTED}' stroke-width='1.3'/>")
+        from slidekit import arrow
+        out.append(arrow(ex, yb + bh * 0.65, X(b) + 4, yb + bh * 0.65, MUTED, 1.3, 7))
+        pw = max(pill_w - 6, tw(st, fs, True) + 18)
+        px_ = min(ex + 8, w - pw)  # the pill sits just right of the elbow, clear of its line
+        out.append(f"<rect x='{px_:.1f}' y='{yc - 13:.1f}' width='{pw:.1f}' height='26' rx='13' fill='{col}'/>"
+                   + text(px_ + pw / 2, yc + 5.5, st, fs, vegalite._on(col), "middle", "bold"))
+    return svg(w, h, "".join(out))
 
 
 def dumbbell(meta, data, w, h):
@@ -686,6 +795,72 @@ def _ref_line(name, v, y, w, unit, below=False, busy=()):
             + text(x1 - 4, ty + 16, lab, F_BODY, INK, "end", "bold"))
 
 
+def _wrap_lines(s, width, size):
+    """Greedy word wrap to a pixel width (estimated)."""
+    lines, cur = [], ""
+    for wd in str(s).split():
+        t = f"{cur} {wd}".strip()
+        if cur and tw(t, size) > width:
+            lines.append(cur); cur = wd
+        else:
+            cur = t
+    return lines + ([cur] if cur else [])
+
+
+CALLOUT_W, CALLOUT_FS = 170, 13
+
+
+def _callout_h(meta):
+    """Height a row of callout boxes needs above the plot (0 if none)."""
+    cs = (meta.get("callout") or {})
+    if not cs:
+        return 0
+    return max(len(_wrap_lines(t, CALLOUT_W - 16, CALLOUT_FS)) for t in cs.values()) * 16 + 14 + 14
+
+
+def _spans_callouts(meta, labels, X, slot, mark_top, y_top, y_bottom, w):
+    """Highlight spans and callouts on a chart over categories (columns, lines).
+    span=A>B:Label shades the columns A..B behind the marks with the label at the top of the band.
+    callout.<Category>=text draws a boxed note in the row above the plot, tied to the mark by a leader line.
+    Returns (under, over) SVG lists; labels a span or callout can't find are dropped (stderr)."""
+    under, over = [], []
+    for sp in meta.get("span", []) or []:
+        rng, _, lab = sp.partition(":")
+        a, _, b = rng.partition(">")
+        ka, kb = resolve(a.strip(), labels), resolve((b or a).strip(), labels)
+        if not ka or not kb:
+            _drop(f"span '{sp}' names no category")
+            continue
+        i0, i1 = sorted((labels.index(ka), labels.index(kb)))
+        x0, x1 = X(i0) - slot / 2 + 2, X(i1) + slot / 2 - 2
+        under.append(f"<rect x='{x0:.1f}' y='{y_top:.1f}' width='{x1 - x0:.1f}' height='{y_bottom - y_top:.1f}' fill='{SOFT}'/>")
+        if lab.strip():
+            under.append(text((x0 + x1) / 2, y_top + 15, lab.strip(), 13, ACCENT_TEXT, "middle", "bold"))
+    cs = meta.get("callout") or {}
+    placed = []
+    for k, t in cs.items():
+        kk = resolve(k, labels)
+        if not kk:
+            _drop(f"callout.{k} names no category")
+            continue
+        i = labels.index(kk)
+        lines = _wrap_lines(t, CALLOUT_W - 16, CALLOUT_FS)
+        bh = len(lines) * 16 + 12
+        cw = min(CALLOUT_W, max(tw(ln, CALLOUT_FS) for ln in lines) + 18)  # as wide as its text, up to CALLOUT_W
+        bx = min(max(X(i) - cw / 2, 0), w - cw)
+        for px0, px1 in placed:  # keep callouts in the row from overlapping: push right
+            if bx < px1 + 8 and bx + cw > px0 - 8:
+                bx = min(px1 + 8, w - cw)
+        placed.append((bx, bx + cw))
+        by = 2
+        over.append(f"<rect x='{bx:.1f}' y='{by:.1f}' width='{cw:.1f}' height='{bh}' fill='{PAPER}' stroke='{INK}' stroke-width='1'/>")
+        over += [text(bx + 8, by + 18 + 16 * j, ln, CALLOUT_FS, INK) for j, ln in enumerate(lines)]
+        lx = min(max(X(i), bx + 6), bx + cw - 6)
+        over.append(f"<line x1='{lx:.1f}' y1='{by + bh:.1f}' x2='{X(i):.1f}' y2='{mark_top(i) - 4:.1f}' stroke='{INK}' stroke-width='1'/>"
+                    f"<circle cx='{X(i):.1f}' cy='{mark_top(i) - 4:.1f}' r='2.5' fill='{INK}'/>")
+    return under, over
+
+
 def ann_columns(meta, data, w, h):
     unit, hl = meta.get("unit", ""), meta.get("highlight", "")
     labels = [k for k, _ in data]
@@ -701,7 +876,7 @@ def ann_columns(meta, data, w, h):
     ann_space = 46 * (len(meta["diff"]) + len(meta["cagr"]))
     slot = w / n
     xl, xrows = _xlabels(labels, slot)  # category labels wrap to the slot, or stagger on two rows when crowded
-    top, bottom = 30 + ann_space + _bracket_room(meta, w, n), 8 + 19 * xrows
+    top, bottom = 30 + ann_space + _bracket_room(meta, w, n) + _callout_h(meta), 8 + 19 * xrows
     lines = [(l.split(":")[0], num(l.split(":")[1])) for l in meta["line"]]
     hi = max([0] + [v for _, v in data] + [v for _, v in lines]) * 1.05
     lo = min([0] + [v for _, v in data] + [v for _, v in lines]) * 1.05
@@ -730,6 +905,10 @@ def ann_columns(meta, data, w, h):
         out.append(text(X(i), y - 7 if v >= 0 else y + 19, fmt_num(v, unit), F_BODY, ACCENT if focal else INK, "middle", "bold" if focal else "normal", ND))
         out += _xlabel_svg(xl[i], X(i), base, w, INK if focal else MUTED, focal)
     out.append(f"<line x1='0' x2='{w}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='{MUTED}'/>")
+    if meta.get("span") or meta.get("callout"):
+        _u, _o = _spans_callouts(meta, labels, X, slot, lambda i: min(Y(data[i][1]), Y(0)) - 24,
+                                 top - 30 - ann_space, Y(lo) + 4, w)
+        out = _u + out + _o
     if meta.get("group"):  # group=Label:A>C: a bracket over a run of columns (a stated subtotal is checked)
         out += _col_brackets(_group_spans(meta, labels, [v for _, v in data]), X, bw,
                              [min(Y(v), Y(0)) - 23 for _, v in data], slot)
@@ -982,7 +1161,7 @@ def side(slide, w=SIDE_W):
                        + (para(rest, 15, mute, 400, "margin-top:4px;line-height:1.3") if rest else "") + "</div>")
         else:
             out.append(f"<div style='{top}margin-bottom:{mb}px'>"
-                       f"<div style='font-size:{F_BODY}px;font-weight:700;color:{ink};line-height:1.3'>{esc(p[0])}</div>"
+                       f"<div style='font-size:{F_BODY}px;font-weight:700;color:{ink};line-height:1.3'>{rich(p[0])}</div>"
                        + (para(rest, F_BODY, mute, 400, "margin-top:3px;line-height:1.3") if rest else "") + "</div>")
     box = (f"background:{INK};padding:16px 16px;border-radius:{RADIUS}px;" if dark else
            f"background:#F3F4F6;padding:16px 16px;border-radius:{RADIUS}px;" if style.startswith("tint") else "")
@@ -1822,8 +2001,16 @@ def table(slide, w=CW, h=CH):
 
     th = "".join(f"<th style='text-align:{al(i)};font-size:{fs}px;color:{MUTED};padding:{6 if fs == F_BODY else 3}px 10px'>{esc(c)}</th>"
                  for i, c in enumerate(head or []))
+    # a lone 'A', 'R' or 'G' is a status only in a column where every filled cell is one (else 'A' stays the letter A)
+    ncols_ = max([len(p) for p, _ in rows] + [len(head or [])] + [0]) if rows else 0
+    def _ragc(i):
+        cs = [p[i] for p, _ in rows if i < len(p) and p[i].strip()]
+        hd = (head[i] if head and i < len(head) else "").lower()
+        return bool(cs) and all(_status(c) for c in cs) and (len(cs) >= 2 or re.search(r"rag|status|rating", hd))
+    rag_col = {i: _ragc(i) for i in range(ncols_)}
+
     def cell(c, i, f):
-        st = _status(c)
+        st = _status(c) if (len(c.strip()) > 1 or rag_col.get(i)) else None
         if st:  # RAG / status word: a coloured dot, then the word
             col, word = st
             return (f"<span style='white-space:nowrap'><span style='display:inline-block;width:12px;height:12px;border-radius:50%;"
@@ -2068,15 +2255,15 @@ def panels(slide, w=CW, h=CH):
                 groups.append({"head": p[:kind_at], "parts": [(k.strip(), [v.strip()] + p[kind_at + 1:], f)]})
         elif r == "how":
             how = " | ".join(p)
-        elif r in ("stat", "tier", "row", "image", "chart"):
+        elif r in ("stat", "tier", "row", "image", "chart", "cells"):
             if not groups:
                 raise SpecError(f"panels: '{r}:' comes before any 'panel:' line")
             groups[-1]["parts"].append((r, p, f))
-    if not 2 <= len(groups) <= 3:
-        raise SpecError("panels needs 2-3 'panel: n | heading' lines")
+    if not 2 <= len(groups) <= 4:
+        raise SpecError("panels needs 2-4 'panel: n | heading' lines")
     if sum(f for g in groups for _, _, f in g["parts"]) > 1:
         raise SpecError("panels: mark at most one element focal across the slide")
-    if any(r == "chart" for g in groups for r, _, _ in g["parts"]):
+    if any(r in ("chart", "cells") for g in groups for r, _, _ in g["parts"]) or len(groups) == 4:
         return chart_panels(groups, how, w, h)
     gap = 24
     pw = int((w - gap * (len(groups) - 1)) / len(groups))
@@ -2173,6 +2360,10 @@ def chart_panels(groups, how, w, h):
             body = _tiers(parts, pw)
         elif kind == "row":
             body = _rows(parts, pw)
+        elif kind == "cells":  # a table beside a chart: 'cells: H1 | H2' (the first line is the header), then rows
+            lines_ = [" | ".join(p) + (" | focal" if f else "") for p, f in parts]
+            vis = "\n".join([f"  - header: {lines_[0]}"] + [f"  - row: {x}" for x in lines_[1:]])
+            body = table({"visual": vis}, pw, ch)
         else:
             p, f = parts[0]
             body = img_tag(p[0], "100%", min(ch - 30, 200), p[1] if len(p) > 1 else "image") + (
@@ -2322,3 +2513,18 @@ def framework(slide, w=CW, h=CH):
 PATTERNS = {"big-number": big_number, "before-after": before_after, "progress": progress, "options": options,
             "matrix": matrix, "flow": flow, "timeline": timeline, "pillars": pillars, "panels": panels, "chart": chart,
             "evidence": evidence, "table": table, "text-rows": text_rows, "venn": venn, "framework": framework}
+
+
+def _lazy(mod, fn):
+    """Patterns kept in their own module (diagrams.py, canvas.py), loaded when a slide uses them."""
+    def draw(slide, w=CW, h=CH):
+        import importlib
+        return getattr(importlib.import_module(mod), fn)(slide, w, h)
+    draw.__name__ = fn
+    return draw
+
+
+# Vault devices (Dec 2026): process and structure diagrams, and the free-draw canvas of editable objects
+PATTERNS.update({n: _lazy("diagrams", n.replace("-", "_")) for n in
+                 ("process", "grid", "staircase", "pyramid", "tree", "hub", "cycle")})
+PATTERNS["canvas"] = _lazy("canvas", "canvas")
