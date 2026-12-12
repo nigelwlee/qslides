@@ -29,6 +29,7 @@ white, a second accent step), on-accent, none. Type roles: head 20 bold, body 16
 `focal` marks the one focal element (accent outline / accent text). Text that won't fit its box, and objects
 that leave the canvas, are reported on stderr. A malformed object raises SpecError.
 """
+import itertools
 import math
 import re
 import sys
@@ -41,6 +42,7 @@ ROLES = {"head": (20, 700), "body": (16, 400), "small": (14, 400), "key": (32, 7
 LH = 1.25
 OBJECTS = ("box", "text", "line", "arrow", "chevron", "ellipse", "circle", "curve", "dots", "icon", "chart",
            "bracket", "plot", "polygon")
+_IDS = itertools.count(1)  # gradient / hatch ids, unique across every slide drawn in one deck
 FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas area to the slide edges (render_deck sets it)
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
@@ -348,7 +350,7 @@ def _bleed(o, x, y, w, h, cv):
 
 def _hatch(cv, fill):
     """A diagonal-stripe fill (forecasts, estimates): an SVG pattern on screen, a PowerPoint pattern fill on export."""
-    gid = f"cvh{len(cv.under) + len(cv.over) + len(cv.boxes)}"
+    gid = f"cvh{next(_IDS)}"
     return (f"<defs><pattern id='{gid}' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'>"
             f"<rect width='6' height='6' fill='{K.PAPER}'/><line x1='0' y1='0' x2='0' y2='6' stroke='{fill}' stroke-width='2.5'/>"
             f"</pattern></defs>", f"url(#{gid})", f" data-hatch='{fill},{K.PAPER}'")
@@ -387,7 +389,7 @@ def d_box(cv, o, texts, focal):
     rad = float(o["radius"]) if "radius" in o else (8 if o.get("round") else K.RADIUS)
     border = f"border:{sw:g}px {'dashed' if o.get('dash') else 'solid'} {stroke};" if stroke else ""
     cv.boxes.append(f"<div{' class=\'bleed\'' if o.get('bleed') else ''} style='position:absolute;left:{bx:.1f}px;top:{by:.1f}px;width:{bbw:.1f}px;height:{bbh:.1f}px;"
-                    f"background:{fill or 'transparent'};{border}border-radius:{rad:g}px'></div>")
+                    f"background:{_rgba(fill, o) if fill else 'transparent'};{border}border-radius:{rad:g}px'></div>")
     cv.check_in(f"box '{_plain(texts[0])[:30] if texts else o.get('id', '')}'", x, y, bw, bh)
     if "id" in o:
         cv.rects[o["id"]] = (x, y, bw, bh)
@@ -694,7 +696,7 @@ def d_curve(cv, o, texts, focal):
             c0, c1 = _tint(full, 0.08), _tint(full, 0.6)
             if g in ("rl", "bt"):
                 c0, c1 = c1, c0
-            gid = f"cvg{len(cv.under) + len(cv.over)}{id(o) % 9973}"
+            gid = f"cvg{next(_IDS)}"
             x2, y2 = ("1", "0") if g in ("lr", "rl") else ("0", "1")
             lay.append(f"<defs><linearGradient id='{gid}' x1='0' y1='0' x2='{x2}' y2='{y2}'><stop offset='0' stop-color='{c0}'/>"
                        f"<stop offset='1' stop-color='{c1}'/></linearGradient></defs>"

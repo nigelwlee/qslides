@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure rendered slides against the board-style rules: the formatter's eyes, made repeatable.
 
-    python3 render/lint_slides.py deck.md [--theme=theme.json] [--json]
+    python3 render/lint_slides.py deck.md [--theme=theme.json] [--json] [--copy]   (--copy: a near-duplicate of a kept slide)
 
 Renders every slide in headless Chrome (same theme logic as render_deck.py), measures the DOM, and prints
 checker rows: | id | lint | slide | severity | rule | quote | fix |. Exit code 1 if any `fix` finding.
@@ -76,6 +76,7 @@ function behind(el, x, y){
     if (a.tagName === 'text' || a.tagName === 'tspan') continue;
     if (a.tagName === 'svg') break;
     if (a.dataset && a.dataset.bg) return hex(a.dataset.bg);  // text drawn over a separate shape
+    if (a.classList && a.classList.contains('canvas')) break;  // canvas text floats over separate shapes: look under it
     const f = fillOf(a); if (f) return f;
     if (a.classList && a.classList.contains('panel')) break;
   }
@@ -88,7 +89,12 @@ function behind(el, x, y){
 }
 document.querySelectorAll('[data-slide]').forEach(wrap => {
   const id = wrap.dataset.slide, F = [];
-  const add = (sev, rule, quote, fix) => F.push({sev, rule, quote: (quote||'').slice(0,70), fix});
+  // --copy (a near-duplicate of a kept vault slide): the original's own density, type steps, accent share and rotated
+  // labels are what is being copied, so those house-style rules become polish notes, recorded as waived
+  const COPY_WAIVE = ['L2 type sizes', 'L3 accent footprint', 'L6 all-caps label', 'L8 rotated text'];
+  const add = (sev, rule, quote, fix) => F.push({sev: (T.copy && sev === 'fix' && COPY_WAIVE.includes(rule)) ? 'polish' : sev,
+    rule: (T.copy && sev === 'fix' && COPY_WAIVE.includes(rule)) ? rule + ' (waived: copy)' : rule, quote: (quote||'').slice(0,70), fix});
+  const DENSE = !!wrap.querySelector('.dense');
   wrap.scrollIntoView(); window.scrollTo(0, wrap.offsetTop);
   const panel = wrap.querySelector('.panel'), P = panel.getBoundingClientRect();
   const c = panel.querySelector('.c'), C = c ? c.getBoundingClientRect() : P;
@@ -108,13 +114,17 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
     // L1 contrast
     const fg = rgb(o.el.tagName==='text'||o.el.tagName==='tspan' ? cs.fill : cs.color);
     if (fg) {
-      const bgc = behind(o.el, r.left + Math.min(r.width/2, 6), r.top + r.height/2);
+      // sample behind the glyphs themselves (a text box can be wider than its words, and its edge can sit off the shape)
+      let gx = r.left + Math.min(r.width/2, 6), gy = r.top + r.height/2;
+      if (o.el.tagName !== 'text' && o.el.tagName !== 'tspan') { try { const rg = document.createRange(); rg.selectNodeContents(o.el);
+        const rr = rg.getClientRects()[0]; if (rr && rr.width) { gx = rr.left + Math.min(rr.width/2, 12); gy = rr.top + rr.height/2; } } catch (e) {} }
+      const bgc = behind(o.el, gx, gy);
       const need = (px>=24 || (px>=18.66 && bold)) ? 3 : 4.5, have = ratio(fg, bgc);
       if (have + 0.05 < need) add('fix','L1 contrast', o.text, `text ${toHex(fg)} on ${toHex(bgc)} is ${have.toFixed(1)}:1, needs ${need}:1: use ink, or the fill's on_* colour`);
     }
     // L2 type floor
     if (o.el.closest('.icon-slot')) continue;  // an icon placeholder's name is a label for whoever adds the icon, not slide text
-    const floor = inMeta ? 9 : 10;
+    const floor = (T.copy && DENSE) ? 8.5 : inMeta ? 9 : 10;  // a dense copy sets type as small as its original
     if (px < floor - 0.2) add('fix','L2 type size', o.text, `${px.toFixed(1)}px is under ${floor}px`);
     else if (!inMeta && px < 11.8 && o.text.split(/\s+/).length > 5) add('polish','L2 type size', o.text, `${px.toFixed(1)}px running text; 12px+ reads better`);
     // L6 tells
@@ -211,6 +221,7 @@ def lint(deck, argv=()):
     import vegalite
     tk = {k: v for k, v in t.items() if isinstance(v, str) and v.startswith("#")}
     # the accent shades palette=ramp / canvas rampK-N draw are theme colours too (one hue, stepped)
+    tk["copy"] = "--copy" in argv
     tk["ramps"] = sorted({c for n in range(2, 7) for c in vegalite._ramp(n)})
     import canvas
     tk["ramps"].append(canvas.colour("tint"))
