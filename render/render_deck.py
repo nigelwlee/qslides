@@ -44,6 +44,27 @@ def v1_upgrade(slide):
     return s
 
 
+def _wrap_count(text, cols):
+    """Lines a text takes when word-wrapped at cols characters."""
+    lines, cur = 1, 0
+    for w_ in str(text).split():
+        if cur and cur + 1 + len(w_) > cols:
+            lines, cur = lines + 1, len(w_)
+        else:
+            cur += (1 if cur else 0) + len(w_)
+    return lines
+
+
+def _title_h(slide):
+    """Height of the title block (section label + title + subtitle) from the slide top, as layout() estimates it."""
+    import math
+    title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 / (CW - 4)))
+    if (slide.get("pattern") or "").strip().lower() == "canvas":
+        title_lines = _wrap_count(slide.get("title", ""), (CW - 4) / 9.8)
+    trk = 18 if not _none(slide.get("tracker") or "") else 0
+    return int(26 + trk + title_lines * 27.5 + 14)
+
+
 def layout(slide):
     """(top, height) of the content area. A two-line title plus a long subtitle would run into content
     set at the usual top=112, so the area starts below the estimated header and loses that height."""
@@ -52,6 +73,8 @@ def layout(slide):
     sub = sub_line(slide)
     sub_h = (6 + sum(math.ceil(len(x) * 8.1 / (CW - 4)) for x in sub.split(" | ")) * 21) if sub else 0
     trk = 18 if not _none(slide.get("tracker") or "") else 0  # the section label pushes the title down
+    if (slide.get("pattern") or "").strip().lower() == "canvas":  # word-wrapped at the title's real ~9.8px a character
+        title_lines = _wrap_count(slide.get("title", ""), (CW - 4) / 9.8)
     head = int(26 + trk + title_lines * 27.5 + sub_h + 14)
     # canvas copies a kept slide's composition: its area starts right under the title, not at the house top line
     top = head + 8 if (slide.get("pattern") or "").strip().lower() == "canvas" else max(112 + trk, head)
@@ -147,6 +170,9 @@ def sub_line(slide):
 
 def slide_html(slide, page_no):
     top, h = layout(slide)
+    import canvas as _cv  # a canvas box with bleed= runs to the slide's edges: it needs the frame around its area
+    k = scale_of(slide)
+    _cv.FRAME = {"left": 36 / k, "right": 36 / k, "bottom": (450 - top - h) / k, "top": (top - 8 - _title_h(slide)) / k}
     drv = drawn_driver(slide)  # what drives a gain or gap, drawn so it can't hide in the notes
     try:
         if drv:  # a 'Why' strip under the picture; the picture gives up its height
@@ -160,8 +186,10 @@ def slide_html(slide, page_no):
                 f"Not rendered: {esc(str(e))}</div>")
         print(f"  slide {slide['id']}: NOT RENDERED: {e}", file=sys.stderr)
     src = (slide.get("source") or "").removeprefix("Source:").strip()
-    return good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top, tracker=_frame(slide, "tracker"),
-                footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"))
+    out = good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top, tracker=_frame(slide, "tracker"),
+               footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"))
+    # a dense slide's source and notes shrink with it (kept slides set them in small grey type)
+    return out.replace("<div class='src'>", "<div class='src sm'>", 1) if k < 1 else out
 
 
 def _frame(slide, key):
@@ -190,12 +218,15 @@ document.querySelectorAll('.good .c').forEach(c => {
   });
   const cs = getComputedStyle(c), box = ['top', 'left', 'right', 'bottom'].map(k => [k, parseFloat(cs[k])]);
   let s = 1;
+  const bl = [...c.querySelectorAll('.bleed')];  // a panel meant to run to the slide edge is not overflow
+  bl.forEach(e => e.style.display = 'none');
   // a few px past the box is invisible (it sits in the margin above the source line): shrink only for real overflow
   while ((c.scrollHeight > c.clientHeight + 8 || c.scrollWidth > c.clientWidth + 1) && s > 0.6) {
     s -= 0.05; c.style.zoom = s;
     // Chrome scales a zoomed box's own offsets too: undo that so the box stays put under the title and above the source
     box.forEach(([k, v]) => { c.style[k] = (v / s) + 'px'; });
   }
+  bl.forEach(e => e.style.display = '');
   if (s < 0.95) c.closest('.panel').dataset.shrunk = Math.round(s * 100);
 });
 </script>"""

@@ -585,5 +585,7 @@ ok("stroke-dasharray='0.1 3.5'" in _op, "canvas: dotted line")
 from spec import parse_specs as _ps2  # noqa: E402
 ok("**bold**" in _ps2("## Slide 1\ntitle: T\npattern: canvas\nvisual:\n  - text: x=1 y=1 w=50 | a **bold** run\n")[0]["visual"],
    "spec: a canvas visual keeps its ** runs")
+_bl = _cv2.canvas({"visual": "- box: x=0 y=0 w=30 h=100 fill=soft bleed=left,bottom"})
+ok("class='bleed'" in _bl and "left:-36.0px" in _bl, "canvas: bleed= runs a panel to the slide edge (and auto-fit ignores it)")
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

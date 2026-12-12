@@ -45,6 +45,7 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good .stamp {{ position: absolute; right: 36px; top: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px;
                border: 1px solid {INK}; color: {INK}; background: {BG}; }}
 .good .note {{ margin-bottom: 2px; }}
+.good .src.sm {{ font-size: 9px; line-height: 1.2; }}
 .good .pg {{ position: absolute; right: 36px; bottom: 16px; font-size: 10px; color: {MUTED}; }}
 .box {{ border-top: 3px solid {GREY}; padding-top: 10px; }}
 .box.hl {{ border-top-color: {ACCENT}; }}

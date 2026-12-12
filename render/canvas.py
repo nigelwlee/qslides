@@ -41,10 +41,11 @@ ROLES = {"head": (20, 700), "body": (16, 400), "small": (14, 400), "key": (32, 7
 LH = 1.25
 OBJECTS = ("box", "text", "line", "arrow", "chevron", "ellipse", "circle", "curve", "dots", "icon", "chart",
            "bracket", "plot")
+FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas area to the slide edges (render_deck sets it)
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed"}
 FLAGS = {"focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
@@ -325,8 +326,26 @@ def canvas(slide, w=728, h=290):
 
 
 # ---------------------------------------------------------------- objects
+def _bleed(o, x, y, w, h, cv):
+    """bleed=left,bottom (any of left, right, top, bottom): the box runs past the canvas to that slide edge (top: up
+    to just under the title), as kept slides run a side panel full height. Text inside keeps its own position."""
+    for side in [s_.strip() for s_ in str(o.get("bleed", "")).split(",") if s_.strip()]:
+        if side == "left":
+            w, x = w + x + FRAME["left"], -FRAME["left"]
+        elif side == "right":
+            w = cv.w + FRAME["right"] - x
+        elif side == "bottom":
+            h = cv.h + FRAME["bottom"] - y
+        elif side == "top":
+            h, y = h + y + FRAME["top"], -FRAME["top"]
+        else:
+            raise SpecError(f"canvas: bleed={side} (left, right, top or bottom)")
+    return x, y, w, h
+
+
 def d_box(cv, o, texts, focal):
     x, y, bw, bh = cv.rect(o, "box")
+    bx, by, bbw, bbh = _bleed(o, x, y, bw, bh, cv) if o.get("bleed") else (x, y, bw, bh)
     fill = colour(o.get("fill"), "soft")
     stroke = colour(o.get("stroke")) if o.get("stroke") else None
     sw = float(o.get("width", 1))
@@ -335,7 +354,7 @@ def d_box(cv, o, texts, focal):
     pad = float(o.get("pad", 8 if (fill or stroke) else 0))
     rad = float(o["radius"]) if "radius" in o else (8 if o.get("round") else K.RADIUS)
     border = f"border:{sw:g}px {'dashed' if o.get('dash') else 'solid'} {stroke};" if stroke else ""
-    cv.boxes.append(f"<div style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;width:{bw:.1f}px;height:{bh:.1f}px;"
+    cv.boxes.append(f"<div{' class=\'bleed\'' if o.get('bleed') else ''} style='position:absolute;left:{bx:.1f}px;top:{by:.1f}px;width:{bbw:.1f}px;height:{bbh:.1f}px;"
                     f"background:{fill or 'transparent'};{border}border-radius:{rad:g}px'></div>")
     cv.check_in(f"box '{_plain(texts[0])[:30] if texts else o.get('id', '')}'", x, y, bw, bh)
     if "id" in o:
