@@ -149,5 +149,17 @@ ok("37%" in quotes and "28%" not in quotes, "trace: a drawn figure missing from 
 ok(not quotes & {"72", "58", "17", "30", "6.5", "55", "20", "40"}, f"trace: coordinates and ticks are not read as figures ({sorted(quotes)})")
 ok("640" not in quotes, "trace: a chart object's data is still traced")
 
+# 9. Restrained callouts (band / rule / bar) and a bent arrow, all native objects; an unknown style refuses.
+c, _ = draw(["callout: x=0 y=2 w=100 style=band | AI will touch *every step* of the journey",
+             "callout: x=0 y=30 w=48 style=rule | One in four *held*", "callout: x=52 y=30 w=48 style=bar | Margins *widen*",
+             "arrow: x1=10 y1=90 x2=60 y2=65 bend=-0.25 | 70%"])
+ok("every step" in c and "<line" in c and "width='3'" in c, "callouts draw band, rule and bar")
+ok(c.count("<polyline") >= 1 and "<path" not in c.split("70%")[0][-400:], "a bent arrow is one editable polyline plus a head")
+try:
+    draw(["callout: x=0 y=0 w=50 style=glow | x"]); ok(False, "unknown callout style refuses")
+except Exception as e:
+    ok("callout style" in str(e), "unknown callout style refuses")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
+

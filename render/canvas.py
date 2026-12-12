@@ -23,6 +23,13 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
   - icon: x=2 y=5 w=8 | binoculars
   - chart: x=50 y=0 w=50 h=100 | type=column; A=1; B=2
   - bracket: x1=10 y1=5 x2=40 y2=5 side=above curly | label
+  - polygon: points=0,0 10,0 5,8 fill=soft [opacity=0.5] [hatch]
+  - callout: x=0 y=85 w=100 style=band|rule|bar | takeaway with *accent phrase*   (a quiet design-system callout,
+    never a saturated filled box: band = light fill no border, rule = thin accent rule above, bar = accent bar at left)
+
+More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|bottom` (to the
+slide edge); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve `gradient=lr|rl|tb|bt`;
+line `dot` (dotted); icon `circle`; colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none. Type roles: head 20 bold, body 16, small 14, key 32 bold.
@@ -41,13 +48,13 @@ from spec import SpecError, items
 ROLES = {"head": (20, 700), "body": (16, 400), "small": (14, 400), "key": (32, 700)}
 LH = 1.25
 OBJECTS = ("box", "text", "line", "arrow", "chevron", "ellipse", "circle", "curve", "dots", "icon", "chart",
-           "bracket", "plot", "polygon")
+           "bracket", "plot", "polygon", "callout")
 _IDS = itertools.count(1)  # gradient / hatch ids, unique across every slide drawn in one deck
 FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas area to the slide edges (render_deck sets it)
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style"}
 FLAGS = {"focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
@@ -544,6 +551,11 @@ def d_arrow(cv, o, texts, focal):
         pts = [(x1, y1), (x2, y2)]
         if o.get("elbow") and abs(x1 - x2) > 1 and abs(y1 - y2) > 1:
             pts = [(x1, y1), ((x1 + x2) / 2, y1), ((x1 + x2) / 2, y2), (x2, y2)]
+        elif "bend" in o:  # bend=0.3: a curved arrow (a swoosh), its control point offset by that share of the length
+            b = float(o["bend"]); L_ = math.hypot(x2 - x1, y2 - y1) or 1
+            cx_, cy_ = (x1 + x2) / 2 - (y2 - y1) / L_ * b * L_, (y1 + y2) / 2 + (x2 - x1) / L_ * b * L_
+            pts = [((1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx_ + t * t * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy_ + t * t * y2)
+                   for t in [k / 16 for k in range(17)]]  # a polyline, so it exports as one editable line
     c, sw, dash = _stroke(o, "accent" if focal else "muted", 1.6)
     head = float(o.get("head", max(7, sw * 4)))
     lay = _layer(cv, o)
@@ -882,9 +894,40 @@ def d_plot(cv, o, texts, focal):
         cv.check_in("plot y label", x0, y, lw, n * size * LH)
 
 
+
+CALLOUT_STYLES = ("band", "rule", "bar")
+
+
+def d_callout(cv, o, texts, focal):
+    """callout: x= y= w= [h=] style=band|rule|bar | text with *accent bold*. A restrained takeaway, as design systems
+    set one: band = a quiet light-grey band, no border, text centred; rule = a thin accent rule above left-set text;
+    bar = a 3px accent bar at the left of the text. Never a saturated filled box."""
+    if not texts:
+        raise SpecError("canvas: callout needs its words after '|'")
+    st = str(o.get("style", "band")).lower()
+    if st not in CALLOUT_STYLES:
+        raise SpecError(f"canvas: callout style={st} ({', '.join(CALLOUT_STYLES)})")
+    x, y, w = cv.X(_f(o, "x", "callout"), o), cv.Y(_f(o, "y", "callout"), o), cv.W(_f(o, "w", "callout"))
+    size, weight = _type(dict(o, role=o.get("role", "body")))
+    pad = 12 if st == "band" else 0
+    need = cv.fit("callout", texts, w - 2 * pad - (14 if st == "bar" else 0), None, size, weight, False)
+    h = cv.H(_f(o, "h", "callout")) if "h" in o else need + 2 * (10 if st == "band" else 6)
+    if st == "band":
+        cv.boxes.append(f"<div style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;width:{w:.1f}px;height:{h:.1f}px;background:{K.SOFT}'></div>")
+        tx, tw_, al = x + pad, w - 2 * pad, "center"
+    elif st == "rule":
+        cv.under.append(f"<line x1='{x:.1f}' y1='{y:.1f}' x2='{x + w:.1f}' y2='{y:.1f}' stroke='{K.ACCENT}' stroke-width='1.5'/>")
+        tx, tw_, al = x, w, "left"
+    else:
+        cv.under.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='3' height='{h:.1f}' fill='{K.ACCENT}'/>")
+        tx, tw_, al = x + 14, w - 14, "left"
+    cv.texts.append(cv.text_div(tx, y, tw_, h, texts, dict({"align": al, "valign": "middle"}, **o, role=o.get("role", "body")),
+                                None, False, first_bold=False))
+    cv.check_in("callout", x, y, w, h)
+
 DRAW = {"box": d_box, "text": d_text, "line": d_line, "arrow": d_arrow, "chevron": d_chevron, "ellipse": d_ellipse,
         "circle": d_circle, "curve": d_curve, "dots": d_dots, "icon": d_icon, "chart": d_chart, "bracket": d_bracket,
-        "plot": d_plot, "polygon": d_polygon}
+        "plot": d_plot, "polygon": d_polygon, "callout": d_callout}
 
 
 # ---------------------------------------------------------------- what the checkers read
