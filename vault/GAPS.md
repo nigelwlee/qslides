@@ -18,7 +18,12 @@ A gap counts only where it carries meaning; cosmetic differences (dark theme, ic
 | – | 2 each | | diverging-bars, side-kpi-panel, horizontal-waterfall, highlight-band |
 | – | 1 each | | event-markers, legend-pill, matrix-2x2 bars, threshold-colouring, combo-bar-line, branching-flow, shaded-gap, gantt-phases |
 
-**Build order:** anchored-callout → line-annotations → small-multiples → axis-break → range-values / stacked-100-rows.
+**Built from the vault devices (Dec 12–13 2026):** line-annotations (reference line, shaded forecast span, checked
+CAGR/diff, numbered `event=` markers), side-kpi-panel (`header:`, `style: tint|dark`, one-number heads drawn as KPIs),
+a `takeaway:` strip under any chart, `type=dumbbell` (before/after per row), table marks (RAG/status dots, Harvey
+glyphs, `(heat)` and `(bar)` columns). Also: labels on thin variance bars and below-zero waterfalls kept apart.
+
+**Build order:** anchored-callout → line-annotations (built) → small-multiples → axis-break → range-values / stacked-100-rows.
 Each lands behind a test in `render/test_render.py` and the corpus gate (221 decks, 0 refused).
 
 **Fixed while building the first recipes** (existing charts):
@@ -44,5 +49,4 @@ regions on scatter/bubble, Venn, framework grid, two-row numbered grid, several 
 - **back-to-back bars** (2 kept): two opposing series on one row around a centre axis (e.g. agree vs disagree,
   permitting vs under construction). Signed single-series bars already draw (`type=bar` with negatives), but that
   colours every negative red. Route: `type=bar; split=Left|Right` with two values per row, grey and accent.
-- **numbered event markers on a line** (2 kept): circled numbers on the series tied to a short event list beside the
-  chart. Route: `event=Date:1:label` on line charts, drawn as markers with the list in the side zone.
+- Built: **numbered event markers on a line** (`event=2021:label` on line charts).
