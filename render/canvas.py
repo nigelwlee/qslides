@@ -46,7 +46,7 @@ KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fil
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
         "side", "at", "dir", "radius", "head", "gap", "opacity"}
 FLAGS = {"focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
-         "noaxis"}
+         "noaxis", "dot", "dotted", "circle"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
 
 
@@ -371,8 +371,28 @@ def d_text(cv, o, texts, focal):
 def _stroke(o, default, width):
     c = colour(o.get("color"), default)
     sw = float(o.get("width", width))
-    dash = " stroke-dasharray='5 4'" if o.get("dash") else ""
+    dash = (" stroke-dasharray='0.1 3.5' stroke-linecap='round'" if o.get("dot") or o.get("dotted")
+            else " stroke-dasharray='5 4'" if o.get("dash") else "")
     return c, sw, dash
+
+
+def _op(o):
+    """ fill-opacity='x' for opacity= (0-1): a see-through fill, e.g. a bubble over dots. It exports as fill
+    transparency."""
+    if "opacity" not in o:
+        return ""
+    v = float(o["opacity"])
+    if not 0 <= v <= 1:
+        raise SpecError(f"canvas: opacity={v} (0 to 1)")
+    return f" fill-opacity='{v:g}'"
+
+
+def _rgba(hexcol, o):
+    """A CSS background with opacity= applied (HTML circles); the export reads the alpha as fill transparency."""
+    if "opacity" not in o:
+        return hexcol
+    h = hexcol.lstrip("#")
+    return f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},{float(o['opacity']):g})"
 
 
 def _layer(cv, o):
@@ -492,7 +512,7 @@ def d_chevron(cv, o, texts, focal):
     if not pts:
         raise SpecError(f"canvas: chevron dir={d} (right, left, up or down)")
     if o.get("fill"):  # a solid chevron: a filled triangle
-        _layer(cv, o).append(f"<polygon points='{' '.join(f'{a:.1f},{b:.1f}' for a, b in pts)}' fill='{colour(o['fill'])}'/>")
+        _layer(cv, o).append(f"<polygon points='{' '.join(f'{a:.1f},{b:.1f}' for a, b in pts)}' fill='{colour(o['fill'])}'{_op(o)}/>")
     else:
         _layer(cv, o).append(f"<polyline points='{' '.join(f'{a:.1f},{b:.1f}' for a, b in pts)}' fill='none' stroke='{c}' "
                              f"stroke-width='{sw:g}' stroke-linejoin='miter' stroke-linecap='round'/>")
@@ -510,7 +530,7 @@ def d_ellipse(cv, o, texts, focal, circle=False):
         # the text; PowerPoint gets a fully rounded rectangle, which is a circle)
         border = f"border:{sw:g}px {'dashed' if o.get('dash') else 'solid'} {stroke};" if stroke else ""
         cv.boxes.append(f"<div style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;width:{w:.1f}px;height:{h:.1f}px;"
-                        f"background:{fill or 'transparent'};{border}border-radius:50%'>")
+                        f"background:{_rgba(fill, o) if fill else 'transparent'};{border}border-radius:50%'>")
         if texts:
             iw = w * 0.8
             size, weight = _type(o)
@@ -527,7 +547,7 @@ def d_ellipse(cv, o, texts, focal, circle=False):
         st += " stroke-dasharray='5 4'"
     cv.boxes.append(f"<svg width='{w + 4:.1f}' height='{h + 4:.1f}' style='position:absolute;left:{x - 2:.1f}px;"
                     f"top:{y - 2:.1f}px;overflow:visible'><ellipse cx='{w / 2 + 2:.1f}' cy='{h / 2 + 2:.1f}' "
-                    f"rx='{w / 2:.1f}' ry='{h / 2:.1f}' fill='{fill or 'none'}'{st}/></svg>")
+                    f"rx='{w / 2:.1f}' ry='{h / 2:.1f}' fill='{fill or 'none'}'{_op(o) if fill else ''}{st}/></svg>")
     cv.check_in("ellipse", x, y, w, h)
     if "id" in o:
         cv.rects[o["id"]] = (x, y, w, h)
@@ -606,7 +626,7 @@ def d_curve(cv, o, texts, focal):
         else:
             base = max(y for _, y in pts)
         lay.append(f"<path d='{path} L{pts[-1][0]:.1f},{base:.1f} L{pts[0][0]:.1f},{base:.1f} Z' "
-                   f"fill='{colour(o['fill'])}' stroke='none'/>")
+                   f"fill='{colour(o['fill'])}'{_op(o)} stroke='none'/>")
     if c and sw > 0:
         lay.append(f"<path d='{path}' fill='none' stroke='{c}' stroke-width='{sw:g}'{dash} stroke-linejoin='round'/>")
     if o.get("dots"):
@@ -634,7 +654,7 @@ def d_dots(cv, o, texts, focal):
     c = colour(o.get("color"), "accent" if focal else "ink")
     r = float(o.get("r", 5))
     ring = f" stroke='{K.PAPER}' stroke-width='1'"
-    _layer(cv, o).extend(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{r:g}' fill='{c}'{ring}/>" for x, y in pts)
+    _layer(cv, o).extend(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{r:g}' fill='{c}'{_op(o)}{ring}/>" for x, y in pts)
     xs, ys = [q[0] for q in pts], [q[1] for q in pts]
     cv.check_in("dots", min(xs) - r, min(ys) - r, max(xs) - min(xs) + 2 * r, max(ys) - min(ys) + 2 * r)
     at = o.get("at", "right")

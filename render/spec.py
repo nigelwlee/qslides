@@ -39,7 +39,9 @@ def parse_specs(md):
                 cur = fm.group(1).lower()
                 data[cur] = fm.group(2).strip()
             elif cur in MULTI and clean and not clean.startswith(("#", "---", "```")):
-                data[cur] = (data[cur] + "\n" + clean).strip()
+                # a canvas object keeps its **bold** runs (canvas draws them); elsewhere ** is markdown noise
+                keep = cur == "visual" and (data.get("pattern") or "").strip().lower() == "canvas"
+                data[cur] = (data[cur] + "\n" + (line.strip().strip("`") if keep else clean)).strip()
             elif re.match(r"^-?\s*(%s)\s*[:|]" % "|".join(LOOSE), clean, re.I):
                 loose.append(clean)  # a table or panel row written outside 'visual:': keep it, don't draw a blank slide
                 cur = None

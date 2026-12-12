@@ -55,7 +55,7 @@ const ratio = (a,b) => { const x=L(a), y=L(b); return (Math.max(x,y)+0.05)/(Math
 const same = (a,b,t=6) => a && b && Math.abs(a.r-b.r)<=t && Math.abs(a.g-b.g)<=t && Math.abs(a.b-b.b)<=t;
 const toHex = c => '#'+[c.r,c.g,c.b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
 const ACC = hex(T.accent), BG = hex(T.bg);
-const tokens = ['bg','ink','muted','grey','light','accent','on_accent','red','soft','paper','accent_text'].map(k=>hex(T[k]));
+const tokens = ['bg','ink','muted','grey','light','accent','on_accent','red','soft','paper','accent_text'].map(k=>hex(T[k])).concat((T.ramps||[]).map(hex));
 const SHAPES = 'rect,path,polygon,circle,ellipse,line,polyline';
 function fillOf(el){
   if (el.matches && el.matches('line,polyline')) return null;
@@ -113,6 +113,7 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
       if (have + 0.05 < need) add('fix','L1 contrast', o.text, `text ${toHex(fg)} on ${toHex(bgc)} is ${have.toFixed(1)}:1, needs ${need}:1: use ink, or the fill's on_* colour`);
     }
     // L2 type floor
+    if (o.el.closest('.icon-slot')) continue;  // an icon placeholder's name is a label for whoever adds the icon, not slide text
     const floor = inMeta ? 9 : 10;
     if (px < floor - 0.2) add('fix','L2 type size', o.text, `${px.toFixed(1)}px is under ${floor}px`);
     else if (!inMeta && px < 11.8 && o.text.split(/\s+/).length > 5) add('polish','L2 type size', o.text, `${px.toFixed(1)}px running text; 12px+ reads better`);
@@ -207,7 +208,13 @@ def lint(deck, argv=()):
     cover = lambda i, s: i == 0 and words(s) <= 8  # a title slide is meant to be sparse
     body = "".join(f"<div data-slide='{s['id']}' data-cover='{int(cover(i, s))}' style='width:800px;height:450px'>"
                    f"{render_deck.slide_html(s, s['id'])}</div>" for i, s in enumerate(slides))
-    js = JS.replace("__THEME__", json.dumps({k: v for k, v in t.items() if isinstance(v, str) and v.startswith("#")}))
+    import vegalite
+    tk = {k: v for k, v in t.items() if isinstance(v, str) and v.startswith("#")}
+    # the accent shades palette=ramp / canvas rampK-N draw are theme colours too (one hue, stepped)
+    tk["ramps"] = sorted({c for n in range(2, 7) for c in vegalite._ramp(n)})
+    import canvas
+    tk["ramps"].append(canvas.colour("tint"))
+    js = JS.replace("__THEME__", json.dumps(tk))
     html = (f"<!doctype html><html><head><meta charset='utf-8'><style>{slidekit.CSS} body{{margin:0;background:{t['bg']}}}"
             f" .panel{{border:none}}</style></head><body>{body}{render_deck.FIT}{js}</body></html>")
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:

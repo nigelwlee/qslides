@@ -577,5 +577,13 @@ import patterns as _pt  # noqa: E402
 ok(_ps.count(f"fill='{_pt.SOFT}'") >= 1, "paired: pills=soft fills only the highlighted row's pill")
 from slidekit import icon_slot as _is  # noqa: E402
 ok("rx='20.0'" in _is(0, 0, 40, "x", "circle"), "icon slot: shape=circle draws a round badge")
+import canvas as _cv2  # noqa: E402
+_op = _cv2.canvas({"visual": "- circle: cx=30 cy=50 w=24 fill=accent opacity=0.3 | **80%** share\n- line: x1=5 y1=85 x2=95 y2=85 dot"})
+ok("rgba(" in _op and "<b>80%</b>" in _op.replace("<strong>", "<b>").replace("</strong>", "</b>") or "font-weight:700'>80%" in _op,
+   "canvas: see-through fill and **bold** runs")
+ok("stroke-dasharray='0.1 3.5'" in _op, "canvas: dotted line")
+from spec import parse_specs as _ps2  # noqa: E402
+ok("**bold**" in _ps2("## Slide 1\ntitle: T\npattern: canvas\nvisual:\n  - text: x=1 y=1 w=50 | a **bold** run\n")[0]["visual"],
+   "spec: a canvas visual keeps its ** runs")
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

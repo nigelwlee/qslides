@@ -167,15 +167,16 @@ document.querySelectorAll('.panel').forEach(panel => {
     if (el !== panel) {
       const r = el.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
-        const fill = col(cs.backgroundColor);
+        const fill = col(cs.backgroundColor), am = (cs.backgroundColor || '').match(/rgba\([^)]*,\s*([\d.]+)\)/);
+        const fo = am ? parseFloat(am[1]) : 1;
         const rr = cs.borderTopLeftRadius, radius = rr.endsWith('%') ? num(rr) / 100 * Math.min(r.width, r.height) : num(rr) * zoom(el);
         const sides = ['Top', 'Right', 'Bottom', 'Left'].map(s => ({w: num(cs['border' + s + 'Width']) * zoom(el),
           c: col(cs['border' + s + 'Color']), sty: cs['border' + s + 'Style']})).map(b => ({...b, on: b.w > 0 && b.c && b.sty !== 'none' && b.sty !== 'hidden'}));
         const same = sides.every(b => b.on && b.w === sides[0].w && b.c === sides[0].c && b.sty === sides[0].sty);
         if (same)  // a full border (badge, card, circle) is the shape's own outline, so it follows the rounding
-          items.push({t: 'rect', box: rel(r), fill, radius, stroke: sides[0].c, sw: sides[0].w, dash: sides[0].sty === 'dashed'});
+          items.push({t: 'rect', box: rel(r), fill, fo, radius, stroke: sides[0].c, sw: sides[0].w, dash: sides[0].sty === 'dashed'});
         else {
-          if (fill) items.push({t: 'rect', box: rel(r), fill, radius});
+          if (fill) items.push({t: 'rect', box: rel(r), fill, fo, radius});
           sides.forEach((b, i) => { if (b.on) items.push({t: 'border', side: i, box: rel(r), w: b.w, color: b.c, dash: b.sty === 'dashed'}); });
         }
       }
@@ -244,10 +245,15 @@ def _plain(shape):
     return shape
 
 
-def _fill(shape, color):
+def _fill(shape, color, opacity=1):
     if color:
         shape.fill.solid()
         shape.fill.fore_color.rgb = _rgb(color)
+        if opacity is not None and opacity < 0.999:  # a see-through fill (canvas opacity=): <a:alpha> on the colour
+            from pptx.oxml.ns import qn
+            clr = shape.fill._xPr.find(qn("a:solidFill"))[0]
+            a = clr.makeelement(qn("a:alpha"), {"val": str(int(round(max(0, opacity) * 100000)))})
+            clr.append(a)
     else:
         shape.fill.background()
 
@@ -502,7 +508,7 @@ def write(slides, measured, out_path, base, default_font="Arial"):
                 shp = sl.shapes.add_shape(kind, E(x), E(y), E(w), E(h))
                 if kind == MSO_SHAPE.ROUNDED_RECTANGLE:
                     shp.adjustments[0] = min(0.5, it["radius"] / max(1, min(w, h)))
-                _fill(shp, it.get("fill"))
+                _fill(shp, it.get("fill"), it.get("fo", 1))
                 _line_style(shp.line, it.get("stroke"), it.get("sw", 1), it.get("dash"))
                 _plain(shp)
                 n_shape += 1
@@ -522,7 +528,7 @@ def write(slides, measured, out_path, base, default_font="Arial"):
             elif t == "ellipse":
                 x, y, w, h = it["box"]
                 shp = sl.shapes.add_shape(MSO_SHAPE.OVAL, E(x), E(y), E(w), E(h))
-                _fill(shp, it.get("fill"))
+                _fill(shp, it.get("fill"), it.get("fo", 1))
                 _line_style(shp.line, it.get("stroke"), it.get("sw", 1), it.get("dash"))
                 _plain(shp)
                 n_shape += 1
@@ -531,7 +537,7 @@ def write(slides, measured, out_path, base, default_font="Arial"):
                 fb = sl.shapes.build_freeform(E(pts[0][0]), E(pts[0][1]), scale=1.0)
                 fb.add_line_segments([(E(px), E(py)) for px, py in pts[1:]], close=it.get("closed", False))
                 shp = fb.convert_to_shape()
-                _fill(shp, it.get("fill") if it.get("closed") or it.get("fill") else None)
+                _fill(shp, it.get("fill") if it.get("closed") or it.get("fill") else None, it.get("fo", 1))
                 _line_style(shp.line, it.get("stroke"), it.get("sw", 1), it.get("dash"))
                 _plain(shp)
                 n_shape += 1
