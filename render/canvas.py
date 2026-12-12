@@ -24,12 +24,13 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
   - chart: x=50 y=0 w=50 h=100 | type=column; A=1; B=2
   - bracket: x1=10 y1=5 x2=40 y2=5 side=above curly | label
   - polygon: points=0,0 10,0 5,8 fill=soft [opacity=0.5] [hatch]
+  - image: x=60 y=0 w=40 h=30 | aerial photo of a coastline   (a labelled slot; a later step adds the picture)
   - callout: x=0 y=85 w=100 style=band|rule|bar | takeaway with *accent phrase*   (a quiet design-system callout,
     never a saturated filled box: band = light fill no border, rule = thin accent rule above, bar = accent bar at left)
 
 More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|bottom` (to the
 slide edge); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve `gradient=lr|rl|tb|bt`;
-line `dot` (dotted); icon `circle`; colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase.
+line `dot` (dotted); icon `circle`; text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category
@@ -49,7 +50,7 @@ from spec import SpecError, items
 ROLES = {"head": (20, 700), "body": (16, 400), "small": (14, 400), "key": (32, 700)}
 LH = 1.25
 OBJECTS = ("box", "text", "line", "arrow", "chevron", "ellipse", "circle", "curve", "dots", "icon", "chart",
-           "bracket", "plot", "polygon", "callout")
+           "bracket", "plot", "polygon", "callout", "image")
 BLEED_BOTTOM = []  # (x0, x1, canvas width) of boxes bled to the bottom edge on the slide being drawn; render_deck reads it
 _IDS = itertools.count(1)  # gradient / hatch ids, unique across every slide drawn in one deck
 FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas area to the slide edges (render_deck sets it)
@@ -57,7 +58,7 @@ SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck;
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
         "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style"}
-FLAGS = {"focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
+FLAGS = {"plain", "focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
 
@@ -307,13 +308,15 @@ class Canvas:
             col = K.ACCENT_TEXT
         emph = K.ACCENT_TEXT if not fill or on(fill, K.ACCENT_TEXT) == K.ACCENT_TEXT else col
         if first_bold is None:
-            first_bold = len(texts) > 1 and weight < 600
+            first_bold = len(texts) > 1 and weight < 600 and not o.get("plain")  # 'plain': no bold first line
         bold_all = o.get("bold") or weight >= 600
         rows = []
         for i, t in enumerate(texts):
             b = bold_all or (first_bold and i == 0)
             c = K.ACCENT_TEXT if focal and i == 0 and not fill and len(texts) > 1 and not o.get("color") else col
             style = f"font-weight:{700 if b else 400};color:{c}" + (";font-style:italic" if o.get("italic") else "")
+            if re.match(r"^[•–\-▪] ", t):  # a bullet line hangs its wrap under the text, not under the bullet
+                style += ";padding-left:.62em;text-indent:-.62em"
             rows.append(f"<div style='{style}'>{_rich(t, emph)}</div>")
         hcss = f"height:{h:.1f}px;" if h is not None else ""
         ai = {"left": "flex-start", "center": "center", "right": "flex-end"}[align]  # each line's box hugs its text
@@ -900,6 +903,21 @@ def d_plot(cv, o, texts, focal):
 
 
 
+
+def d_image(cv, o, texts, focal):
+    """image: x= y= w= h= | caption. A labelled slot for a photo or illustration that a later step fills (the deck is
+    built as objects first, pictures added last). Draws a light box with a dashed edge, marked data-image-slot."""
+    x, y = cv.X(_f(o, "x", "image"), o), cv.Y(_f(o, "y", "image"), o)
+    w, h = cv.W(_f(o, "w", "image")), cv.H(_f(o, "h", "image"))
+    if o.get("bleed"):
+        x, y, w, h = _bleed(o, x, y, w, h, cv)
+    cap = texts[0] if texts else "image"
+    cv.boxes.append(f"<div data-image-slot='{esc(_plain(cap))}' style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;"
+                    f"width:{w:.1f}px;height:{h:.1f}px;background:{K.LIGHT};border:1px dashed {K.MUTED};box-sizing:border-box'></div>")
+    cv.texts.append(cv.text_div(x, y, w, h, [f"Image: {cap}"], dict(o, role="small", align="center", valign="middle", color="muted"),
+                                K.LIGHT, False, first_bold=False))
+    cv.check_in("image", x, y, w, h)
+
 CALLOUT_STYLES = ("band", "rule", "bar")
 
 
@@ -932,7 +950,7 @@ def d_callout(cv, o, texts, focal):
 
 DRAW = {"box": d_box, "text": d_text, "line": d_line, "arrow": d_arrow, "chevron": d_chevron, "ellipse": d_ellipse,
         "circle": d_circle, "curve": d_curve, "dots": d_dots, "icon": d_icon, "chart": d_chart, "bracket": d_bracket,
-        "plot": d_plot, "polygon": d_polygon, "callout": d_callout}
+        "plot": d_plot, "polygon": d_polygon, "callout": d_callout, "image": d_image}
 
 
 # ---------------------------------------------------------------- what the checkers read

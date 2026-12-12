@@ -175,6 +175,14 @@ source: somewhere
 """)[0], 1)
 ok("<div class='src' style='left:" in _h, "the source line starts beside a bottom-bled left panel")
 
+# 11. Image slots, plain multi-part text with hanging bullets, and a title band / rule.
+c, _ = draw(["image: x=0 y=0 w=50 h=30 | aerial photo", "text: x=0 y=40 w=40 plain | Lead | • a bullet that wraps"])
+ok("data-image-slot='aerial photo'" in c and "Image: aerial photo" in c, "image: draws a labelled slot a later step fills")
+ok("text-indent:-.62em" in c and "font-weight:700" not in c.split("Lead")[0][-120:], "plain text has no bold first line; bullets hang")
+_b = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-style: band\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
+_r = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-style: rule\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
+ok("class='tband'" in _b and "on-band" in _b and "class='trule'" in _r, "title-style band / rule draw header shapes")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

@@ -46,6 +46,9 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good .stamp {{ position: absolute; right: 36px; top: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px;
                border: 1px solid {INK}; color: {INK}; background: {BG}; }}
 .good .note {{ margin-bottom: 2px; }}
+.good .tband {{ position: absolute; left: 0; right: 0; top: 0; }}
+.good .trule {{ position: absolute; left: 36px; right: 36px; height: 2px; }}
+.good.on-band .t, .good.on-band .t .sub, .good.on-band .t .ct, .good.on-band .t .un, .good.on-band .trk, .good.on-band .stamp {{ color: {ON_ACCENT}; border-color: {ON_ACCENT}; }}
 .good .src.sm {{ font-size: 9px; line-height: 1.2; }}
 .good .pg {{ position: absolute; right: 36px; bottom: 16px; font-size: 10px; color: {MUTED}; }}
 .box {{ border-top: 3px solid {GREY}; padding-top: 10px; }}
@@ -75,7 +78,7 @@ def _lab(part, i):
     numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^\d{1,2}[.)]\s", part)  # a numbered footnote keeps its own number
     return esc(part) if i or numbered else f"<b>Note:</b> {esc(part)}"
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp=""):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -92,7 +95,21 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     note = "".join(f"<div class='note'>{_lab(p_, i)}</div>"
                    for i, p_ in enumerate(parts))
     src_html = (f"<div class='src'><div class='note'><b>Source:</b> {esc(source)}</div>{note}</div>" if source else f"<div class='src'>{note}</div>")
-    return (f"<div class='panel good'>{trk}{stp}<div class='t'{t_css}>{esc(title)}{sub_html}</div>"
+    # title-style: band = a full-width dark band behind the title (kept slides' dark header); rule = a thin accent rule
+    # under it. Both are plain boxes, so they stay editable shapes on export.
+    ts, deco, cls = (title_style or "").strip().lower(), "", ""
+    if ts not in ("", "band", "rule"):
+        import sys
+        print(f"  TITLE-STYLE IGNORED: '{ts}' (band or rule)", file=sys.stderr)
+    if ts == "band":
+        deco, cls = f"<div class='tband' style='height:{(top or 112) - 14}px;background:{INK}'></div>", " on-band"
+    elif ts == "rule":
+        deco = f"<div class='trule' style='top:{(top or 112) - 12}px;background:{ACCENT}'></div>"
+    if ts == "band":  # the band is a separate shape: tell the contrast lint what the header text sits on
+        trk = trk.replace("<div class='trk'>", f"<div class='trk' data-bg='{INK}'>")
+        stp = stp.replace("<div class='stamp'>", f"<div class='stamp' data-bg='{INK}'>")
+        t_css += f" data-bg='{INK}'"
+    return (f"<div class='panel good{cls}'>{deco}{trk}{stp}<div class='t'{t_css}>{esc(title)}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div>{src_html}"
             f"<div class='pg'>{pg}</div></div>")
 

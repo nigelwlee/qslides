@@ -188,7 +188,7 @@ def slide_html(slide, page_no):
         print(f"  slide {slide['id']}: NOT RENDERED: {e}", file=sys.stderr)
     src = (slide.get("source") or "").removeprefix("Source:").strip()
     out = good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top, tracker=_frame(slide, "tracker"),
-               footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"))
+               footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"), title_style=_frame(slide, "title-style"))
     # a panel bled to the bottom edge: set the source line beside it, never across its edge
     l_, r_ = 36.0, 60.0
     for x0, x1, cw in _cv.BLEED_BOTTOM:
