@@ -3,7 +3,7 @@ import re
 
 FIELDS = ("title", "so_what", "show", "relationship", "recipe", "pattern", "focal", "visual", "side", "layout", "body",
           "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver", "label")
-MULTI = ("visual", "side", "body", "numbers", "notes", "vega")
+MULTI = ("visual", "side", "body", "numbers", "notes", "vega", "chart_data")
 # visual item lines a builder sometimes writes at the top level, with no 'visual:' above them
 LOOSE = ("header", "row", "stat", "step", "tier", "pillar", "panel", "milestone", "task", "quote", "before", "after")
 
@@ -44,9 +44,32 @@ def parse_specs(md):
                 cur = None
         if loose and not data.get("visual"):
             data["visual"] = "\n".join(loose)
+        _split_chart_data(data)
         if data.get("title"):
             slides.append(data)
     return slides
+
+
+def _split_chart_data(data):
+    """chart_data written over several lines: 'type=bar; a=1' continued as 'b=2' joins with ';'. A Vega-Lite block
+    under it ('vega:' or a line starting '{') moves to the vega field. A stray fence language word ('json') is dropped."""
+    for key in ("vega",):
+        if data.get(key):
+            data[key] = re.sub(r"^(json|yaml|vega(-lite)?)\s*\n", "", data[key].strip(), flags=re.I)
+    cd = data.get("chart_data")
+    if not cd or "\n" not in cd:
+        return
+    lines = [l.strip() for l in cd.splitlines() if l.strip()]
+    i = next((n for n, l in enumerate(lines) if re.match(r"^(vega\s*:|\{|json$)", l, re.I)), None)
+    if i is not None:
+        rest = lines[i:]
+        rest[0] = re.sub(r"^vega\s*:\s*", "", rest[0], flags=re.I)
+        vega = "\n".join(l for l in rest if l and l.lower() != "json")
+        if vega and not data.get("vega"):
+            data["vega"] = vega
+        lines = lines[:i]
+    lines = [l for n, l in enumerate(lines) if n == 0 or "=" in l]  # prose after the data line is not data
+    data["chart_data"] = "; ".join(l.rstrip(";") for l in lines) if lines else "none"
 
 
 def items(block):
@@ -121,10 +144,15 @@ def chart_data(line):
         return None
     meta, data = {"line": [], "diff": [], "cagr": [], "_ignored": []}, []
     groups = []  # 'Net-benefit: LPG=89, Biogas=7': one bar per group, one segment per name
+    typ = (re.search(r"(?:^|;)\s*type\s*=\s*([^;]*)", line, re.I) or [None, ""])[1].strip().lower()
     for part in [p.strip() for p in line.split(";") if p.strip()]:
         if "=" not in part:
             continue
         gm = re.match(r"^([^=:]+):\s*(.+=.+)$", part)
+        # 'Net-benefit: LPG=89, Biogas=7' is a group of segments only on a stacked chart, or when it lists 2+ pairs;
+        # 'One-time: severance tax loan=168.5' on a waterfall is one label that happens to hold a colon
+        if gm and not (typ.startswith("stacked") or len(split_list(gm.group(2))) > 1 and gm.group(2).count("=") > 1):
+            gm = None
         if gm:
             pairs = [x.split("=", 1) for x in split_list(gm.group(2))]
             if all(len(x) == 2 and re.fullmatch(r"\s*[-+−]?[\d.,]+\s*%?\s*", x[1]) for x in pairs):

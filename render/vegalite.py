@@ -611,6 +611,8 @@ def from_json(text, w, h):
     try:
         spec = json.loads(text)
     except json.JSONDecodeError as e:
+        if not text.lstrip().startswith("{"):
+            raise SpecError("vega: write the spec as JSON (YAML is not read); a before/after per row is type=dumbbell")
         raise SpecError(f"vega: not valid JSON ({e.msg}, line {e.lineno})")
     if re.search(r'"url"\s*:', text):
         raise SpecError("vega: external data (url) is not allowed; put the printed values inline")

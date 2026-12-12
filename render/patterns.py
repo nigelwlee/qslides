@@ -166,13 +166,13 @@ def big_number(slide, w=CW, h=CH):
     # the number fits on one line in at most ~60% of the width (no wrapped "Early / 2040s"); 96px tops
     big = int(max(36, min(96, (0.6 * w if cmps else 0.9 * w) / (0.56 * max(len(n[0]), 1)))))
     num_cell = gap_cell(n[0]) if is_gap(n[0]) else (
-        f"<div style='font-size:{big}px;font-weight:700;color:{ACCENT_TEXT};line-height:1;white-space:nowrap;width:max-content'>"
+        f"<div class='fitw' data-maxw='{int(w - 48 - 0.36 * w) if cmps else int(w)}' style='font-size:{big}px;font-weight:700;color:{ACCENT_TEXT};line-height:1;white-space:nowrap;width:max-content'>"
         f"{hl(esc(n[0]))}</div>")  # box hugs the digits (the accent budget measures it)
     cap = lambda s, col, x="": para(s, F_BODY, col, 400, "margin-top:10px" + x)
     rule = f"border-left:3px solid {GREY};padding-left:20px"
     # Column 1 is sized by the number, never by its caption (a long caption would take the max-content width
     # and squeeze the comparisons to one word per line); the caption wraps under the number instead.
-    col1 = max(tw(n[0], big, True), 0.42 * w) if cmps else w
+    col1 = min(max(tw(n[0], big, True), 0.42 * w), w - 48 - 0.36 * w) if cmps else w  # never squeezes the comparisons below ~1/3
     col2 = w - col1 - 48 - 23  # minus the column gap and the grey rule + its padding
     caph = lambda c, cw: (10 + 21.6 * math.ceil(tw(c[1]) / max(cw, 1))) if len(c) > 1 else 0
     # One size for every comparison value, kept on one line: the largest step that fits the column and the height
@@ -187,7 +187,7 @@ def big_number(slide, w=CW, h=CH):
             break
     # each comparison keeps its own value and its own label: joining them risks pinning a label on the wrong number.
     # The first comparison sits on the number's baseline (one reading line: number, then what it is measured against).
-    cval = lambda c: (f"<div style='font-size:{csize}px;font-weight:700;color:{MUTED};"
+    cval = lambda c: (f"<div class='fitw' data-maxw='{int(col2)}' style='font-size:{csize}px;font-weight:700;color:{MUTED};"
                       f"line-height:1.2;{'white-space:nowrap' if nowrap or csize > F_HEAD else ''}'>{esc(c[0])}</div>")
     cells = [f"<div style='grid-column:1;grid-row:1;align-self:baseline'>{num_cell}</div>"]
     if len(n) > 1:
@@ -199,7 +199,7 @@ def big_number(slide, w=CW, h=CH):
         cells.append(f"<div style='grid-column:2;grid-row:{r0};align-self:baseline;{rule};"
                      f"{f'margin-top:{cgap}px' if i else ''}'>{cval(c)}</div>")
         cells.append(f"<div style='grid-column:2;grid-row:{r0 + 1};{rule}'>{cap(c[1], MUTED) if len(c) > 1 else ''}</div>")
-    cols = f"minmax({col1:.0f}px, max-content) minmax(0, 1fr)" if cmps else "1fr"
+    cols = f"minmax({col1:.0f}px, max-content) minmax({0.36 * w:.0f}px, 1fr)" if cmps else "1fr"
     grid = (f"<div style='display:grid;grid-template-columns:{cols};column-gap:48px;"
             f"align-items:start'>{''.join(cells)}</div>")
     foot = para(line[0], F_BODY, INK, 400, f"border-top:1px solid {LIGHT};padding-top:12px") if line else ""
@@ -1699,7 +1699,7 @@ def _stat(p, f, w):
     if is_gap(val):
         return gap_cell(val) + (f"<div style='font-size:{F_BODY}px;line-height:1.35;color:{INK};margin:10px 0 12px'>{esc(p[1])}</div>" if len(p) > 1 else "")
     vs = int(max(F_KEY, min(F_STAT, (w - 4) / (0.58 * max(len(val), 1)))))
-    out = (f"<div style='font-size:{vs}px;white-space:nowrap;font-weight:700;line-height:1;letter-spacing:-.02em;color:{ACCENT_TEXT if f else INK}'>{hl(esc(val), f)}</div>"
+    out = (f"<div class='fitw' data-maxw='{int(w - 4)}' style='font-size:{vs}px;white-space:nowrap;font-weight:700;line-height:1;letter-spacing:-.02em;color:{ACCENT_TEXT if f else INK}'>{hl(esc(val), f)}</div>"
            + (f"<div style='font-size:{F_BODY}px;line-height:1.35;color:{INK};margin:10px 0 12px'>{esc(p[1])}"
               + (f" <span style='color:{MUTED}'>(range {esc(p[2].strip())})</span>" if len(p) > 2 and p[2].strip() else "")
               + "</div>" if len(p) > 1 else ""))

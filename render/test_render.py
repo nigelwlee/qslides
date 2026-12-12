@@ -511,5 +511,18 @@ _bv = _bb["data"]["values"]
 ok(all("lx" in r and abs(r["lx"] - r["x"]) / 100 * 830 + abs(r["ly"] - r["y"]) / 87.5 * 440 >= r["rad"] for r in _bv)
    and len({round(r["rad"]) for r in _bv}) > 1, "bubble: each label sits clear of its own bubble's radius (big bubbles push labels further)")
 
+# Real failures from builds (Dec 2026): a colon in a waterfall label, chart data over several lines, a vega block under
+# chart_data, and a long big number squeezing its comparisons.
+_wf = chart_data("type=waterfall; unit=$M; start=Without:-229.5; One-time: severance tax loan=168.5; One-time: LSRA transfers=36.0; end=Deficit")
+ok(_wf[1] == [("One-time: severance tax loan", "168.5"), ("One-time: LSRA transfers", "36.0")] and "x" not in _wf[0],
+   "spec: a waterfall label holding a colon stays one label (not a group)")
+ok(chart_data("type=stacked; A: x=1, y=2; B: x=3, y=4")[0]["x"] == "A,B", "spec: 'Group: a=1, b=2' still groups on stacked charts")
+_ml = parse_specs("### Slide 1\n```\ntitle: T\nchart_data: type=bar; a=1\n  b=2\n  some prose\n```")[0]
+ok(_ml["chart_data"] == "type=bar; a=1; b=2", "spec: chart_data continued on the next lines joins with ';' (prose dropped)")
+_vg = parse_specs("### Slide 1\n```\ntitle: T\nchart_data:\n  vega:\n    {\"data\": 1}\n```")[0]
+ok(_vg["chart_data"] == "none" and _vg["vega"].startswith("{"), "spec: a vega block under chart_data moves to the vega field")
+_bn = PATTERNS["big-number"]({"visual": "  - number: $2,708,633,870 available | total\n  - compare: $2,629,083,870 appropriated | net\n  - compare: -$25,000,000 | after"})
+ok("fitw" in _bn and "minmax(0, 1fr)" not in _bn, "big-number: values carry a fit width and the comparison column keeps ~1/3")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

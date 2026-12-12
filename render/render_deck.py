@@ -82,7 +82,7 @@ def content(slide, h=CH):
         # shrinks the whole slide, instead of the column running into the 'Why' strip below
         return (f"<div style='display:flex;gap:{GAP}px;min-height:{h}px'>{fn(slide, CW - sw - GAP, h)}"
                 f"<div style='border-left:1px solid #E5E7EB;padding-left:{GAP - 8}px;display:flex;flex-direction:column;"
-                f"justify-content:safe center'>{side(slide, sw - (GAP - 8) - 1)}</div></div>")
+                f"justify-content:safe center'><div class='fith' data-maxh='{h}'>{side(slide, sw - (GAP - 8) - 1)}</div></div></div>")
     return fn(slide, CW, h)
 
 
@@ -123,6 +123,17 @@ document.querySelectorAll('.good .c').forEach(c => {
     c.style.top = (t.offsetTop + t.offsetHeight + 10) + 'px';
   const src = c.parentElement.querySelector('.src');   // a source that wraps to two lines takes room from the content
   if (src && src.offsetHeight > 16) c.style.bottom = Math.max(44, src.offsetHeight + 16 + 10) + 'px';
+  // one-line values (big numbers, stat and comparison values) shrink in their own box before anything else does
+  c.querySelectorAll('.fitw').forEach(el => {
+    const max = parseFloat(el.dataset.maxw); let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > max + 1 && fs > 16) { fs -= 2; el.style.fontSize = fs + 'px'; }
+    if (el.scrollWidth > max + 1) { el.style.whiteSpace = 'normal'; el.style.width = max + 'px'; }
+  });
+  // a side column taller than the area shrinks on its own (to 80%) before the whole slide is zoomed
+  c.querySelectorAll('.fith').forEach(el => {
+    const max = parseFloat(el.dataset.maxh); let z = 1;
+    while (el.scrollHeight * z > max && z > 0.8) { z -= 0.05; el.style.zoom = z; }
+  });
   const cs = getComputedStyle(c), box = ['top', 'left', 'right', 'bottom'].map(k => [k, parseFloat(cs[k])]);
   let s = 1;
   // a few px past the box is invisible (it sits in the margin above the source line): shrink only for real overflow
