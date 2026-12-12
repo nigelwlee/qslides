@@ -1788,7 +1788,7 @@ def table(slide, w=CW, h=CH):
     while True:  # row padding absorbs the fit first; only a long table (12+ rows) shrinks its type, never below 10px
         lh = 21 * fs / F_BODY  # 21px a line at body size, as before
         est = sum(lh * max(max(1, -(-int(tw(c, fs)) // int(w / ncol - 24))) for c in p) for p, _ in rows)
-        hl_ = max([max(1, -(-int(tw(c, fs, True)) // int(w / ncol - 24))) for c in (head or [""])])  # header lines
+        hl_ = max([max(1, -(-int(tw(c, fs, True)) // max(20, int(w / max(ncol, 1) - 24)))) for c in (head or [""])])  # header lines
         head_h = (20 + lh * hl_) * fs / F_BODY
         pad = int((h - head_h - est) / max(len(rows), 1) / 2)
         # a short table tightens its padding, then its type to 13px, before the whole slide is zoomed
