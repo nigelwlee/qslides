@@ -134,6 +134,10 @@ def hl(html, focal=True):
 def banner(txt, extra=""):
     """The one takeaway/next-step strip, same on every pattern: 'Bold label: regular text' on the soft tint
     with an accent rail. A full accent bar would blow the accent budget (board-style)."""
+    parts = [x.strip() for x in txt.split("|") if x.strip()]
+    if len(parts) > 1 and parts[-1].lower() == "focal":  # a role flag, not text
+        parts = parts[:-1]
+    txt = "; ".join(parts)  # 'a | b' reads as two clauses, never a literal pipe
     lab, sep, rest = txt.partition(":")
     body = f"<b>{esc(lab)}:</b>{esc(rest)}" if sep and rest.strip() and len(lab.split()) <= 5 else esc(txt)
     return (f"<div style='background:{SOFT};border-left:3px solid {ACCENT};border-radius:{RADIUS}px;padding:9px 14px;"
@@ -296,7 +300,8 @@ def options(slide, w=CW, h=CH):
 # ------------------------------------------------------------------ annotated charts
 def _is_hl(k, hl):
     """highlight=Army,Air Force marks both."""
-    return bool(hl) and k in [x.strip() for x in re.split(r",(?![^()]*\))", hl)]
+    # the whole value first, so a label with a comma ('People, org and processes') still matches
+    return bool(hl) and (k == hl.strip() or k in [x.strip() for x in re.split(r",(?![^()]*\))", hl)])
 
 
 def resolve(name, labels):
@@ -683,9 +688,16 @@ def _ref_line(name, v, y, w, unit, below=False, busy=()):
 
 def ann_columns(meta, data, w, h):
     unit, hl = meta.get("unit", ""), meta.get("highlight", "")
-    fc = {x.strip() for x in meta.get("forecast", "").split(",") if x.strip()}
     labels = [k for k, _ in data]
     n = len(data)
+    fspec = meta.get("forecast", "").strip()  # 'forecast=2025F,2026F', or 'forecast=2025F+' for that column onwards
+    fnames = [x.strip() for x in fspec.rstrip("+").split(",") if x.strip()]
+    fidx = [i for i, k in enumerate(labels) if any(resolve(nm, labels) == k for nm in fnames)]
+    if fspec.endswith("+") and fidx:
+        fidx = list(range(fidx[0], n))
+    if fspec and not fidx:
+        _drop(f"forecast '{fspec}' names no column")
+    fc = {labels[i] for i in fidx}
     ann_space = 46 * (len(meta["diff"]) + len(meta["cagr"]))
     slot = w / n
     xl, xrows = _xlabels(labels, slot)  # category labels wrap to the slot, or stagger on two rows when crowded
@@ -928,7 +940,7 @@ def _wrap(s, width):
 
 
 # ------------------------------------------------------------------ side panel
-_KPI = re.compile(r"^[~≈<>+\-−]?\s*(A\$|US\$|\$|£|€)?[\d.,]+\s*(%|[KMB]|pp|pts?|x|×|bn|m)?(\s*(→|->|to|–|-)\s*[~+\-−]?(A\$|US\$|\$|£|€)?[\d.,]+\s*(%|[KMB]|pp|bn|m)?)?$", re.I)
+_KPI = re.compile(r"^((up to|over|under|about|almost|c\.|~|≈)\s*)?[<>+\-−]?\s*(A\$|US\$|\$|£|€)?[\d.,]+\s*(%|[KMB]|k|pp|pts?|x|×|bn|m|GW|MW|TWh|GWh|Mt|kt|t|h|hrs?|yrs?|days?|months?)?(\s*(→|->|to|–|-|in|of|out of)\s*[~+\-−]?(A\$|US\$|\$|£|€)?[\d.,]+\s*(%|[KMB]|k|pp|pts?|x|×|bn|m|GW|MW|TWh|GWh|Mt|kt|t|h|hrs?|yrs?|days?|months?)?)?$", re.I)
 
 
 def _side_parts(slide):
@@ -953,7 +965,7 @@ def _side_parts(slide):
 def side(slide, w=SIDE_W):
     style, head, rows = _side_parts(slide)
     dark = style.startswith("dark")
-    ink, mute, rule = (PAPER, "#D1D5DB", "#4B5563") if dark else (INK, MUTED, GREY)
+    ink, mute, rule = (PAPER, "#D1D5DB", "#4B5563") if dark else (INK, "#4B5563" if style.startswith("tint") else MUTED, GREY)  # 4.5:1+ on the tint
     out = []
     if head:
         out.append(f"<div style='font-size:{F_BODY}px;font-weight:700;color:{ink};padding-bottom:6px;"
@@ -963,10 +975,10 @@ def side(slide, w=SIDE_W):
         top = "" if (head and i == 0) else f"border-top:{2 if f else 1}px solid {(PAPER if dark else ACCENT) if f else rule};padding-top:8px;"
         rest = p[1] if len(p) > 1 else ""
         if kind == "kpi":
-            col = (PAPER if dark else (ACCENT_TEXT if f or not i else INK))
+            col = (PAPER if dark else (ACCENT_TEXT if f else INK))  # accent only when marked focal: the chart owns the slide's one focal
             out.append(f"<div style='{top}margin-bottom:{mb}px'>"
                        f"<div class='fitw' data-maxw='{int(w - 4)}' style='font-size:{F_KEY + 4}px;font-weight:700;line-height:1.05;"
-                       f"letter-spacing:-.01em;white-space:nowrap;color:{col}'>{hl(esc(p[0]), f and not dark)}</div>"
+                       f"letter-spacing:-.01em;white-space:nowrap;width:max-content;color:{col}'>{hl(esc(p[0]), f and not dark)}</div>"
                        + (para(rest, 15, mute, 400, "margin-top:4px;line-height:1.3") if rest else "") + "</div>")
         else:
             out.append(f"<div style='{top}margin-bottom:{mb}px'>"
@@ -1555,7 +1567,7 @@ def pillars(slide, w=CW, h=CH):
     if not 2 <= len(cols) <= 5:
         raise SpecError("pillars needs 2-10 'pillar: label | proof | detail' lines")
     head = (f"<div style='background:{INK};color:{PAPER};font-size:{F_BODY}px;font-weight:700;padding:13px 18px'>"
-            f"{esc(top[0])}</div>") if top else ""
+            f"{esc(' — '.join(top))}</div>") if top else ""
     cols = [(_split_img(p), f) for p, f in cols]
 
     def heading(lab, f):
@@ -1582,7 +1594,7 @@ def pillar_grid(top, cols, w, h):
     gap = 24
     cw = (w - gap * (per - 1)) / per
     head = (f"<div style='background:{INK};color:{PAPER};font-size:{F_BODY}px;font-weight:700;padding:11px 18px'>"
-            f"{esc(top[0])}</div>") if top else ""
+            f"{esc(' — '.join(top))}</div>") if top else ""
     cells = []
     for i, (p, f) in enumerate(cols):
         m = re.match(r"^(\d{1,2})[.)]?\s+(.+)$", p[0])
@@ -1776,12 +1788,14 @@ def table(slide, w=CW, h=CH):
     while True:  # row padding absorbs the fit first; only a long table (12+ rows) shrinks its type, never below 10px
         lh = 21 * fs / F_BODY  # 21px a line at body size, as before
         est = sum(lh * max(max(1, -(-int(tw(c, fs)) // int(w / ncol - 24))) for c in p) for p, _ in rows)
-        head_h = 44 * fs / F_BODY
+        hl_ = max([max(1, -(-int(tw(c, fs, True)) // int(w / ncol - 24))) for c in (head or [""])])  # header lines
+        head_h = (20 + lh * hl_) * fs / F_BODY
         pad = int((h - head_h - est) / max(len(rows), 1) / 2)
-        if pad >= 5 or fs <= 10 or len(rows) < 12:
+        # a short table tightens its padding, then its type to 13px, before the whole slide is zoomed
+        if pad >= 4 or fs <= 10 or (len(rows) < 12 and fs <= 13):
             break
         fs -= 1
-    pad = max(5 if fs == F_BODY else 2, min(13, pad))
+    pad = max(4 if fs == F_BODY else 2, min(13, pad))
     # column modes from the header: 'Score (heat)' shades each number by its size, 'Share (bar)' draws an in-cell bar
     modes = {}
     for i, c in enumerate(head or []):
@@ -1799,6 +1813,12 @@ def table(slide, w=CW, h=CH):
             except (SpecError, ValueError):
                 pass
         rng[i] = (min(vs), max(vs)) if vs else None
+    bars = [rng[i] for i in modes if modes[i] == "bar" and rng.get(i)]
+    if len(bars) > 1:  # in-cell bars share one scale, so 25 is never drawn as long as 52 in the next column
+        shared = (min(r[0] for r in bars), max(r[1] for r in bars))
+        for i in modes:
+            if modes[i] == "bar" and rng.get(i):
+                rng[i] = shared
 
     th = "".join(f"<th style='text-align:{al(i)};font-size:{fs}px;color:{MUTED};padding:{6 if fs == F_BODY else 3}px 10px'>{esc(c)}</th>"
                  for i, c in enumerate(head or []))
@@ -1967,7 +1987,7 @@ def _stat(p, f, w):
     if is_gap(val):
         return gap_cell(val) + (f"<div style='font-size:{F_BODY}px;line-height:1.35;color:{INK};margin:10px 0 12px'>{esc(p[1])}</div>" if len(p) > 1 else "")
     vs = int(max(F_KEY, min(F_STAT, (w - 4) / (0.58 * max(len(val), 1)))))
-    out = (f"<div class='fitw' data-maxw='{int(w - 4)}' style='font-size:{vs}px;white-space:nowrap;font-weight:700;line-height:1;letter-spacing:-.02em;color:{ACCENT_TEXT if f else INK}'>{hl(esc(val), f)}</div>"
+    out = (f"<div class='fitw' data-maxw='{int(w - 4)}' style='font-size:{vs}px;white-space:nowrap;width:max-content;font-weight:700;line-height:1;letter-spacing:-.02em;color:{ACCENT_TEXT if f else INK}'>{hl(esc(val), f)}</div>"
            + (f"<div style='font-size:{F_BODY}px;line-height:1.35;color:{INK};margin:10px 0 12px'>{esc(p[1])}"
               + (f" <span style='color:{MUTED}'>(range {esc(p[2].strip())})</span>" if len(p) > 2 and p[2].strip() else "")
               + "</div>" if len(p) > 1 else ""))
