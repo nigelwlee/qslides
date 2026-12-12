@@ -660,7 +660,7 @@ def d_icon(cv, o, texts, focal):
     else:
         x, y, s, _ = cv.rect(o, "icon", square=True)
     name = texts[0] if texts else ""
-    _layer(cv, o).append(K.icon_slot(x, y, s, name))
+    _layer(cv, o).append(K.icon_slot(x, y, s, name, "circle" if o.get("circle") or o.get("shape") == "circle" else "square"))
     cv.check_in(f"icon '{name}'", x, y, s, s)
     if "id" in o:
         cv.rects[o["id"]] = (x, y, s, s)

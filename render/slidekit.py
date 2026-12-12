@@ -393,10 +393,10 @@ def screenshot(html, out_png, chrome=None, width=1720, height=530):
 
 
 # ---------------------------------------------------------------- shared drawing pieces for vault devices (Dec 2026)
-def icon_slot(x, y, size, name=""):
+def icon_slot(x, y, size, name="", shape="square"):
     """A placeholder where the original slide has an icon: a pale rounded square with the icon's name, drawn from
     plain shapes so PowerPoint/Canva show it as an editable box. A later 'add visuals' step swaps in real icons."""
-    r = size * 0.18
+    r = size / 2 if shape == "circle" else size * 0.18  # circle: the round icon badges kept slides use
     lab = esc(str(name))[:14]
     fs = max(9, min(12, size * 0.22))
     return (f"<g class='icon-slot' data-icon='{lab}'><rect x='{x:.1f}' y='{y:.1f}' width='{size:.1f}' height='{size:.1f}' rx='{r:.1f}' "

@@ -575,5 +575,7 @@ ok(_cv.colour("ramp2") == _vl._ramp(3)[1] and _cv.colour("ramp1-4") == _vl._ramp
 _ps, _e = _quiet(chart, {"chart_data": "type=paired; pills=soft; highlight=A; x=Pre,Post; A=10>18; B=9>13"})
 import patterns as _pt  # noqa: E402
 ok(_ps.count(f"fill='{_pt.SOFT}'") >= 1, "paired: pills=soft fills only the highlighted row's pill")
+from slidekit import icon_slot as _is  # noqa: E402
+ok("rx='20.0'" in _is(0, 0, 40, "x", "circle"), "icon slot: shape=circle draws a round badge")
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
