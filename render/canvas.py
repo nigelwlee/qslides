@@ -40,14 +40,14 @@ from spec import SpecError, items
 ROLES = {"head": (20, 700), "body": (16, 400), "small": (14, 400), "key": (32, 700)}
 LH = 1.25
 OBJECTS = ("box", "text", "line", "arrow", "chevron", "ellipse", "circle", "curve", "dots", "icon", "chart",
-           "bracket", "plot")
+           "bracket", "plot", "polygon")
 FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas area to the slide edges (render_deck sets it)
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate"}
 FLAGS = {"focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
-         "noaxis", "dot", "dotted", "circle"}
+         "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
 
 
@@ -190,11 +190,13 @@ def _rich(s, emph):
     """*phrase* -> accent bold run, **phrase** -> bold run; the rest escaped. Runs stay inline (one text box)."""
     s = esc(s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
-    return re.sub(r"\*(.+?)\*", rf"<b style='color:{emph}'>\1</b>", s)
+    s = re.sub(r"\*(.+?)\*", rf"<b style='color:{emph}'>\1</b>", s)
+    # {muted:phrase} / {accent:phrase} / {ramp2:phrase}: a run in a theme colour (two-tone lines, colour-coded words)
+    return re.sub(r"\{([a-z][a-z0-9-]*):(.+?)\}", lambda m: f"<span style='color:{colour(m.group(1))}'>{m.group(2)}</span>", s)
 
 
 def _plain(s):
-    return re.sub(r"\*+", "", s)
+    return re.sub(r"\{[a-z][a-z0-9-]*:(.+?)\}", r"\1", re.sub(r"\*+", "", s))
 
 
 def lines_needed(s, width, size, bold=False):
@@ -343,9 +345,39 @@ def _bleed(o, x, y, w, h, cv):
     return x, y, w, h
 
 
+
+def _hatch(cv, fill):
+    """A diagonal-stripe fill (forecasts, estimates): an SVG pattern on screen, a PowerPoint pattern fill on export."""
+    gid = f"cvh{len(cv.under) + len(cv.over) + len(cv.boxes)}"
+    return (f"<defs><pattern id='{gid}' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'>"
+            f"<rect width='6' height='6' fill='{K.PAPER}'/><line x1='0' y1='0' x2='0' y2='6' stroke='{fill}' stroke-width='2.5'/>"
+            f"</pattern></defs>", f"url(#{gid})", f" data-hatch='{fill},{K.PAPER}'")
+
+
+def d_polygon(cv, o, texts, focal):
+    """polygon: points=x,y x,y x,y ... fill= [stroke=] [opacity=] [hatch]: any filled shape (wedge, funnel, banner)."""
+    pts = _points(cv, o, "polygon")
+    if len(pts) < 3:
+        raise SpecError("canvas: a polygon needs at least three points")
+    fill = colour(o.get("fill"), "soft")
+    st = f" stroke='{colour(o['stroke'])}' stroke-width='{float(o.get('width', 1)):g}'" if o.get("stroke") else ""
+    P = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    if o.get("hatch") and fill:
+        defs, url, data = _hatch(cv, fill)
+        _layer(cv, o).append(f"{defs}<polygon points='{P}' fill='{url}'{data}{st}/>")
+    else:
+        _layer(cv, o).append(f"<polygon points='{P}' fill='{fill or 'none'}'{_op(o) if fill else ''}{st}/>")
+    xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+    cv.check_in("polygon", min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
 def d_box(cv, o, texts, focal):
     x, y, bw, bh = cv.rect(o, "box")
     bx, by, bbw, bbh = _bleed(o, x, y, bw, bh, cv) if o.get("bleed") else (x, y, bw, bh)
+    if o.get("hatch"):  # a hatched box is an SVG shape (a pattern fill), drawn under the text
+        defs, url, data = _hatch(cv, colour(o.get("fill"), "grey"))
+        cv.under.append(f"{defs}<polygon points='{bx:.1f},{by:.1f} {bx + bbw:.1f},{by:.1f} {bx + bbw:.1f},{by + bbh:.1f} "
+                        f"{bx:.1f},{by + bbh:.1f}' fill='{url}'{data}/>")
+        o = dict(o, fill="none")
     fill = colour(o.get("fill"), "soft")
     stroke = colour(o.get("stroke")) if o.get("stroke") else None
     sw = float(o.get("width", 1))
@@ -370,6 +402,15 @@ def d_box(cv, o, texts, focal):
 def d_text(cv, o, texts, focal):
     if not texts:
         raise SpecError("canvas: text needs its words after '|'")
+    if "rotate" in o:  # rotate=-90: one line set vertically (a row-axis title); SVG text, so it exports rotated
+        ang = float(o["rotate"])
+        size, weight = _type(o)
+        cx, cy = cv.X(_f(o, "cx" if "cx" in o else "x", "text"), o), cv.Y(_f(o, "cy" if "cy" in o else "y", "text"), o)
+        col = colour(o.get("color")) if o.get("color") else K.INK
+        cv.over.append(f"<text x='{cx:.1f}' y='{cy:.1f}' transform='rotate({ang:g} {cx:.1f} {cy:.1f})' font-size='{size:g}' "
+                       f"font-weight='{700 if (weight >= 600 or o.get('bold')) else 400}' fill='{col}' text-anchor='middle' "
+                       f"dominant-baseline='middle'>{esc(_plain(' '.join(texts)))}</text>")
+        return
     tw_ = cv.W(_f(o, "w", "text"))
     th = cv.H(_f(o, "h", "text")) if "h" in o else None
     x = cv.X(_f(o, "cx", "text"), o) - tw_ / 2 if "cx" in o else cv.X(_f(o, "x", "text"), o)
@@ -841,7 +882,7 @@ def d_plot(cv, o, texts, focal):
 
 DRAW = {"box": d_box, "text": d_text, "line": d_line, "arrow": d_arrow, "chevron": d_chevron, "ellipse": d_ellipse,
         "circle": d_circle, "curve": d_curve, "dots": d_dots, "icon": d_icon, "chart": d_chart, "bracket": d_bracket,
-        "plot": d_plot}
+        "plot": d_plot, "polygon": d_polygon}
 
 
 # ---------------------------------------------------------------- what the checkers read

@@ -88,7 +88,8 @@ document.querySelectorAll('.panel').forEach(panel => {
       const st = {fill: num(cs.fillOpacity) === 0 && cs.fillOpacity !== '' ? null : fill,
                   stroke: (cs.strokeOpacity !== '' && num(cs.strokeOpacity) === 0) || num(cs.strokeWidth) === 0 ? null : stroke,
                   sw: num(cs.strokeWidth) * sc, dash: cs.strokeDasharray !== 'none',
-                  fo: num(cs.fillOpacity || 1) * num(cs.opacity || 1), grad: el.dataset ? el.dataset.grad : null};
+                  fo: num(cs.fillOpacity || 1) * num(cs.opacity || 1), grad: el.dataset ? el.dataset.grad : null, hatch: el.dataset ? el.dataset.hatch : null};
+      if (st.hatch) st.fill = st.hatch.split(',')[0];
       if (st.grad) st.fill = st.grad.split(',')[1];  // a gradient fill (data-grad: from,to,angle) has no flat colour
       const tag = el.tagName.toLowerCase();
       if (tag === 'text') {
@@ -538,7 +539,13 @@ def write(slides, measured, out_path, base, default_font="Arial"):
                 fb = sl.shapes.build_freeform(E(pts[0][0]), E(pts[0][1]), scale=1.0)
                 fb.add_line_segments([(E(px), E(py)) for px, py in pts[1:]], close=it.get("closed", False))
                 shp = fb.convert_to_shape()
-                if it.get("grad"):  # a linear gradient stays a gradient fill PowerPoint can edit
+                if it.get("hatch"):  # diagonal stripes: a PowerPoint pattern fill (foreground stripes on the background)
+                    from pptx.enum.dml import MSO_PATTERN
+                    fg, bg = it["hatch"].split(",")
+                    shp.fill.patterned()
+                    shp.fill.pattern = MSO_PATTERN.WIDE_UPWARD_DIAGONAL
+                    shp.fill.fore_color.rgb, shp.fill.back_color.rgb = _rgb(fg), _rgb(bg)
+                elif it.get("grad"):  # a linear gradient stays a gradient fill PowerPoint can edit
                     c0, c1, ang = it["grad"].split(",")
                     shp.fill.gradient()
                     shp.fill.gradient_angle = float(ang)
