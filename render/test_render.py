@@ -563,5 +563,14 @@ import render_deck as _rd  # noqa: E402
 _dn = _rd.content({"pattern": "chart", "scale": "dense", "chart_data": "type=column; A=1; B=2"}, 290)
 ok("zoom:0.8" in _dn and _rd.CW == 728, "scale: dense lays the content out larger and zooms it to 0.8 (CW restored)")
 
+_gm, _e = _quiet(chart, {"chart_data": "type=column; x=A,B; Before=10,20; After=20,30; diff=A:Before>After:2x"})
+ok("2x" in _gm and "DROPPED" not in _e, "grouped columns: a multiplier bracket (2x) is checked as B/A")
+_pr, _e = _quiet(chart, {"chart_data": "type=paired; palette=ramp-rev; legend=bottom-right; x=Pre,Post; A=10>18; B=9>13"})
+import vegalite as _vl  # noqa: E402
+ok(_vl._ramp(2)[0] in _pr and "Pre" in _pr and "KEY IGNORED" not in _e, "paired: reversed shades and a bottom-right legend")
+ok(_good("T", "", "S", 1, footnote="Note: a | ¹ b").count("class='note'") == 2, "frame: footnote parts on their own lines")
+import canvas as _cv  # noqa: E402
+ok(_cv.colour("ramp2") == _vl._ramp(3)[1] and _cv.colour("ramp1-4") == _vl._ramp(4)[0], "canvas: ramp shades match a chart's palette=ramp")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

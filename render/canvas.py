@@ -143,6 +143,13 @@ def colour(name, default=None):
     if name is None:
         return None
     n = str(name).lower().replace("_", "-")
+    m = re.fullmatch(r"ramp(\d)(?:-(\d))?", n)  # ramp2 = 2nd of 3 accent shades (dark to light); ramp2-4 = 2nd of 4
+    if m:  # the same shades palette=ramp gives a chart with that many series, so canvas boxes match the chart
+        import vegalite
+        k, of = int(m.group(1)), int(m.group(2) or 3)
+        if not 1 <= k <= of:
+            raise SpecError(f"canvas: colour '{name}': shade {k} of {of} does not exist")
+        return vegalite._ramp(of)[k - 1]
     table = {"ink": K.INK, "muted": K.MUTED, "grey": K.GREY, "gray": K.GREY, "light": K.LIGHT, "accent": K.ACCENT,
              "accent-text": K.ACCENT_TEXT, "soft": K.SOFT, "paper": K.PAPER, "white": K.PAPER, "red": K.RED,
              "on-accent": K.ON_ACCENT, "tint": _tint(K.ACCENT, 0.55), "none": None}
@@ -270,7 +277,7 @@ class Canvas:
     # html text block
     def text_div(self, x, y, w, h, texts, o, fill=None, focal=False, first_bold=None, z=None, valign="top"):
         size, weight = _type(o)
-        if "size" in o and o.get("role") is None:
+        if "size" in o:  # an explicit size wins over the role's size (the role still sets the weight)
             size = _f(o, "size", "text")
         align = o.get("align", "left")
         if align not in ("left", "center", "right"):
@@ -295,7 +302,8 @@ class Canvas:
             rows.append(f"<div style='{style}'>{_rich(t, emph)}</div>")
         hcss = f"height:{h:.1f}px;" if h is not None else ""
         ai = {"left": "flex-start", "center": "center", "right": "flex-end"}[align]  # each line's box hugs its text
-        return (f"<div style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;width:{w:.1f}px;{hcss}display:flex;"
+        bg = f" data-bg='{fill}'" if fill else ""  # the shape under this text, for the contrast lint (it is drawn separately)
+        return (f"<div{bg} style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;width:{w:.1f}px;{hcss}display:flex;"
                 f"flex-direction:column;justify-content:{jc};align-items:{ai};gap:4px;font-size:{size:g}px;"
                 f"line-height:{LH};text-align:{align};color:{col}'>{''.join(rows)}</div>")
 

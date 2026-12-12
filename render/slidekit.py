@@ -75,7 +75,10 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     trk = f"<div class='trk'>{esc(tracker)}</div>" if tracker else ""
     stp = f"<div class='stamp'>{esc(stamp)}</div>" if stamp else ""
     t_css = " style='top:44px'" if tracker else ""
-    note = f"<div class='note'>Note: {esc(footnote.removeprefix('Note:').strip())}</div>" if footnote else ""
+    # 'Note: x | ¹ y | ² z': each part its own line (a note, then numbered footnotes), as kept slides set them
+    parts = [p_.strip() for p_ in footnote.removeprefix("Note:").split(" | ") if p_.strip()] if footnote else []
+    note = "".join(f"<div class='note'>{'' if i or p_[:1] in '¹²³⁴⁵*†' else 'Note: '}{esc(p_)}</div>"
+                   for i, p_ in enumerate(parts))
     src_html = (f"<div class='src'>{note}Source: {esc(source)}</div>" if source else f"<div class='src'>{note}</div>")
     return (f"<div class='panel good'>{trk}{stp}<div class='t'{t_css}>{esc(title)}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div>{src_html}"

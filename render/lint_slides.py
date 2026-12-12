@@ -75,6 +75,7 @@ function behind(el, x, y){
   for (let a = el; a && a.nodeType === 1; a = a.parentElement) {   // own box first, then its ancestors
     if (a.tagName === 'text' || a.tagName === 'tspan') continue;
     if (a.tagName === 'svg') break;
+    if (a.dataset && a.dataset.bg) return hex(a.dataset.bg);  // text drawn over a separate shape
     const f = fillOf(a); if (f) return f;
     if (a.classList && a.classList.contains('panel')) break;
   }

@@ -178,7 +178,7 @@ def chart_data(line):
                 meta["line"].append(f"{nm.group(1).strip()}:{nm.group(2)}")
         elif kl in LISTS:  # repeatable opt-in annotations: group=, band=, region= (free text; never data rows)
             meta.setdefault(kl, []).append(v)
-        elif kl in ("orient", "break", "col2", "quadrants", "palette", "pills", "bridges", "trend"):
+        elif kl in ("orient", "break", "col2", "quadrants", "palette", "pills", "bridges", "trend", "legend"):
             meta[kl] = v
         elif re.match(r"^(note|chip|pill|callout)\.", kl):  # note.<Item>=text, chip.<Item>=-14%: per-row words, never data
             meta.setdefault(kl.split(".")[0], {})[k.split(".", 1)[1].strip()] = v
@@ -221,7 +221,7 @@ def chart_data(line):
 
 # keys builders write that are not data: drawn elsewhere (label = the subtitle line) or not at all
 NOT_DATA = ("label", "title", "subtitle", "note", "notes", "source", "marker", "markers", "annotation", "annotate", "callout",
-            "sort", "sorted", "order", "color", "colour", "format", "axis", "legend", "period", "base", "scale")
+            "sort", "sorted", "order", "color", "colour", "format", "axis", "period", "base", "scale")
 
 
 def split_list(v):

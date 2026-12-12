@@ -75,7 +75,10 @@ def _ramp(n):
 
 
 def _colors(names, meta):
-    if str(meta.get("palette", "")).lower().startswith("ramp"):
+    pal = str(meta.get("palette", "")).lower()
+    if pal.startswith("ramp-rev"):  # the first series (the bottom of a stack) lightest
+        return _ramp(len(names))[::-1]
+    if pal.startswith("ramp"):
         return _ramp(len(names))
     hl = _hl(meta)
     if hl:

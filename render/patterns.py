@@ -398,8 +398,7 @@ def grouped(meta, xs, series, w, h):
             if i is None or not a_ or not b_:
                 raise SpecError(f"diff {d}: names no group or series")
             va, vb = series[names.index(a_)][1][i], series[names.index(b_)][1][i]
-            pct = lab.endswith("%")
-            calc = lambda p, q: (q / p - 1) * 100 if pct else q - p
+            calc = lambda p, q: _diff_calc(lab, p, q)  # '2x' a multiplier, '+40%' a % change, else a difference
             try:
                 check(lab, calc(vb, va), f"diff {d}")
             except SpecError:
@@ -637,11 +636,13 @@ def paired(meta, data, w, h):
     xs = (split_list(meta.get("x", "")) + ["Before", "After"])[:2]
     chips = meta.get("chip", {}) or {}
     dp = max([len(x.split(".")[1]) if "." in x else 0 for _, v in data for x in v.split(">")] + [0])
-    cols = ramp(len(rows)) if str(meta.get("palette", "")).lower().startswith("ramp") else \
+    pal = str(meta.get("palette", "")).lower()
+    cols = (ramp(len(rows))[::-1] if pal.startswith("ramp-rev") else ramp(len(rows))) if pal.startswith("ramp") else \
         [ACCENT if (_is_hl(k, hl_) or not hl_) else MUTED for k, *_ in rows]
     fs, small = F_BODY, 14
     lab_w = min(0.28 * w, max(tw(k, fs, True) for k, *_ in rows) + 24)
-    leg_h = 26
+    leg_br = str(meta.get("legend", "")).lower().startswith("bottom")  # legend=bottom-right, as kept slides place it
+    leg_h = 0 if leg_br else 26
     n = len(rows)
     rh = (h - leg_h) / n
     bh = min(30, rh * 0.36)
@@ -651,9 +652,17 @@ def paired(meta, data, w, h):
     plot_w = w - x0 - pill_w - 30
     X = lambda v: x0 + v / vmax * plot_w
     fmt = lambda v: fmt_num(v, unit)
-    out = [f"<rect x='{x0}' y='4' width='14' height='14' fill='#BFC3C9'/>", text(x0 + 20, 16, xs[0], small, MUTED),
-           f"<rect x='{x0 + 34 + tw(xs[0], small)}' y='4' width='14' height='14' fill='{cols[0]}'/>",
-           text(x0 + 54 + tw(xs[0], small), 16, xs[1], small, MUTED)]
+    if leg_br:  # stacked in the bottom-right corner, clear of the bars (the plot gives up that width)
+        lw_ = max(tw(xs[0], small), tw(xs[1], small)) + 26
+        plot_w -= lw_
+        X = lambda v: x0 + v / vmax * plot_w
+        lx_, ly_ = w - lw_, h - 44
+        out = [f"<rect x='{lx_}' y='{ly_}' width='14' height='14' fill='#BFC3C9'/>", text(lx_ + 20, ly_ + 12, xs[0], small, MUTED),
+               f"<rect x='{lx_}' y='{ly_ + 22}' width='14' height='14' fill='{cols[-1]}'/>", text(lx_ + 20, ly_ + 34, xs[1], small, MUTED)]
+    else:
+        out = [f"<rect x='{x0}' y='4' width='14' height='14' fill='#BFC3C9'/>", text(x0 + 20, 16, xs[0], small, MUTED),
+               f"<rect x='{x0 + 34 + tw(xs[0], small)}' y='4' width='14' height='14' fill='{cols[0]}'/>",
+               text(x0 + 54 + tw(xs[0], small), 16, xs[1], small, MUTED)]
     import vegalite
     for i, (k, a, b) in enumerate(rows):
         yc = leg_h + i * rh + rh / 2
