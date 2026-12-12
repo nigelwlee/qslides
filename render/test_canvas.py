@@ -195,6 +195,24 @@ source: s
 """)[0], 1)
 ok("<div class='t' style='right:" in _p and "class='srcband'" in _p, "page-top panel narrows the title; source-style band draws a strip")
 
+# 13. A light title with a bold run, a small title, no page number, and footnotes set above a source band.
+_f = _ps("""## Slide 1
+title: Open data can unlock **$3.2 trillion** in value
+title-size: small
+source-style: band
+page-number: off
+pattern: canvas
+visual:
+  - text: x=0 y=10 w=65 | Body
+source: s
+footnote: 1. US only. | NOTE: rounding.
+""")[0]
+_fh = _R.slide_html(_f, 1)
+ok(_f["title"].count("**") == 0 and "<b style='font-weight:700'>$3.2 trillion</b>" in _fh and "data-light" in _fh,
+   "a title's **run** is bold on a light title; the plain title has no markup")
+ok("t-small" in _fh and "no-pg" in _fh and "class='fnotes'" in _fh and _fh.index("fnotes") < _fh.index("class='src'"),
+   "small title, page number off, footnotes above the source band")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

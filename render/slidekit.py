@@ -47,6 +47,11 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
                border: 1px solid {INK}; color: {INK}; background: {BG}; }}
 .good .note {{ margin-bottom: 2px; }}
 .good .tband {{ position: absolute; left: 0; right: 0; top: 0; }}
+.good .t[data-light] {{ font-weight: 400; }}
+.good.t-small .t {{ font-size: 18px; }}
+.good.no-pg .pg {{ display: none; }}
+.good.src-band .src {{ bottom: 13px; }}
+.good .fnotes {{ position: absolute; left: 36px; right: 36px; bottom: 48px; font-size: 10px; line-height: 1.25; color: {MUTED}; }}
 .good .srcband {{ position: absolute; left: 0; right: 0; bottom: 0; height: 40px; }}
 .good.src-band .src, .good.src-band .pg {{ color: {INK}; }}
 .good .trule {{ position: absolute; left: 36px; right: 36px; height: 2px; }}
@@ -80,7 +85,7 @@ def _lab(part, i):
     numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^\d{1,2}[.)]\s", part)  # a numbered footnote keeps its own number
     return esc(part) if i or numbered else f"<b>Note:</b> {esc(part)}"
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style=""):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -115,8 +120,20 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     if (source_style or "").strip().lower() == "band":
         deco += f"<div class='srcband' style='background:{SOFT}'></div>"
         cls += " src-band"
-        src_html = src_html.replace("<div class='src'>", f"<div class='src' data-bg='{SOFT}'>", 1)
-    return (f"<div class='panel good{cls}'>{deco}{trk}{stp}<div class='t'{t_css}>{esc(title)}{sub_html}</div>"
+        src_in = f"<div class='note'><b>Source:</b> {esc(source)}</div>" if source else ""
+        src_html = (f"<div class='fnotes'>{note}</div>" if note else "") + f"<div class='src' data-bg='{SOFT}'>{src_in}</div>"
+    # a title with **bold** runs is set light, its runs bold; {muted:...} greys a clause (kept slides' two-tone titles)
+    t_html = esc(title)
+    if title_runs or "{muted:" in title:
+        t_html = re.sub(r"\*\*(.+?)\*\*", r"<b style='font-weight:700'>\1</b>", esc(title_runs or title))
+        t_html = re.sub(r"\{muted:(.+?)\}", rf"<span style='color:{MUTED}'>\1</span>", t_html)
+        if title_runs:
+            t_css += " data-light='1'"
+    if (title_size or "").strip().lower() == "small":
+        cls += " t-small"
+    if (page_number or "").strip().lower() in ("off", "none", "no"):
+        cls += " no-pg"
+    return (f"<div class='panel good{cls}'>{deco}{trk}{stp}<div class='t'{t_css}>{t_html}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div>{src_html}"
             f"<div class='pg'>{pg}</div></div>")
 

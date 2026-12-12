@@ -65,27 +65,32 @@ def _title_w(slide):
     return (CW - 4) * min(xs) / 100 - 12 if xs and min(xs) > 30 else CW - 4
 
 
+def _tfac(slide):
+    """title-size: small sets the title at 18px instead of 22px: characters and lines shrink by that much."""
+    return 18 / 22 if (slide.get("title-size") or "").strip().lower() == "small" else 1.0
+
+
 def _title_h(slide):
     """Height of the title block (section label + title + subtitle) from the slide top, as layout() estimates it."""
     import math
-    title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 / (CW - 4)))
+    title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 * (0.86 if _tfac(slide) < 1 else 1) / (CW - 4)))
     if (slide.get("pattern") or "").strip().lower() == "canvas":
-        title_lines = _wrap_count(slide.get("title", ""), _title_w(slide) / 9.8)
+        title_lines = _wrap_count(slide.get("title", ""), _title_w(slide) / (9.8 * (0.86 if _tfac(slide) < 1 else 1)))
     trk = 18 if not _none(slide.get("tracker") or "") else 0
-    return int(26 + trk + title_lines * 27.5 + 14)
+    return int(26 + trk + title_lines * 27.5 * _tfac(slide) + 14)
 
 
 def layout(slide):
     """(top, height) of the content area. A two-line title plus a long subtitle would run into content
     set at the usual top=112, so the area starts below the estimated header and loses that height."""
     import math
-    title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 / (CW - 4)))
+    title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 * (0.86 if _tfac(slide) < 1 else 1) / (CW - 4)))
     sub = sub_line(slide)
     sub_h = (6 + sum(math.ceil(len(x) * 8.1 / (CW - 4)) for x in sub.split(" | ")) * 21) if sub else 0
     trk = 18 if not _none(slide.get("tracker") or "") else 0  # the section label pushes the title down
     if (slide.get("pattern") or "").strip().lower() == "canvas":  # word-wrapped at the title's real ~9.8px a character
-        title_lines = _wrap_count(slide.get("title", ""), _title_w(slide) / 9.8)
-    head = int(26 + trk + title_lines * 27.5 + sub_h + 14)
+        title_lines = _wrap_count(slide.get("title", ""), _title_w(slide) / (9.8 * (0.86 if _tfac(slide) < 1 else 1)))
+    head = int(26 + trk + title_lines * 27.5 * _tfac(slide) + sub_h + 14)
     # canvas copies a kept slide's composition: its area starts right under the title, not at the house top line
     top = head + 8 if (slide.get("pattern") or "").strip().lower() == "canvas" else max(112 + trk, head)
     # a source too long for one line wraps upward (10px, ~137 characters a line); the content area gives up that room
@@ -95,6 +100,9 @@ def layout(slide):
     if not _none(note):  # each footnote part (split on ' | ') is its own line under the source, wrapping the same way
         src_lines += sum(max(1, math.ceil(len("Note: " + p_) * 5.0 / (800 - 36 - 60))) for p_ in note.split(" | "))
     bottom = 44 if src_lines == 1 else 16 + math.ceil(src_lines * 12.5) + 10
+    if (slide.get("source-style") or "").strip().lower() == "band":  # source in a 40px foot band, footnotes above it
+        fl = sum(max(1, math.ceil(len(p_) * 5.0 / (800 - 72))) for p_ in note.split(" | ")) if not _none(note) else 0
+        bottom = 48 + (math.ceil(fl * 12.5) + 8 if fl else 0)
     return top, 450 - bottom - top
 
 
@@ -200,7 +208,8 @@ def slide_html(slide, page_no):
     src = (slide.get("source") or "").removeprefix("Source:").strip()
     out = good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top, tracker=_frame(slide, "tracker"),
                footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"), title_style=_frame(slide, "title-style"),
-               source_style=_frame(slide, "source-style"))
+               source_style=_frame(slide, "source-style"), title_runs=slide.get("title_runs", ""),
+               title_size=_frame(slide, "title-size"), page_number=_frame(slide, "page-number"))
     # a panel bled to the slide's top edge: the title (and its label and stamp) stop short of it
     tr = max([36 + (cw - x0) * k + 16 for x0, x1, cw in _cv.BLEED_TOP if x1 >= cw - 1] or [0])
     if tr:
@@ -231,6 +240,8 @@ document.querySelectorAll('.good .c').forEach(c => {
     c.style.top = (t.offsetTop + t.offsetHeight + 10) + 'px';
   const src = c.parentElement.querySelector('.src');   // a source that wraps to two lines takes room from the content
   if (src && src.offsetHeight > 16) c.style.bottom = Math.max(44, src.offsetHeight + 16 + 10) + 'px';
+  const fn = c.parentElement.querySelector('.fnotes');   // footnotes set above a source band
+  if (fn) c.style.bottom = Math.max(parseFloat(getComputedStyle(c).bottom), 48 + fn.offsetHeight + 8) + 'px';
   // one-line values (big numbers, stat and comparison values) shrink in their own box before anything else does
   c.querySelectorAll('.fitw').forEach(el => {
     const max = parseFloat(el.dataset.maxw); let fs = parseFloat(getComputedStyle(el).fontSize);

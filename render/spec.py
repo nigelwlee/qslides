@@ -3,7 +3,8 @@ import re
 
 FIELDS = ("title", "so_what", "show", "relationship", "recipe", "pattern", "focal", "visual", "side", "layout", "body",
           "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver", "label",
-          "tracker", "footnote", "stamp", "scale", "title-style", "source-style")  # slide frame extras seen on kept slides (vault/DEVICES.md)
+          "tracker", "footnote", "stamp", "scale", "title-style", "source-style", "title-size",
+          "page-number")  # slide frame extras seen on kept slides (vault/DEVICES.md)
 MULTI = ("visual", "side", "body", "numbers", "notes", "vega", "chart_data")
 # visual item lines a builder sometimes writes at the top level, with no 'visual:' above them
 LOOSE = ("header", "row", "stat", "step", "tier", "pillar", "panel", "milestone", "task", "quote", "before", "after")
@@ -38,6 +39,10 @@ def parse_specs(md):
             if fm and not line.startswith(("  ", "\t")):
                 cur = fm.group(1).lower()
                 data[cur] = fm.group(2).strip()
+                if cur == "title":  # keep **bold** runs inside a title (a light title with one bold clause), not key markup
+                    raw = re.sub(r"^\W*title\W*:\**\s*", "", line.strip().strip("`"), flags=re.I).strip()
+                    if "**" in raw.strip("*"):
+                        data["title_runs"] = raw
             elif cur in MULTI and clean and not clean.startswith(("#", "---", "```")):
                 # a canvas object keeps its **bold** runs (canvas draws them); elsewhere ** is markdown noise
                 keep = cur == "visual" and (data.get("pattern") or "").strip().lower() == "canvas"
