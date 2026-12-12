@@ -822,8 +822,8 @@ def ann_waterfall(meta, steps, w, h):
     bottom = 8 + 19 * xrows
     hi = max(0, max(max(a, b) for _, a, b, _ in bars)) * 1.04
     lo = min(0, min(min(a, b) for _, a, b, _ in bars))
-    if lo < 0:  # a running total below zero: the scale reaches down to it, with room for the value under that bar
-        lo -= (hi - lo) * 0.12
+    neg_room = 26 if lo < 0 else 0  # a running total below zero: fixed room under the lowest bar for its value
+    bottom += neg_room
     # big start/end, small steps: the scale starts at a break value so the steps get the height (break marks on totals)
     brk = _auto_break(meta, s_val, [b for _, _, b, _ in bars] + [a for _, a, _, k in bars if k == "step"],
                       [v for _, v in steps if not isinstance(v, str)]) if start and lo >= 0 else 0.0
@@ -854,7 +854,7 @@ def ann_waterfall(meta, steps, w, h):
         below = max(a, b) <= 0 and lo < 0  # a bar wholly under zero carries its value underneath
         out.append(text(X(i), y1 + 19 if below else y0 - 7, label, F_BODY, ACCENT if focal else INK, "middle",
                         "bold" if focal or kind == "base" else "normal"))
-        out += _xlabel_svg(xl[i], X(i), Y(lo), w, INK if focal or kind == "base" else MUTED, focal or kind == "base")
+        out += _xlabel_svg(xl[i], X(i), Y(lo) + neg_room, w, INK if focal or kind == "base" else MUTED, focal or kind == "base")
         if i < n - 1:
             nxt = b if kind == "step" else b
             out.append(f"<line x1='{x + bw:.1f}' x2='{X(i + 1) - bw / 2:.1f}' y1='{Y(nxt):.1f}' y2='{Y(nxt):.1f}' stroke='{MUTED}' stroke-dasharray='3,3'/>")

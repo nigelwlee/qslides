@@ -88,6 +88,7 @@ def hbar(items, w, h, fmt, label_w=None, colors=None, zero_line=False, size=16):
     """items: (label, value, highlight). Supports negatives (variance bars)."""
     n = len(items)
     vals = [v for _, v, _ in items]
+    size = min(size, max(11, int(h / n * 0.74)))  # many thin rows: smaller type, so a label never spills into the next row
     if label_w is None:  # sized to the longest label at this type size
         label_w = min(0.34 * w, max(len(str(l)) for l, _, _ in items) * size * 0.55 + 8)
     lo, hi = min(0, min(vals)), max(0, max(vals))
@@ -95,7 +96,7 @@ def hbar(items, w, h, fmt, label_w=None, colors=None, zero_line=False, size=16):
     scale = plot_w / (hi - lo)
     x0 = label_w + (-lo) * scale + 12
     row = h / n
-    bh = min(row * 0.6, 46)
+    bh = min(row * (0.74 if row < 30 else 0.6), 46)
     out = []
     for i, (lab, v, hl) in enumerate(items):
         y = i * row + (row - bh) / 2
@@ -107,15 +108,15 @@ def hbar(items, w, h, fmt, label_w=None, colors=None, zero_line=False, size=16):
         out.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{abs(v) * scale:.1f}' height='{bh:.1f}' fill='{col}'/>")
         ls = _wrap_px(str(lab), label_w - 4, size)  # a label longer than its column wraps instead of running off the slide
         for j, ln in enumerate(ls):
-            out.append(text(label_w, y + bh / 2 + 6 + (j - (len(ls) - 1) / 2) * (size * 1.2), ln, size, INK, "end",
+            out.append(text(label_w, y + bh / 2 + size * 0.36 + (j - (len(ls) - 1) / 2) * (size * 1.2), ln, size, INK, "end",
                             "bold" if hl else "normal"))
         if v >= 0:
-            out.append(text(x0 + v * scale + 8, y + bh / 2 + 6, fmt(v), size, col if hl else INK,
+            out.append(text(x0 + v * scale + 8, y + bh / 2 + size * 0.36, fmt(v), size, col if hl else INK,
                             "start", "bold" if hl else "normal"))
-        elif abs(v) * scale >= len(fmt(v)) * size * 0.55 + 14:  # inside the bar, so it can't collide with the category label
-            out.append(text(x + 8, y + bh / 2 + 6, fmt(v), size, ON_ACCENT, "start", "bold"))
+        elif abs(v) * scale >= len(fmt(v)) * size * 0.55 + 14 and bh >= size + 2:  # inside the bar, so it can't collide with the category label
+            out.append(text(x + 8, y + bh / 2 + size * 0.36, fmt(v), size, ON_ACCENT, "start", "bold"))
         else:  # too short to hold it: just right of the zero line, where this row has no bar
-            out.append(text(x0 + 8, y + bh / 2 + 6, fmt(v), size, RED, "start", "bold"))
+            out.append(text(x0 + 8, y + bh / 2 + size * 0.36, fmt(v), size, RED, "start", "bold"))
     if zero_line:
         out.append(f"<line x1='{x0:.1f}' x2='{x0:.1f}' y1='0' y2='{h}' stroke='{MUTED}' stroke-width='1'/>")
     return svg(w, h, "".join(out))
