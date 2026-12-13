@@ -283,6 +283,12 @@ ok(f"stop-color='{canvas.colour('warn')}'" in c and "border-top:none" in c, "gra
 _ab = _R.slide_html(_ps("## Slide 1\ntitle: {accent:**Upskilling** |} rest\ntitle-style: band\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
 ok(canvas._tint_on_dark() in _ab, "accent title run on a dark band reads (accent-bright)")
 
+# 25. Section tabs, a right-set label on a dark band (lint sees the band), a pale title band, icons on discs.
+_tb = _R.slide_html(_ps("## Slide 1\ntitle: t\ntracker: 01 Growth | [03 Digital] | 04 Resilience\ntracker-style: tab\ntitle-style: soft\npattern: canvas\nvisual:\n  - icon: x=0 y=0 w=8 disc=good | gear\nsource: s\n")[0], 1)
+ok("tab on'>03 Digital" in _tb and "on-soft" in _tb and "<circle" in _tb, "tracker tabs; title-style soft; icon disc=")
+_rr = _R.slide_html(_ps("## Slide 1\ntitle: t\ntracker: How to transform\ntracker-align: right\ntitle-style: band\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
+ok("trk trk-r' data-bg=" in _rr, "a right-set label on a dark band tells the lint its background")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

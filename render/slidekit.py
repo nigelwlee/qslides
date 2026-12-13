@@ -48,6 +48,9 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good .src {{ position: absolute; left: 36px; right: 60px; bottom: 16px; font-size: 10px; line-height: 1.25; text-wrap: balance; color: {MUTED}; }}  /* stops short of the page number; a long source wraps upward */
 .good .trk {{ position: absolute; left: 36px; top: 22px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
              text-transform: uppercase; color: {ACCENT_TEXT}; }}
+.good .trk-tabs {{ display: flex; gap: 2px; letter-spacing: 0; text-transform: none; }}
+.good .trk-tabs .tab {{ padding: 2px 9px; background: #FFFFFF; border: 1px solid {LIGHT}; color: {INK}; font-weight: 400; }}
+.good .trk-tabs .tab.on {{ background: {ACCENT}; border-color: {ACCENT}; color: #FFFFFF; font-weight: 700; }}
 .good .trk.trk-r {{ left: auto; right: 36px; top: 8px; text-align: right; }}
 .good .stamp {{ position: absolute; right: 36px; top: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px;
                border: 1px solid {INK}; color: {INK}; background: {BG}; }}
@@ -104,7 +107,7 @@ def _lab(part, i, plain=False):
     numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^(\d{1,2}[.)]\s|\{sup:)", part)  # a numbered footnote keeps its own number
     return _sup(esc(part)) if i or numbered else f"<b>Note:</b> {_sup(esc(part))}"
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer="", footnote_style="", title_badge="", tracker_align=""):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer="", footnote_style="", title_badge="", tracker_align="", tracker_style=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -114,8 +117,15 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     # frame extras the kept slides use (vault/DEVICES.md): a small section label over the title, a status stamp
     # ('Illustrative') at the top right, and a 'Note:' line (sample sizes, method) of its own above the source
     trk = f"<div class='trk'>{esc(tracker)}</div>" if tracker else ""
+    if tracker and (tracker_style or "").strip().lower() == "tab":
+        # tracker-style: tab = the label as a filled tab; 'a | [b] | c' = a row of section tabs, the bracketed one current
+        tabs = [t_.strip() for t_ in tracker.split(" | ") if t_.strip()]
+        if len(tabs) == 1:
+            tabs = [f"[{tabs[0].strip('[]')}]"]
+        trk = "<div class='trk trk-tabs'>" + "".join(
+            f"<span class='tab{' on' if t_.startswith('[') else ''}'>{esc(t_.strip('[]'))}</span>" for t_ in tabs) + "</div>"
     if tracker and (tracker_align or "").strip().lower() == "right":  # the section label in the top-right corner
-        trk = trk.replace("<div class='trk'>", "<div class='trk trk-r'>")
+        trk = trk.replace("<div class='trk", "<div class='trk trk-r", 1)
     stp = f"<div class='stamp'>{esc(stamp)}</div>" if stamp else ""
     t_css = " style='top:44px'" if tracker and "trk-r" not in trk else ""
     # 'Note: x | ¹ y | ² z': each part its own line (a note, then numbered footnotes), as kept slides set them
@@ -127,7 +137,10 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     # title-style: band = a full-width dark band behind the title (kept slides' dark header); rule = a thin accent rule
     # under it. Both are plain boxes, so they stay editable shapes on export.
     ts, deco, cls = (title_style or "").strip().lower(), "", ""
-    if ts not in ("", "band", "rule", "band+rule"):
+    if ts == "soft":  # a light-grey band behind the title, ink text (kept slides' pale header)
+        deco, cls = f"<div class='tband' style='height:{(top or 112) - 14}px;background:{LIGHT}'></div>", " on-soft"
+        t_css += f" data-bg='{LIGHT}'"
+    if ts not in ("", "band", "rule", "band+rule", "soft"):
         import sys
         print(f"  TITLE-STYLE IGNORED: '{ts}' (band or rule)", file=sys.stderr)
     if ts in ("band", "band+rule"):
@@ -137,7 +150,8 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     elif ts == "rule":
         deco = f"<div class='trule' style='top:{(top or 112) - 12}px;background:{ACCENT}'></div>"
     if ts in ("band", "band+rule"):  # the band is a separate shape: tell the contrast lint what the header text sits on
-        trk = trk.replace("<div class='trk'>", f"<div class='trk' data-bg='{INK}'>")
+        if "trk-tabs" not in trk:
+            trk = re.sub(r"<div class='(trk[^']*)'>", rf"<div class='\1' data-bg='{INK}'>", trk, count=1)
         stp = stp.replace("<div class='stamp'>", f"<div class='stamp' data-bg='{INK}'>")
         t_css += f" data-bg='{INK}'"
     # source-style: band = a light tinted strip across the slide foot carrying the source and page number
@@ -489,7 +503,7 @@ def screenshot(html, out_png, chrome=None, width=1720, height=530):
 
 
 # ---------------------------------------------------------------- shared drawing pieces for vault devices (Dec 2026)
-def icon_slot(x, y, size, name="", shape="square"):
+def icon_slot(x, y, size, name="", shape="square", fill=None, stroke=None, ink=None):
     """A placeholder where the original slide has an icon: a pale rounded square with the icon's name, drawn from
     plain shapes so PowerPoint/Canva show it as an editable box. A later 'add visuals' step swaps in real icons."""
     r = size / 2 if shape == "circle" else size * 0.18  # circle: the round icon badges kept slides use
@@ -502,8 +516,8 @@ def icon_slot(x, y, size, name="", shape="square"):
             fs, keep = 7, max(1, int(room / (0.56 * 7)) - 1)
             lab = esc(str(name)[:keep]) + "…"
     return (f"<g class='icon-slot' data-icon='{esc(str(name))}'><rect x='{x:.1f}' y='{y:.1f}' width='{size:.1f}' height='{size:.1f}' rx='{r:.1f}' "
-            f"fill='{SOFT}' stroke='{ACCENT}' stroke-width='1.2' stroke-dasharray='3 2'/>"
-            + (f"<text x='{x + size / 2:.1f}' y='{y + size / 2 + fs * 0.35:.1f}' font-size='{fs:.0f}' fill='{ACCENT_TEXT}' "
+            f"fill='{fill or SOFT}' stroke='{stroke or ACCENT}' stroke-width='1.2' stroke-dasharray='3 2'/>"
+            + (f"<text x='{x + size / 2:.1f}' y='{y + size / 2 + fs * 0.35:.1f}' font-size='{fs:.0f}' fill='{ink or ACCENT_TEXT}' "
                f"text-anchor='middle'>{lab}</text>" if lab else "") + "</g>")
 
 

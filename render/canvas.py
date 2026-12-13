@@ -59,7 +59,7 @@ FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas 
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking", "open"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking", "open", "disc"}
 FLAGS = {"plain", "serif", "focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
@@ -872,7 +872,15 @@ def d_icon(cv, o, texts, focal):
     else:
         x, y, s, _ = cv.rect(o, "icon", square=True)
     name = texts[0] if texts else ""
-    _layer(cv, o).append(K.icon_slot(x, y, s, name, "circle" if o.get("circle") or o.get("shape") == "circle" else "square"))
+    if o.get("disc"):  # disc=good: a filled disc with the icon slot over it (kept slides' icons on coloured discs)
+        import theme
+        dc = colour(o["disc"])
+        on = K.PAPER if theme.contrast(K.PAPER, dc) >= 3 else K.INK
+        _layer(cv, o).append(f"<circle cx='{x + s / 2:.1f}' cy='{y + s / 2:.1f}' r='{s / 2:.1f}' fill='{dc}'/>")
+        inset = s * 0.18
+        _layer(cv, o).append(K.icon_slot(x + inset, y + inset, s - 2 * inset, name, "circle", fill="none", stroke=on, ink=on))
+    else:
+        _layer(cv, o).append(K.icon_slot(x, y, s, name, "circle" if o.get("circle") or o.get("shape") == "circle" else "square"))
     cv.check_in(f"icon '{name}'", x, y, s, s)
     if "id" in o:
         cv.rects[o["id"]] = (x, y, s, s)
