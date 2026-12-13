@@ -59,7 +59,7 @@ FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas 
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking", "open", "disc", "bullet"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking", "open", "disc", "bullet", "hatch"}
 FLAGS = {"plain", "serif", "focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
@@ -432,12 +432,14 @@ def _grad(o, default_light):
 
 
 
-def _hatch(cv, fill):
-    """A diagonal-stripe fill (forecasts, estimates): an SVG pattern on screen, a PowerPoint pattern fill on export."""
+def _hatch(cv, fill, fine=False):
+    """A diagonal-stripe fill (forecasts, estimates): an SVG pattern on screen, a PowerPoint pattern fill on export.
+    hatch=fine: thin pale stripes packed close (a texture behind text, as kept slides' header cells)."""
     gid = f"cvh{next(_IDS)}"
-    return (f"<defs><pattern id='{gid}' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'>"
-            f"<rect width='6' height='6' fill='{K.PAPER}'/><line x1='0' y1='0' x2='0' y2='6' stroke='{fill}' stroke-width='2.5'/>"
-            f"</pattern></defs>", f"url(#{gid})", f" data-hatch='{fill},{K.PAPER}'")
+    n, sw, ink = (4, 0.8, _tint(fill, 0.45)) if fine else (6, 2.5, fill)
+    return (f"<defs><pattern id='{gid}' width='{n}' height='{n}' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'>"
+            f"<rect width='{n}' height='{n}' fill='{K.PAPER}'/><line x1='0' y1='0' x2='0' y2='{n}' stroke='{ink}' stroke-width='{sw}'/>"
+            f"</pattern></defs>", f"url(#{gid})", f" data-hatch='{ink},{K.PAPER}{',fine' if fine else ''}'")
 
 
 def d_polygon(cv, o, texts, focal):
@@ -451,7 +453,7 @@ def d_polygon(cv, o, texts, focal):
         st += " stroke-dasharray='0.1 3.5' stroke-linecap='round'" if o.get("dot") else " stroke-dasharray='5 4'"
     P = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
     if o.get("hatch") and fill:
-        defs, url, data = _hatch(cv, fill)
+        defs, url, data = _hatch(cv, fill, str(o["hatch"]).lower() == "fine")
         _layer(cv, o).append(f"{defs}<polygon points='{P}' fill='{url}'{data}{st}/>")
     elif o.get("gradient") and fill:  # gradient=lr|rl|tb|bt: a smooth shade across the shape (funnels, swooshes)
         g, k = _grad(o, 0.25)
@@ -474,7 +476,7 @@ def d_box(cv, o, texts, focal):
     if "bottom" in str(o.get("bleed", "")):  # the source line must not straddle a panel run to the bottom edge
         BLEED_BOTTOM.append((bx, bx + bbw, cv.w))
     if o.get("hatch"):  # a hatched box is an SVG shape (a pattern fill), drawn under the text
-        defs, url, data = _hatch(cv, colour(o.get("fill"), "grey"))
+        defs, url, data = _hatch(cv, colour(o.get("fill"), "grey"), str(o["hatch"]).lower() == "fine")
         cv.under.append(f"{defs}<polygon points='{bx:.1f},{by:.1f} {bx + bbw:.1f},{by:.1f} {bx + bbw:.1f},{by + bbh:.1f} "
                         f"{bx:.1f},{by + bbh:.1f}' fill='{url}'{data}/>")
         o = dict(o, fill="none")

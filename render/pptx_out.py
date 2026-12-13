@@ -552,9 +552,9 @@ def write(slides, measured, out_path, base, default_font="Arial"):
                 shp = fb.convert_to_shape()
                 if it.get("hatch"):  # diagonal stripes: a PowerPoint pattern fill (foreground stripes on the background)
                     from pptx.enum.dml import MSO_PATTERN
-                    fg, bg = it["hatch"].split(",")
+                    fg, bg, *fine = it["hatch"].split(",")
                     shp.fill.patterned()
-                    shp.fill.pattern = MSO_PATTERN.WIDE_UPWARD_DIAGONAL
+                    shp.fill.pattern = MSO_PATTERN.LIGHT_UPWARD_DIAGONAL if fine else MSO_PATTERN.WIDE_UPWARD_DIAGONAL
                     shp.fill.fore_color.rgb, shp.fill.back_color.rgb = _rgb(fg), _rgb(bg)
                 elif it.get("grad"):  # a linear gradient stays a gradient fill PowerPoint can edit
                     c0, c1, ang = it["grad"].split(",")

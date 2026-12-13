@@ -309,6 +309,12 @@ ok(f"stop-color='{canvas.colour('red')}'" in c, "curve gradient=lr:red,good")
 _sr = _R.slide_html(_ps("## Slide 1\ntitle: t\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: Sources: IMF; World Bank\n")[0], 1)
 ok("<b>Sources:</b> IMF" in _sr and "Source: Sources" not in _sr, "source keeps 'Sources:'")
 
+# 31. hatch=fine: thin pale stripes, packed close; plain hatch unchanged.
+c, _ = draw(["box: x=0 y=0 w=40 h=20 fill=accent hatch=fine | Header"])
+ok("stroke-width='0.8'" in c and ",fine'" in c, "hatch=fine draws thin stripes")
+c, _ = draw(["box: x=0 y=0 w=40 h=20 fill=accent hatch | Header"])
+ok("stroke-width='2.5'" in c and ",fine'" not in c, "plain hatch unchanged")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 
