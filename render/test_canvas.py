@@ -263,6 +263,10 @@ ok(_K._lab("Notes. Rounded", 0) == "<b>Notes.</b> Rounded" and "<sup" in _K._lab
 c, _ = draw(["box: x=0 y=0 w=30 h=40 fill=accent gradient=tb round | Concentrate", "text: x=40 y=0 w=40 tracking=0.25 | FURTHER INFO"])
 ok("linearGradient" in c and "data-grad=" in c and "letter-spacing:0.25em" in c, "box gradient=tb; text tracking=")
 
+# 21. Polygon gradient (a funnel band shading smoothly).
+c, _ = draw(["polygon: points=0,0 50,0 40,30 10,30 fill=good gradient=tb"])
+ok("linearGradient" in c and "<polygon" in c and "data-grad=" in c, "polygon gradient=tb")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

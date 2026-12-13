@@ -413,7 +413,7 @@ def _hatch(cv, fill):
 
 
 def d_polygon(cv, o, texts, focal):
-    """polygon: points=x,y x,y x,y ... fill= [stroke=] [opacity=] [hatch]: any filled shape (wedge, funnel, banner)."""
+    """polygon: points=x,y x,y x,y ... fill= [stroke=] [opacity=] [hatch] [gradient=lr|rl|tb|bt]: any filled shape (wedge, funnel, banner)."""
     pts = _points(cv, o, "polygon")
     if len(pts) < 3:
         raise SpecError("canvas: a polygon needs at least three points")
@@ -425,6 +425,18 @@ def d_polygon(cv, o, texts, focal):
     if o.get("hatch") and fill:
         defs, url, data = _hatch(cv, fill)
         _layer(cv, o).append(f"{defs}<polygon points='{P}' fill='{url}'{data}{st}/>")
+    elif o.get("gradient") and fill:  # gradient=lr|rl|tb|bt: a smooth shade across the shape (funnels, swooshes)
+        g = str(o["gradient"]).lower()
+        if g not in ("lr", "rl", "tb", "bt"):
+            raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt)")
+        c0, c1 = _tint(fill, 0.25), fill
+        if g in ("rl", "bt"):
+            c0, c1 = c1, c0
+        gid = f"cvg{next(_IDS)}"
+        x2, y2 = ("1", "0") if g in ("lr", "rl") else ("0", "1")
+        _layer(cv, o).append(f"<defs><linearGradient id='{gid}' x1='0' y1='0' x2='{x2}' y2='{y2}'><stop offset='0' stop-color='{c0}'/>"
+                             f"<stop offset='1' stop-color='{c1}'/></linearGradient></defs><polygon points='{P}' fill='url(#{gid})' "
+                             f"data-grad='{c0},{c1},{0 if x2 == '1' else 90}'{st}/>")
     else:
         _layer(cv, o).append(f"<polygon points='{P}' fill='{fill or 'none'}'{_op(o) if fill else ''}{st}/>")
     xs, ys = [q[0] for q in pts], [q[1] for q in pts]
