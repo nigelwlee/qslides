@@ -319,6 +319,10 @@ ok("stroke-width='2.5'" in c and ",fine'" not in c, "plain hatch unchanged")
 _np = _R.slide_html(_ps("## Slide 1\ntitle: t\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nfootnote: Note: pp = percentage point\nfootnote-style: plain\n")[0], 1)
 ok("Note: pp = percentage point" in _np, "plain footnote keeps 'Note:'")
 
+# 33. bleed=page: an image slot (or box) runs to every slide edge, a full-bleed background.
+c, w_ = draw(["image: x=0 y=0 w=100 h=100 bleed=page plain | artwork"])
+ok("data-image-slot='artwork'" in c and "left:-" in c and "OFF-GRID" not in w_, "bleed=page full-slide slot")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

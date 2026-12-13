@@ -406,11 +406,14 @@ def _bleed(o, x, y, w, h, cv):
             h = cv.h + FRAME["bottom"] - y
         elif side == "top":
             h, y = h + y + FRAME["top"], -FRAME["top"]
+        elif side == "page":  # the whole slide, edge to edge: a full-bleed background picture or colour field
+            pg = FRAME.get("page", FRAME["top"])
+            x, y, w, h = -FRAME["left"], -pg, cv.w + FRAME["left"] + FRAME["right"], cv.h + pg + FRAME["bottom"]
         elif side == "page-top":  # up to the slide's top edge; the title then stops short of this panel
             h, y = h + y + FRAME.get("page", FRAME["top"]), -FRAME.get("page", FRAME["top"])
             BLEED_TOP.append((x, x + w, cv.w))
         else:
-            raise SpecError(f"canvas: bleed={side} (left, right, top, page-top or bottom)")
+            raise SpecError(f"canvas: bleed={side} (left, right, top, page-top, bottom or page)")
     return x, y, w, h
 
 
@@ -1024,6 +1027,7 @@ def d_image(cv, o, texts, focal):
     built as objects first, pictures added last). Draws a light box with a dashed edge, marked data-image-slot."""
     x, y = cv.X(_f(o, "x", "image"), o), cv.Y(_f(o, "y", "image"), o)
     w, h = cv.W(_f(o, "w", "image")), cv.H(_f(o, "h", "image"))
+    cv.check_in("image", x, y, w, h)  # the grid rect, as for boxes: a bled slot runs past it on purpose
     if o.get("bleed"):
         x, y, w, h = _bleed(o, x, y, w, h, cv)
     cap = texts[0] if texts else "image"
@@ -1032,7 +1036,6 @@ def d_image(cv, o, texts, focal):
     label = cap if o.get("plain") else f"Image: {cap}"  # plain: the caption alone (logo slots, small pictures)
     cv.texts.append(cv.text_div(x, y, w, h, [label], dict(o, role="small", align="center", valign="middle", color="muted"),
                                 K.LIGHT, False, first_bold=False))
-    cv.check_in("image", x, y, w, h)
 
 CALLOUT_STYLES = ("band", "rule", "bar")
 
