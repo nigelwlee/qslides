@@ -277,6 +277,12 @@ ok("class='tbadge'" in _bd and "left:72px" in _bd, "title-badge: a circled marke
 _ac = _R.slide_html(_ps("## Slide 1\ntitle: {accent:**HR transformation** |} GenAI frees HR time\ntracker: How to transform\ntracker-align: right\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
 ok("trk trk-r" in _ac and "HR transformation" in _ac and "{accent:" not in _ac, "accent title lead-in; tracker-align: right")
 
+# 24. Two-colour gradient; a box open at the top; an accent title run on a dark band is lightened.
+c, _ = draw(["polygon: points=0,0 50,0 40,30 10,30 fill=good gradient=lr:warn,good", "box: x=60 y=0 w=30 h=40 stroke=accent open=top | Focus"])
+ok(f"stop-color='{canvas.colour('warn')}'" in c and "border-top:none" in c, "gradient=lr:warn,good; box open=top")
+_ab = _R.slide_html(_ps("## Slide 1\ntitle: {accent:**Upskilling** |} rest\ntitle-style: band\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
+ok(canvas._tint_on_dark() in _ab, "accent title run on a dark band reads (accent-bright)")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

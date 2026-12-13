@@ -152,7 +152,11 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
         t_html = re.sub(r"\*\*(.+?)\*\*", r"<b style='font-weight:700'>\1</b>", esc(title_runs or title))
         t_html = re.sub(r"\{muted:(.+?)\}", rf"<span style='color:{MUTED}'>\1</span>", t_html)
         # {accent:...}: a lead-in in the accent ('HR transformation |' before the claim), as kept slides set one
-        t_html = re.sub(r"\{accent:(.+?)\}", rf"<span style='color:{ACCENT_TEXT}'>\1</span>", t_html)
+        acc = ACCENT_TEXT
+        if ts in ("band", "band+rule"):  # on the dark title band the accent is lightened until it reads (4.5:1)
+            import canvas as _cv
+            acc = _cv._tint_on_dark()
+        t_html = re.sub(r"\{accent:(.+?)\}", rf"<span style='color:{acc}'>\1</span>", t_html)
         if title_runs:
             t_css += " data-light='1'"
     if (title_weight or "").strip().lower() == "light" and "data-light" not in t_css:  # a fully light title

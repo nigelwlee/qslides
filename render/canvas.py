@@ -29,7 +29,7 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
     never a saturated filled box: band = light fill no border, rule = thin accent rule above, bar = accent bar at left)
 
 More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
-slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve, box and polygon `gradient=lr|rl|tb|bt` (box/polygon also `:0.6`, the light end's strength); text `tracking=0.2` (letter-spaced caps);
+slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve, box and polygon `gradient=lr|rl|tb|bt` (box/polygon also `:0.6`, the light end's strength, or `:warn,good`, two colours); box `open=top` (a bracket-like box, one side open); text `tracking=0.2` (letter-spaced caps);
 line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
@@ -59,7 +59,7 @@ FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas 
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking", "open"}
 FLAGS = {"plain", "serif", "focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
@@ -409,11 +409,14 @@ def _grad(o, default_light):
     g = str(o["gradient"]).lower()
     d, _, k = g.partition(":")
     if d not in ("lr", "rl", "tb", "bt"):
-        raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt, optionally :0.6 for the light end)")
+        raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt, optionally :0.6 for the light end, or :warn,good)")
+    if "," in k:  # two colours: gradient=lr:warn,good blends one role colour into another
+        a, b = (c.strip() for c in k.split(",", 1))
+        return d, (colour(a), colour(b))
     try:
         k = min(1.0, max(0.0, float(k))) if k else default_light
     except ValueError:
-        raise SpecError(f"canvas: gradient={g}: the light end after ':' is a number from 0 to 1")
+        raise SpecError(f"canvas: gradient={g}: after ':' a number from 0 to 1, or two colours (warn,good)")
     return d, k
 
 
@@ -441,7 +444,7 @@ def d_polygon(cv, o, texts, focal):
         _layer(cv, o).append(f"{defs}<polygon points='{P}' fill='{url}'{data}{st}/>")
     elif o.get("gradient") and fill:  # gradient=lr|rl|tb|bt: a smooth shade across the shape (funnels, swooshes)
         g, k = _grad(o, 0.25)
-        c0, c1 = _tint(fill, k), fill
+        c0, c1 = k if isinstance(k, tuple) else (_tint(fill, k), fill)
         if g in ("rl", "bt"):
             c0, c1 = c1, c0
         gid = f"cvg{next(_IDS)}"
@@ -467,7 +470,7 @@ def d_box(cv, o, texts, focal):
     if o.get("gradient"):  # gradient=lr|rl|tb|bt: pale to full shade of the fill; an SVG rect, a gradient fill in PowerPoint
         g, k = _grad(o, 0.65)
         full = colour(o.get("fill"), "accent")
-        c0, c1 = _tint(full, k), full  # a rich shade to the full colour, as kept slides' process boxes
+        c0, c1 = k if isinstance(k, tuple) else (_tint(full, k), full)  # a rich shade to the full colour, as kept slides' process boxes
         if g in ("rl", "bt"):
             c0, c1 = c1, c0
         gid = f"cvg{next(_IDS)}"
@@ -488,8 +491,16 @@ def d_box(cv, o, texts, focal):
     pad = float(o.get("pad", 8 if (fill or stroke) else 0))
     rad = float(o["radius"]) if "radius" in o else (8 if o.get("round") else K.RADIUS)
     border = f"border:{sw:g}px {'dashed' if o.get('dash') else 'solid'} {stroke};" if stroke else ""
+    if o.get("open"):  # open=top|bottom|left|right: a bracket-like box with one side left open, rounded opposite it
+        side = str(o["open"]).lower()
+        if side not in ("top", "bottom", "left", "right"):
+            raise SpecError(f"canvas: open={side} (top, bottom, left or right)")
+        border += f"border-{side}:none;"
+        corners = {"top": f"0 0 {rad:g}px {rad:g}px", "bottom": f"{rad:g}px {rad:g}px 0 0",
+                   "left": f"0 {rad:g}px {rad:g}px 0", "right": f"{rad:g}px 0 0 {rad:g}px"}[side]
+        border += f"border-radius:{corners};"
     cv.boxes.append(f"<div{' class=\'bleed\'' if o.get('bleed') else ''} style='position:absolute;left:{bx:.1f}px;top:{by:.1f}px;width:{bbw:.1f}px;height:{bbh:.1f}px;"
-                    f"background:{_rgba(fill, o) if fill else 'transparent'};{border}border-radius:{rad:g}px'></div>")
+                    f"background:{_rgba(fill, o) if fill else 'transparent'};border-radius:{rad:g}px;{border}'></div>")
     cv.check_in(f"box '{_plain(texts[0])[:30] if texts else o.get('id', '')}'", x, y, bw, bh)
     if "id" in o:
         cv.rects[o["id"]] = (x, y, bw, bh)
