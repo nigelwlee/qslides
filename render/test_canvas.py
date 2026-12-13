@@ -301,6 +301,10 @@ ok("trk-pills" in _pl and "Image: Acme" not in _pl and "Acme logo" in _pl, "trac
 c, _ = draw(["text: x=0 y=0 w=50 bullet=accent | • First point | • Second point"])
 ok(f"<span style='color:{canvas.colour('accent')}'>•</span>" in c, "bullet=accent colours the marker only")
 
+# 29. A curve area blending two colours (a red-to-green adoption curve).
+c, _ = draw(["curve: points=0,30 50,10 100,0 fill=good gradient=lr:red,good"])
+ok(f"stop-color='{canvas.colour('red')}'" in c, "curve gradient=lr:red,good")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

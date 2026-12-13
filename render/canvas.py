@@ -816,11 +816,9 @@ def d_curve(cv, o, texts, focal):
             base = max(y for _, y in pts)
         area = f"{path} L{pts[-1][0]:.1f},{base:.1f} L{pts[0][0]:.1f},{base:.1f} Z"
         if o.get("gradient"):  # gradient=lr|rl|tb|bt: pale to full shade of the fill, as kept slides fill an S-curve
-            g = str(o["gradient"]).lower()
-            if g not in ("lr", "rl", "tb", "bt"):
-                raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt)")
+            g, k = _grad(o, None)
             full = colour(o["fill"])
-            c0, c1 = _tint(full, 0.08), _tint(full, 0.6)
+            c0, c1 = k if isinstance(k, tuple) else ((_tint(full, 0.08), _tint(full, 0.6)) if k is None else (_tint(full, k), full))
             if g in ("rl", "bt"):
                 c0, c1 = c1, c0
             gid = f"cvg{next(_IDS)}"
