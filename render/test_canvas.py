@@ -297,6 +297,10 @@ ok(len(set(_g)) == 4 and canvas.colour("scale2-4") == canvas.scale_step(2, 4), "
 _pl = _R.slide_html(_ps("## Slide 1\ntitle: t\ntracker: 01 Growth | [03 Digital]\ntracker-style: pill\npattern: canvas\nvisual:\n  - image: x=0 y=0 w=20 h=20 plain | Acme logo\nsource: s\n")[0], 1)
 ok("trk-pills" in _pl and "Image: Acme" not in _pl and "Acme logo" in _pl, "tracker-style: pill; image plain caption")
 
+# 28. Accent bullet markers.
+c, _ = draw(["text: x=0 y=0 w=50 bullet=accent | • First point | • Second point"])
+ok(f"<span style='color:{canvas.colour('accent')}'>•</span>" in c, "bullet=accent colours the marker only")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

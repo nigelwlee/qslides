@@ -29,7 +29,7 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
     never a saturated filled box: band = light fill no border, rule = thin accent rule above, bar = accent bar at left)
 
 More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
-slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve, box and polygon `gradient=lr|rl|tb|bt` (box/polygon also `:0.6`, the light end's strength, or `:warn,good`, two colours); box `open=top` (a bracket-like box, one side open); text `tracking=0.2` (letter-spaced caps);
+slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve, box and polygon `gradient=lr|rl|tb|bt` (box/polygon also `:0.6`, the light end's strength, or `:warn,good`, two colours); box `open=top` (a bracket-like box, one side open); text `tracking=0.2` (letter-spaced caps), `bullet=accent` (coloured '• ' markers);
 line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
@@ -59,7 +59,7 @@ FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas 
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking", "open", "disc"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking", "open", "disc", "bullet"}
 FLAGS = {"plain", "serif", "focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
@@ -363,9 +363,12 @@ class Canvas:
                 style += f";letter-spacing:{float(o['tracking']):g}em"
             if o.get("serif"):  # a display serif for big numbers and lead-ins, as kept slides set them
                 style += f";font-family:{K.SERIF}"
+            body = _rich(t, emph)
             if re.match(r"^[•–\-▪] ", t):  # a bullet line hangs its wrap under the text, not under the bullet
                 style += ";padding-left:.62em;text-indent:-.62em"
-            rows.append(f"<div style='{style}'>{_rich(t, emph)}</div>")
+                if o.get("bullet"):  # bullet=accent: the marker alone in a colour (kept slides' accent dots)
+                    body = f"<span style='color:{colour(o['bullet'])}'>{body[0]}</span>{body[1:]}"
+            rows.append(f"<div style='{style}'>{body}</div>")
         hcss = f"height:{h:.1f}px;" if h is not None else ""
         ai = {"left": "flex-start", "center": "center", "right": "flex-end"}[align]  # each line's box hugs its text
         bg = f" data-bg='{fill}'" if fill else ""  # the shape under this text, for the contrast lint (it is drawn separately)
