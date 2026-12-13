@@ -26,7 +26,7 @@ DEFAULT = {
     "on_accent": "#FFFFFF",
     "red": "#B91C1C",      # genuine negatives only
     "good": "#15803D",     # status green (traffic-light states only)
-    "warn": "#B45309",     # status amber (traffic-light states only)
+    "warn": "#CA8A04",     # status yellow-amber (traffic-light states only)
     "accent2": "#0F766E",  # optional second brand hue: a second category family on a copied slide, never a second so-what
     "soft": "#EEF2FF",     # light tint of the accent for focal fills
     "font": "Arial, Helvetica, sans-serif",
