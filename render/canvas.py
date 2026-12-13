@@ -35,7 +35,7 @@ line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category
 family the original colours apart) and red-tint (a pale negative zone); good / good-tint / warn / warn-tint (status:
-traffic-light states only, never a series colour); scale2-5 (step 2 of 5 evenly spaced shades, for impact keys). Type roles: head 20 bold, body 16, small 14, key 32 bold.
+traffic-light states only, never a series colour); scale2-5 (step 2 of 5 evenly spaced shades, for impact keys); accent-bright (accent text that reads on ink panels). Type roles: head 20 bold, body 16, small 14, key 32 bold.
 `focal` marks the one focal element (accent outline / accent text). Text that won't fit its box, and objects
 that leave the canvas, are reported on stderr. A malformed object raises SpecError.
 """
@@ -175,12 +175,22 @@ def colour(name, default=None):
              "accent-text": K.ACCENT_TEXT, "soft": K.SOFT, "paper": K.PAPER, "white": K.PAPER, "red": K.RED,
              "on-accent": K.ON_ACCENT, "tint": _tint(K.ACCENT, 0.55), "none": None,
              "accent2": K.ACCENT2, "tint2": _tint(K.ACCENT2, 0.55), "red-tint": _tint(K.RED, 0.2),
-             "good": K.GOOD, "good-tint": _tint(K.GOOD, 0.25), "warn": K.WARN, "warn-tint": _tint(K.WARN, 0.3)}
+             "accent-bright": _tint_on_dark(), "good": K.GOOD, "good-tint": _tint(K.GOOD, 0.25), "warn": K.WARN, "warn-tint": _tint(K.WARN, 0.3)}
     if n not in table:
         raise SpecError(f"canvas: colour '{name}' is not a theme role ({', '.join(table)})")
     return table[n]
 
 
+
+
+def _tint_on_dark():
+    """The accent lightened until it reads on the ink panel (4.5:1): accent-coloured headings on dark fills."""
+    import theme
+    for t in [x / 20 for x in range(20, 0, -1)]:
+        c = _tint(K.ACCENT, t)
+        if theme.contrast(c, K.INK) >= 4.5:
+            return c
+    return K.PAPER
 
 def scale_step(k, of):
     """Step k of an evenly spaced accent scale: from the accent darkened 45% to the accent at 18% on white, spaced

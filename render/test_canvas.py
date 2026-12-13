@@ -227,6 +227,14 @@ ok("Georgia" in c, "serif flag sets the display serif")
 _g = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-style: band+rule\npage-number: 18\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
 ok("class='tband'" in _g and "class='trule'" in _g and "<div class='pg'>18</div>" in _g, "band+rule header; page-number: 18")
 
+# 16. Icon labels fit their slot; accent-bright reads on ink.
+import slidekit as _K  # noqa: E402
+_ic = _K.icon_slot(0, 0, 30, "touchscreen", "circle")
+_fs = float(re.search(r"font-size='([\d.]+)'", _ic).group(1))
+ok(_fs * 0.56 * len("touchscreen") <= 30 * 0.75, f"a long icon label shrinks inside a circle slot ({_fs}px)")
+import theme as _T  # noqa: E402
+ok(_T.contrast(canvas.colour("accent-bright"), _K.INK) >= 4.5, "accent-bright passes contrast on ink")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 
