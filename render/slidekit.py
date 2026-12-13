@@ -82,15 +82,25 @@ def page(before, after):
 
 
 
-def _lab(part, i):
-    """A footnote line: a leading 'Label:' (Note:, SLA:, Sources:) set in bold; the first unlabelled line gets 'Note:'."""
-    m = re.match(r"^([A-Z][A-Za-z ]{0,18}):\s*(.*)$", part)
-    if m:
-        return f"<b>{esc(m.group(1))}:</b> {esc(m.group(2))}"
-    numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^\d{1,2}[.)]\s", part)  # a numbered footnote keeps its own number
-    return esc(part) if i or numbered else f"<b>Note:</b> {esc(part)}"
+def _sup(html):
+    """{sup:1} in a footnote: a superscript marker."""
+    return re.sub(r"\{sup:(.+?)\}", r"<sup style='font-size:0.7em'>\1</sup>", html)
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer=""):
+
+def _lab(part, i, plain=False):
+    """A footnote line: a leading 'Label:' (Note:, SLA:, Sources:) or 'Notes.' / 'Source.' set in bold; the first
+    unlabelled line gets 'Note:'. plain (footnote-style: plain): printed as written, no bold and no added label."""
+    if plain:
+        return _sup(esc(part))
+    m = re.match(r"^([A-Z][A-Za-z ]{0,18}):\s*(.*)$", part) or re.match(r"^(Notes?|Sources?)(\.)\s*(.*)$", part)
+    if m and m.lastindex == 3:  # 'Notes.' as the original prints it
+        return f"<b>{esc(m.group(1))}.</b> {_sup(esc(m.group(3)))}"
+    if m:
+        return f"<b>{esc(m.group(1))}:</b> {_sup(esc(m.group(2)))}"
+    numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^(\d{1,2}[.)]\s|\{sup:)", part)  # a numbered footnote keeps its own number
+    return _sup(esc(part)) if i or numbered else f"<b>Note:</b> {_sup(esc(part))}"
+
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer="", footnote_style=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -104,7 +114,8 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     t_css = " style='top:44px'" if tracker else ""
     # 'Note: x | ¹ y | ² z': each part its own line (a note, then numbered footnotes), as kept slides set them
     parts = [p_.strip() for p_ in footnote.removeprefix("Note:").split(" | ") if p_.strip()] if footnote else []
-    note = "".join(f"<div class='note'>{_lab(p_, i)}</div>"
+    plain_fn = (footnote_style or "").strip().lower() == "plain"
+    note = "".join(f"<div class='note'>{_lab(p_, i, plain_fn)}</div>"
                    for i, p_ in enumerate(parts))
     src_html = (f"<div class='src'><div class='note'><b>Source:</b> {esc(source)}</div>{note}</div>" if source else f"<div class='src'>{note}</div>")
     # title-style: band = a full-width dark band behind the title (kept slides' dark header); rule = a thin accent rule

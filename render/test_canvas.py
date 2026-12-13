@@ -255,6 +255,10 @@ source: s
 """)[0], 1)
 ok("<div class='t' style='left:" in _lp and "<div class='ftr' style='left:" in _lp, "left page-top panel: title and footer beside it")
 
+# 19. Footnotes: 'Notes.' kept as printed, {sup:1} markers, and footnote-style plain.
+ok(_K._lab("Notes. Rounded", 0) == "<b>Notes.</b> Rounded" and "<sup" in _K._lab("{sup:1} US only", 0)
+   and _K._lab("Note: x", 0, True) == "Note: x", "footnote labels as the original prints them")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 
