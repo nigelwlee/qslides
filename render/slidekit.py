@@ -37,6 +37,9 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good {{ font-family: {FONT}; color: {INK}; font-variant-numeric: tabular-nums; }}
 .good .t {{ position: absolute; left: 36px; right: 36px; top: 26px;
             font-size: 22px; font-weight: 700; line-height: 1.25; }}
+.good .tbadge {{ position: absolute; left: 36px; width: 26px; height: 26px; border: 2px solid {ACCENT}; border-radius: 50%;
+                 box-sizing: border-box; color: {ACCENT}; font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; }}
+.good.on-band .tbadge {{ color: #FFFFFF; border-color: #FFFFFF; }}
 .good .sub {{ display: block; font-size: 16px; font-weight: 400; line-height: 1.3; color: {MUTED}; margin-top: 6px; }}
 .good .sub .ct {{ display: block; font-weight: 700; color: {INK}; margin-top: 4px; }}
 .good .sub .un {{ display: block; font-size: 14px; color: {MUTED}; }}
@@ -100,7 +103,7 @@ def _lab(part, i, plain=False):
     numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^(\d{1,2}[.)]\s|\{sup:)", part)  # a numbered footnote keeps its own number
     return _sup(esc(part)) if i or numbered else f"<b>Note:</b> {_sup(esc(part))}"
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer="", footnote_style=""):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer="", footnote_style="", title_badge=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -159,6 +162,11 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     if footer:  # the original's running footer (report name, firm, date), small along the slide foot
         deco += f"<div class='ftr'>{esc(footer)}</div>"
         cls += " has-ftr"
+    if title_badge:  # a circled step number or letter before the title (kept slides' 'section 6' / 'A' marker)
+        ttop = 44 if tracker else 26
+        bg_ = f" data-bg='{INK}'" if ts in ("band", "band+rule") else ""
+        deco += (f"<div class='tbadge'{bg_} style='top:{ttop + 1}px'>{esc(title_badge.strip()[:3])}</div>")
+        t_css = (t_css.replace("style='", "style='left:72px;", 1) if "style='" in t_css else t_css + " style='left:72px'")
     return (f"<div class='panel good{cls}'>{deco}{trk}{stp}<div class='t'{t_css}>{t_html}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div>{src_html}"
             f"<div class='pg'>{pg}</div></div>")

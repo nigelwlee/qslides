@@ -267,6 +267,12 @@ ok("linearGradient" in c and "data-grad=" in c and "letter-spacing:0.25em" in c,
 c, _ = draw(["polygon: points=0,0 50,0 40,30 10,30 fill=good gradient=tb"])
 ok("linearGradient" in c and "<polygon" in c and "data-grad=" in c, "polygon gradient=tb")
 
+# 22. Gradient light-end strength; a circled title badge.
+c, _ = draw(["polygon: points=0,0 50,0 40,30 10,30 fill=good gradient=lr:0.6"])
+ok(f"stop-color='{canvas._tint(canvas.colour('good'), 0.6)}'" in c, "gradient=lr:0.6 sets the light end")
+_bd = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-badge: 6\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
+ok("class='tbadge'" in _bd and "left:72px" in _bd, "title-badge: a circled marker before the title")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

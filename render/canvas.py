@@ -29,7 +29,7 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
     never a saturated filled box: band = light fill no border, rule = thin accent rule above, bar = accent bar at left)
 
 More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
-slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve and box `gradient=lr|rl|tb|bt`; text `tracking=0.2` (letter-spaced caps);
+slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve, box and polygon `gradient=lr|rl|tb|bt` (box/polygon also `:0.6`, the light end's strength); text `tracking=0.2` (letter-spaced caps);
 line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
@@ -404,6 +404,20 @@ def _bleed(o, x, y, w, h, cv):
 
 
 
+def _grad(o, default_light):
+    """gradient=lr|rl|tb|bt[:0.6]: the direction, and how strong the light end is (0 = white, 1 = the full fill)."""
+    g = str(o["gradient"]).lower()
+    d, _, k = g.partition(":")
+    if d not in ("lr", "rl", "tb", "bt"):
+        raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt, optionally :0.6 for the light end)")
+    try:
+        k = min(1.0, max(0.0, float(k))) if k else default_light
+    except ValueError:
+        raise SpecError(f"canvas: gradient={g}: the light end after ':' is a number from 0 to 1")
+    return d, k
+
+
+
 def _hatch(cv, fill):
     """A diagonal-stripe fill (forecasts, estimates): an SVG pattern on screen, a PowerPoint pattern fill on export."""
     gid = f"cvh{next(_IDS)}"
@@ -426,10 +440,8 @@ def d_polygon(cv, o, texts, focal):
         defs, url, data = _hatch(cv, fill)
         _layer(cv, o).append(f"{defs}<polygon points='{P}' fill='{url}'{data}{st}/>")
     elif o.get("gradient") and fill:  # gradient=lr|rl|tb|bt: a smooth shade across the shape (funnels, swooshes)
-        g = str(o["gradient"]).lower()
-        if g not in ("lr", "rl", "tb", "bt"):
-            raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt)")
-        c0, c1 = _tint(fill, 0.25), fill
+        g, k = _grad(o, 0.25)
+        c0, c1 = _tint(fill, k), fill
         if g in ("rl", "bt"):
             c0, c1 = c1, c0
         gid = f"cvg{next(_IDS)}"
@@ -453,11 +465,9 @@ def d_box(cv, o, texts, focal):
                         f"{bx:.1f},{by + bbh:.1f}' fill='{url}'{data}/>")
         o = dict(o, fill="none")
     if o.get("gradient"):  # gradient=lr|rl|tb|bt: pale to full shade of the fill; an SVG rect, a gradient fill in PowerPoint
-        g = str(o["gradient"]).lower()
-        if g not in ("lr", "rl", "tb", "bt"):
-            raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt)")
+        g, k = _grad(o, 0.65)
         full = colour(o.get("fill"), "accent")
-        c0, c1 = _tint(full, 0.65), full  # a rich shade to the full colour, as kept slides' process boxes
+        c0, c1 = _tint(full, k), full  # a rich shade to the full colour, as kept slides' process boxes
         if g in ("rl", "bt"):
             c0, c1 = c1, c0
         gid = f"cvg{next(_IDS)}"
