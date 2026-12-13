@@ -135,7 +135,10 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     plain_fn = (footnote_style or "").strip().lower() == "plain"
     note = "".join(f"<div class='note'>{_lab(p_, i, plain_fn)}</div>"
                    for i, p_ in enumerate(parts))
-    src_html = (f"<div class='src'><div class='note'><b>Source:</b> {esc(source)}</div>{note}</div>" if source else f"<div class='src'>{note}</div>")
+    # the source keeps the label the original prints ('Sources:', 'Source.'), else 'Source:'
+    sm = re.match(r"^(Sources?)([:.])\s*(.*)$", source or "", re.S)
+    src_lab, source = (f"{sm.group(1)}{sm.group(2)}", sm.group(3)) if sm else ("Source:", source)
+    src_html = (f"<div class='src'><div class='note'><b>{src_lab}</b> {esc(source)}</div>{note}</div>" if source else f"<div class='src'>{note}</div>")
     # title-style: band = a full-width dark band behind the title (kept slides' dark header); rule = a thin accent rule
     # under it. Both are plain boxes, so they stay editable shapes on export.
     ts, deco, cls = (title_style or "").strip().lower(), "", ""
@@ -160,7 +163,7 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     if (source_style or "").strip().lower() == "band":
         deco += f"<div class='srcband' style='background:{SOFT}'></div>"
         cls += " src-band"
-        src_in = f"<div class='note'><b>Source:</b> {esc(source)}</div>" if source else ""
+        src_in = f"<div class='note'><b>{src_lab}</b> {esc(source)}</div>" if source else ""
         src_html = (f"<div class='fnotes'>{note}</div>" if note else "") + f"<div class='src' data-bg='{SOFT}'>{src_in}</div>"
     # a title with **bold** runs is set light, its runs bold; {muted:...} greys a clause (kept slides' two-tone titles)
     t_html = esc(title)

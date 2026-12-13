@@ -305,6 +305,10 @@ ok(f"<span style='color:{canvas.colour('accent')}'>•</span>" in c, "bullet=acc
 c, _ = draw(["curve: points=0,30 50,10 100,0 fill=good gradient=lr:red,good"])
 ok(f"stop-color='{canvas.colour('red')}'" in c, "curve gradient=lr:red,good")
 
+# 30. The source keeps the original's label ('Sources:').
+_sr = _R.slide_html(_ps("## Slide 1\ntitle: t\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: Sources: IMF; World Bank\n")[0], 1)
+ok("<b>Sources:</b> IMF" in _sr and "Source: Sources" not in _sr, "source keeps 'Sources:'")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 
