@@ -25,6 +25,8 @@ DEFAULT = {
     "accent": "#1D4ED8",   # the so-what, one meaning per deck
     "on_accent": "#FFFFFF",
     "red": "#B91C1C",      # genuine negatives only
+    "good": "#15803D",     # status green (traffic-light states only)
+    "warn": "#B45309",     # status amber (traffic-light states only)
     "accent2": "#0F766E",  # optional second brand hue: a second category family on a copied slide, never a second so-what
     "soft": "#EEF2FF",     # light tint of the accent for focal fills
     "font": "Arial, Helvetica, sans-serif",
@@ -90,7 +92,7 @@ def apply(t):
         vegalite = None
     names = {"INK": "ink", "MUTED": "muted", "GREY": "grey", "LIGHT": "light", "ACCENT": "accent",
              "RED": "red", "SOFT": "soft", "ON_ACCENT": "on_accent", "ACCENT_TEXT": "accent_text",
-             "PAPER": "paper", "BG": "bg", "ACCENT2": "accent2", "FONT": "font", "RADIUS": "radius", "PALE_ACCENT": "pale_accent"}
+             "PAPER": "paper", "BG": "bg", "ACCENT2": "accent2", "GOOD": "good", "WARN": "warn", "FONT": "font", "RADIUS": "radius", "PALE_ACCENT": "pale_accent"}
     for mod in (slidekit, patterns, vegalite):
         if mod is None:
             continue

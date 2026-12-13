@@ -213,6 +213,14 @@ ok(_f["title"].count("**") == 0 and "<b style='font-weight:700'>$3.2 trillion</b
 ok("t-small" in _fh and "no-pg" in _fh and "class='fnotes'" in _fh and _fh.index("fnotes") < _fh.index("class='src'"),
    "small title, page number off, footnotes above the source band")
 
+# 14. Status colours, an evenly spaced impact scale, and italic runs.
+c, _ = draw(["box: x=0 y=0 w=20 h=20 fill=good-tint | On track", "box: x=30 y=0 w=20 h=20 fill=warn | At risk",
+             "text: x=0 y=40 w=60 | Lever {italic:How we work} here"])
+ok(canvas.colour("good-tint") in c and canvas.colour("warn") in c and "<i>How we work</i>" in c, "status colours and italic runs")
+_sc = [canvas.colour(f"scale{k}-5") for k in range(1, 6)]
+_l = [sum(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in _sc]
+ok(all(b - a > 60 for a, b in zip(_l, _l[1:])), f"impact scale steps are evenly distinct ({_sc})")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

@@ -30,11 +30,12 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
 
 More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
 slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve `gradient=lr|rl|tb|bt`;
-line `dot` (dotted); icon `circle`; text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase.
+line `dot` (dotted); icon `circle`; text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category
-family the original colours apart) and red-tint (a pale negative zone). Type roles: head 20 bold, body 16, small 14, key 32 bold.
+family the original colours apart) and red-tint (a pale negative zone); good / good-tint / warn / warn-tint (status:
+traffic-light states only, never a series colour); scale2-5 (step 2 of 5 evenly spaced shades, for impact keys). Type roles: head 20 bold, body 16, small 14, key 32 bold.
 `focal` marks the one focal element (accent outline / accent text). Text that won't fit its box, and objects
 that leave the canvas, are reported on stderr. A malformed object raises SpecError.
 """
@@ -164,14 +165,35 @@ def colour(name, default=None):
         if not 1 <= k <= of:
             raise SpecError(f"canvas: colour '{name}': shade {k} of {of} does not exist")
         return vegalite._ramp(of)[k - 1]
+    m = re.fullmatch(r"scale(\d)-(\d)", n)  # scale2-5 = 2nd of 5 evenly spaced steps, darkest to palest (impact keys)
+    if m:
+        k, of = int(m.group(1)), int(m.group(2))
+        if not 1 <= k <= of or of < 2:
+            raise SpecError(f"canvas: colour '{name}': step {k} of {of} does not exist")
+        return scale_step(k, of)
     table = {"ink": K.INK, "muted": K.MUTED, "grey": K.GREY, "gray": K.GREY, "light": K.LIGHT, "accent": K.ACCENT,
              "accent-text": K.ACCENT_TEXT, "soft": K.SOFT, "paper": K.PAPER, "white": K.PAPER, "red": K.RED,
              "on-accent": K.ON_ACCENT, "tint": _tint(K.ACCENT, 0.55), "none": None,
-             "accent2": K.ACCENT2, "tint2": _tint(K.ACCENT2, 0.55), "red-tint": _tint(K.RED, 0.2)}
+             "accent2": K.ACCENT2, "tint2": _tint(K.ACCENT2, 0.55), "red-tint": _tint(K.RED, 0.2),
+             "good": K.GOOD, "good-tint": _tint(K.GOOD, 0.25), "warn": K.WARN, "warn-tint": _tint(K.WARN, 0.3)}
     if n not in table:
         raise SpecError(f"canvas: colour '{name}' is not a theme role ({', '.join(table)})")
     return table[n]
 
+
+
+def scale_step(k, of):
+    """Step k of an evenly spaced accent scale: from the accent darkened 45% to the accent at 18% on white, spaced
+    by equal steps, so a five-step 'degree of impact' key keeps every step distinct (the chart ramp bunches its darks)."""
+    dark = _mix_hex(K.ACCENT, "#000000", 0.45)
+    path = [dark, K.ACCENT, _tint(K.ACCENT, 0.18)]
+    f = (k - 1) / (of - 1)  # 0 darkest .. 1 palest; the accent sits a third of the way
+    return _mix_hex(path[0], path[1], f / 0.34) if f <= 0.34 else _mix_hex(path[1], path[2], (f - 0.34) / 0.66)
+
+
+def _mix_hex(a, b, t):
+    a, b = a.lstrip("#"), b.lstrip("#")
+    return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02X}" for i in (0, 2, 4))
 
 def _tint(hexcol, t):
     h = hexcol.lstrip("#")
@@ -206,6 +228,8 @@ def _rich(s, emph):
     s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
     s = re.sub(r"\*(.+?)\*", rf"<b style='color:{emph}'>\1</b>", s)
     # {muted:phrase} / {accent:phrase} / {ramp2:phrase}: a run in a theme colour (two-tone lines, colour-coded words)
+    # {italic:phrase} sets a run in italic (kept slides italicise a framing phrase inside a line)
+    s = re.sub(r"\{italic:(.+?)\}", r"<i>\1</i>", s)
     return re.sub(r"\{([a-z][a-z0-9-]*):(.+?)\}", lambda m: f"<span style='color:{colour(m.group(1))}'>{m.group(2)}</span>", s)
 
 
