@@ -51,6 +51,8 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good .trk-tabs {{ display: flex; gap: 2px; letter-spacing: 0; text-transform: none; }}
 .good .trk-tabs .tab {{ padding: 2px 9px; background: #FFFFFF; border: 1px solid {LIGHT}; color: {INK}; font-weight: 400; }}
 .good .trk-tabs .tab.on {{ background: {ACCENT}; border-color: {ACCENT}; color: #FFFFFF; font-weight: 700; }}
+.good .trk-pills .tab {{ border-radius: 999px; border-color: {LIGHT}; }}
+.good .trk-pills .tab.on {{ background: {SOFT}; border-color: {SOFT}; color: {ACCENT_TEXT}; }}
 .good .trk.trk-r {{ left: auto; right: 36px; top: 8px; text-align: right; }}
 .good .stamp {{ position: absolute; right: 36px; top: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px;
                border: 1px solid {INK}; color: {INK}; background: {BG}; }}
@@ -117,12 +119,12 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     # frame extras the kept slides use (vault/DEVICES.md): a small section label over the title, a status stamp
     # ('Illustrative') at the top right, and a 'Note:' line (sample sizes, method) of its own above the source
     trk = f"<div class='trk'>{esc(tracker)}</div>" if tracker else ""
-    if tracker and (tracker_style or "").strip().lower() == "tab":
+    if tracker and (tracker_style or "").strip().lower() in ("tab", "pill"):
         # tracker-style: tab = the label as a filled tab; 'a | [b] | c' = a row of section tabs, the bracketed one current
         tabs = [t_.strip() for t_ in tracker.split(" | ") if t_.strip()]
         if len(tabs) == 1:
             tabs = [f"[{tabs[0].strip('[]')}]"]
-        trk = "<div class='trk trk-tabs'>" + "".join(
+        trk = f"<div class='trk trk-tabs{' trk-pills' if tracker_style.strip().lower() == 'pill' else ''}'>" + "".join(
             f"<span class='tab{' on' if t_.startswith('[') else ''}'>{esc(t_.strip('[]'))}</span>" for t_ in tabs) + "</div>"
     if tracker and (tracker_align or "").strip().lower() == "right":  # the section label in the top-right corner
         trk = trk.replace("<div class='trk", "<div class='trk trk-r", 1)

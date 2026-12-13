@@ -293,6 +293,10 @@ ok("trk trk-r' data-bg=" in _rr, "a right-set label on a dark band tells the lin
 _g = [canvas.colour(f"scale{k}-4-good") for k in range(1, 5)]
 ok(len(set(_g)) == 4 and canvas.colour("scale2-4") == canvas.scale_step(2, 4), "scaleK-N-good: distinct steps of another hue")
 
+# 27. Soft pill tabs; a plain image caption.
+_pl = _R.slide_html(_ps("## Slide 1\ntitle: t\ntracker: 01 Growth | [03 Digital]\ntracker-style: pill\npattern: canvas\nvisual:\n  - image: x=0 y=0 w=20 h=20 plain | Acme logo\nsource: s\n")[0], 1)
+ok("trk-pills" in _pl and "Image: Acme" not in _pl and "Acme logo" in _pl, "tracker-style: pill; image plain caption")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

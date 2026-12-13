@@ -1017,7 +1017,7 @@ def d_plot(cv, o, texts, focal):
 
 
 def d_image(cv, o, texts, focal):
-    """image: x= y= w= h= | caption. A labelled slot for a photo or illustration that a later step fills (the deck is
+    """image: x= y= w= h= [plain] | caption. A labelled slot for a photo or illustration that a later step fills (the deck is
     built as objects first, pictures added last). Draws a light box with a dashed edge, marked data-image-slot."""
     x, y = cv.X(_f(o, "x", "image"), o), cv.Y(_f(o, "y", "image"), o)
     w, h = cv.W(_f(o, "w", "image")), cv.H(_f(o, "h", "image"))
@@ -1026,7 +1026,8 @@ def d_image(cv, o, texts, focal):
     cap = texts[0] if texts else "image"
     cv.boxes.append(f"<div data-image-slot='{esc(_plain(cap))}' style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;"
                     f"width:{w:.1f}px;height:{h:.1f}px;background:{K.LIGHT};border:1px dashed {K.MUTED};box-sizing:border-box'></div>")
-    cv.texts.append(cv.text_div(x, y, w, h, [f"Image: {cap}"], dict(o, role="small", align="center", valign="middle", color="muted"),
+    label = cap if o.get("plain") else f"Image: {cap}"  # plain: the caption alone (logo slots, small pictures)
+    cv.texts.append(cv.text_div(x, y, w, h, [label], dict(o, role="small", align="center", valign="middle", color="muted"),
                                 K.LIGHT, False, first_bold=False))
     cv.check_in("image", x, y, w, h)
 
