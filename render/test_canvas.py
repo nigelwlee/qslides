@@ -231,7 +231,8 @@ ok("class='tband'" in _g and "class='trule'" in _g and "<div class='pg'>18</div>
 import slidekit as _K  # noqa: E402
 _ic = _K.icon_slot(0, 0, 30, "touchscreen", "circle")
 _fs = float(re.search(r"font-size='([\d.]+)'", _ic).group(1))
-ok(_fs * 0.56 * len("touchscreen") <= 30 * 0.75, f"a long icon label shrinks inside a circle slot ({_fs}px)")
+_lab = re.search(r">([^<]+)</text>", _ic).group(1)
+ok(_fs * 0.56 * len(_lab) <= 30 * 0.75 and "data-icon='touchscreen'" in _ic, f"a long icon label fits a circle slot ({_lab!r} at {_fs}px)")
 import theme as _T  # noqa: E402
 ok(_T.contrast(canvas.colour("accent-bright"), _K.INK) >= 4.5, "accent-bright passes contrast on ink")
 

@@ -461,8 +461,11 @@ def icon_slot(x, y, size, name="", shape="square"):
     fs = max(9, min(12, size * 0.22))
     if lab:  # the label fits inside the slot (a circle has less room across): shrink it rather than spill out
         room = size * (0.72 if shape == "circle" else 0.86)
-        fs = min(fs, max(6, room / (0.56 * len(str(name)[:14]))))
-    return (f"<g class='icon-slot' data-icon='{lab}'><rect x='{x:.1f}' y='{y:.1f}' width='{size:.1f}' height='{size:.1f}' rx='{r:.1f}' "
+        fs = min(fs, room / (0.56 * len(str(name)[:14])))
+        if fs < 7:  # too long even small: keep 7px and cut the label (the full name stays in data-icon)
+            fs, keep = 7, max(1, int(room / (0.56 * 7)) - 1)
+            lab = esc(str(name)[:keep]) + "…"
+    return (f"<g class='icon-slot' data-icon='{esc(str(name))}'><rect x='{x:.1f}' y='{y:.1f}' width='{size:.1f}' height='{size:.1f}' rx='{r:.1f}' "
             f"fill='{SOFT}' stroke='{ACCENT}' stroke-width='1.2' stroke-dasharray='3 2'/>"
             + (f"<text x='{x + size / 2:.1f}' y='{y + size / 2 + fs * 0.35:.1f}' font-size='{fs:.0f}' fill='{ACCENT_TEXT}' "
                f"text-anchor='middle'>{lab}</text>" if lab else "") + "</g>")
