@@ -289,6 +289,10 @@ ok("tab on'>03 Digital" in _tb and "on-soft" in _tb and "<circle" in _tb, "track
 _rr = _R.slide_html(_ps("## Slide 1\ntitle: t\ntracker: How to transform\ntracker-align: right\ntitle-style: band\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
 ok("trk trk-r' data-bg=" in _rr, "a right-set label on a dark band tells the lint its background")
 
+# 26. A scale of a second hue: the levels of one colour family stay distinct.
+_g = [canvas.colour(f"scale{k}-4-good") for k in range(1, 5)]
+ok(len(set(_g)) == 4 and canvas.colour("scale2-4") == canvas.scale_step(2, 4), "scaleK-N-good: distinct steps of another hue")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

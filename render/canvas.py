@@ -35,7 +35,7 @@ line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category
 family the original colours apart) and red-tint (a pale negative zone); good / good-tint / warn / warn-tint (status:
-traffic-light states only, never a series colour); scale2-5 (step 2 of 5 evenly spaced shades, for impact keys); accent-bright (accent text that reads on ink panels). Type roles: head 20 bold, body 16, small 14, key 32 bold.
+traffic-light states only, never a series colour); scale2-5 (step 2 of 5 evenly spaced shades, for impact keys); accent-bright (accent text that reads on ink panels); scale2-4-good (steps of accent2/good/warn/red/grey). Type roles: head 20 bold, body 16, small 14, key 32 bold.
 `focal` marks the one focal element (accent outline / accent text). Text that won't fit its box, and objects
 that leave the canvas, are reported on stderr. A malformed object raises SpecError.
 """
@@ -165,12 +165,15 @@ def colour(name, default=None):
         if not 1 <= k <= of:
             raise SpecError(f"canvas: colour '{name}': shade {k} of {of} does not exist")
         return vegalite._ramp(of)[k - 1]
-    m = re.fullmatch(r"scale(\d)-(\d)", n)  # scale2-5 = 2nd of 5 evenly spaced steps, darkest to palest (impact keys)
-    if m:
+    m = re.fullmatch(r"scale(\d)-(\d)(?:-([a-z0-9]+))?", n)  # scale2-5 = 2nd of 5 evenly spaced steps, darkest to
+    if m:  # palest (impact keys); scale2-4-good = the same steps of another hue (a second colour family's levels)
         k, of = int(m.group(1)), int(m.group(2))
         if not 1 <= k <= of or of < 2:
             raise SpecError(f"canvas: colour '{name}': step {k} of {of} does not exist")
-        return scale_step(k, of)
+        hue = m.group(3)
+        if hue and hue not in SCALE_ROLES:
+            raise SpecError(f"canvas: colour '{name}': a scale of {hue} ({', '.join(SCALE_ROLES)}, or none for the accent)")
+        return scale_step(k, of, colour(hue) if hue else None)
     table = {"ink": K.INK, "muted": K.MUTED, "grey": K.GREY, "gray": K.GREY, "light": K.LIGHT, "accent": K.ACCENT,
              "accent-text": K.ACCENT_TEXT, "soft": K.SOFT, "paper": K.PAPER, "white": K.PAPER, "red": K.RED,
              "on-accent": K.ON_ACCENT, "tint": _tint(K.ACCENT, 0.55), "none": None,
@@ -192,11 +195,16 @@ def _tint_on_dark():
             return c
     return K.PAPER
 
-def scale_step(k, of):
-    """Step k of an evenly spaced accent scale: from the accent darkened 45% to the accent at 18% on white, spaced
-    by equal steps, so a five-step 'degree of impact' key keeps every step distinct (the chart ramp bunches its darks)."""
-    dark = _mix_hex(K.ACCENT, "#000000", 0.45)
-    path = [dark, K.ACCENT, _tint(K.ACCENT, 0.18)]
+SCALE_ROLES = ("accent2", "good", "warn", "red", "grey")  # hues that take a scale of their own: scale2-4-good
+
+
+def scale_step(k, of, base=None):
+    """Step k of an evenly spaced scale of one hue (the accent unless base is given): from the hue darkened 45% to
+    the hue at 18% on white, spaced by equal steps, so a five-step 'degree of impact' key keeps every step distinct
+    (the chart ramp bunches its darks)."""
+    base = base or K.ACCENT
+    dark = _mix_hex(base, "#000000", 0.45)
+    path = [dark, base, _tint(base, 0.18)]
     f = (k - 1) / (of - 1)  # 0 darkest .. 1 palest; the accent sits a third of the way
     return _mix_hex(path[0], path[1], f / 0.34) if f <= 0.34 else _mix_hex(path[1], path[2], (f - 0.34) / 0.66)
 
