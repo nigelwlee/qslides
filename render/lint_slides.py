@@ -139,10 +139,25 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
   }
   if (sizes.size > 5) add('fix','L2 type sizes', [...sizes].sort((a,b)=>a-b).join(', ')+'px', `${sizes.size} sizes; keep to 5 steps of the scale (title and source not counted)`);
   // L4 text overlaps
-  const lines = el => [...el.getClientRects()];   // inline text that wraps has one box per line
+  const lines = el => [...el.getClientRects()];
+  const rot = el => {  // an SVG <text> turned with rotate(a cx cy): its box centre (turned about the anchor) and size, in SVG units
+    const tx = el.closest && el.closest('text'); if (!tx || !tx.getBBox) return null;
+    const m = /rotate\(\s*(-?[\d.]+)(?:[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+))?/.exec(tx.getAttribute('transform') || '');
+    if (!m || Math.abs(parseFloat(m[1])) % 360 <= 1) return null;
+    const b = tx.getBBox(), ang = parseFloat(m[1]), ax = parseFloat(m[2] || 0), ay = parseFloat(m[3] || 0), t = ang * Math.PI / 180;
+    const ox = b.x + b.width / 2 - ax, oy = b.y + b.height / 2 - ay;
+    return {svg: tx.ownerSVGElement, ang, w: b.width, h: b.height, x: ax + ox * Math.cos(t) - oy * Math.sin(t), y: ay + ox * Math.sin(t) + oy * Math.cos(t)};
+  };   // inline text that wraps has one box per line
   outer: for (let i=0;i<rects.length;i++) for (let j=i+1;j<rects.length;j++) {
     const a=rects[i], b=rects[j];
     if (a.o.el.contains(b.o.el) || b.o.el.contains(a.o.el)) continue;
+    const qa = rot(a.o.el), qb = rot(b.o.el);
+    if (qa && qb && qa.svg === qb.svg && Math.abs(qa.ang - qb.ang) < 1) {  // two labels tilted alike (axis labels): test in their own frame, not by their upright bounding boxes
+      const t = qa.ang * Math.PI / 180, dx = qb.x - qa.x, dy = qb.y - qa.y;
+      const along = Math.abs(dx * Math.cos(t) + dy * Math.sin(t)), across = Math.abs(-dx * Math.sin(t) + dy * Math.cos(t));
+      if (along < (qa.w + qb.w) / 2 - 3 && across < (qa.h + qb.h) / 2 - 3) add('fix','L4 collision', a.o.text+' / '+b.o.text, 'two text boxes overlap');
+      continue;
+    }
     for (const ra of lines(a.o.el)) for (const rb of lines(b.o.el)) {
       const w = Math.min(ra.right,rb.right)-Math.max(ra.left,rb.left), h = Math.min(ra.bottom,rb.bottom)-Math.max(ra.top,rb.top);
       if (w>3 && h>3) { add('fix','L4 collision', a.o.text+' / '+b.o.text, 'two text boxes overlap'); continue outer; }

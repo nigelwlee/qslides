@@ -1028,13 +1028,16 @@ def d_image(cv, o, texts, focal):
     x, y = cv.X(_f(o, "x", "image"), o), cv.Y(_f(o, "y", "image"), o)
     w, h = cv.W(_f(o, "w", "image")), cv.H(_f(o, "h", "image"))
     cv.check_in("image", x, y, w, h)  # the grid rect, as for boxes: a bled slot runs past it on purpose
+    gx, gy, gw, gh = x, y, w, h  # bleed=page: the caption stays inside the grid rect, only the slot runs to every edge
     if o.get("bleed"):
         x, y, w, h = _bleed(o, x, y, w, h, cv)
+        if "page" not in [s_.strip() for s_ in str(o["bleed"]).split(",")]:
+            gx, gy, gw, gh = x, y, w, h
     cap = texts[0] if texts else "image"
-    cv.boxes.append(f"<div data-image-slot='{esc(_plain(cap))}' style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;"
+    cv.boxes.append(f"<div{' class=\'bleed\'' if o.get('bleed') else ''} data-image-slot='{esc(_plain(cap))}' style='position:absolute;left:{x:.1f}px;top:{y:.1f}px;"
                     f"width:{w:.1f}px;height:{h:.1f}px;background:{K.LIGHT};border:1px dashed {K.MUTED};box-sizing:border-box'></div>")
     label = cap if o.get("plain") else f"Image: {cap}"  # plain: the caption alone (logo slots, small pictures)
-    cv.texts.append(cv.text_div(x, y, w, h, [label], dict(o, role="small", align="center", valign="middle", color="muted"),
+    cv.texts.append(cv.text_div(gx, gy, gw, gh, [label], dict(o, role="small", align="center", valign="middle", color="muted"),
                                 K.LIGHT, False, first_bold=False))
 
 CALLOUT_STYLES = ("band", "rule", "bar")
