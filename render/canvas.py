@@ -30,7 +30,7 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
 
 More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
 slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve `gradient=lr|rl|tb|bt`;
-line `dot` (dotted); icon `circle`; text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one.
+line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category
@@ -60,7 +60,7 @@ SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck;
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
         "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style"}
-FLAGS = {"plain", "focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
+FLAGS = {"plain", "serif", "focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
 
@@ -340,6 +340,8 @@ class Canvas:
             b = bold_all or (first_bold and i == 0)
             c = K.ACCENT_TEXT if focal and i == 0 and not fill and len(texts) > 1 and not o.get("color") else col
             style = f"font-weight:{700 if b else 400};color:{c}" + (";font-style:italic" if o.get("italic") else "")
+            if o.get("serif"):  # a display serif for big numbers and lead-ins, as kept slides set them
+                style += f";font-family:{K.SERIF}"
             if re.match(r"^[•–\-▪] ", t):  # a bullet line hangs its wrap under the text, not under the bullet
                 style += ";padding-left:.62em;text-indent:-.62em"
             rows.append(f"<div style='{style}'>{_rich(t, emph)}</div>")

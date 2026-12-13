@@ -30,6 +30,7 @@ DEFAULT = {
     "accent2": "#0F766E",  # optional second brand hue: a second category family on a copied slide, never a second so-what
     "soft": "#EEF2FF",     # light tint of the accent for focal fills
     "font": "Arial, Helvetica, sans-serif",
+    "serif": "Georgia, 'Times New Roman', serif",  # display serif for big numbers and lead-ins on copied slides
     "radius": 0,           # px; boxes, bars and image frames
 }
 
@@ -92,7 +93,7 @@ def apply(t):
         vegalite = None
     names = {"INK": "ink", "MUTED": "muted", "GREY": "grey", "LIGHT": "light", "ACCENT": "accent",
              "RED": "red", "SOFT": "soft", "ON_ACCENT": "on_accent", "ACCENT_TEXT": "accent_text",
-             "PAPER": "paper", "BG": "bg", "ACCENT2": "accent2", "GOOD": "good", "WARN": "warn", "FONT": "font", "RADIUS": "radius", "PALE_ACCENT": "pale_accent"}
+             "PAPER": "paper", "BG": "bg", "ACCENT2": "accent2", "GOOD": "good", "WARN": "warn", "SERIF": "serif", "FONT": "font", "RADIUS": "radius", "PALE_ACCENT": "pale_accent"}
     for mod in (slidekit, patterns, vegalite):
         if mod is None:
             continue

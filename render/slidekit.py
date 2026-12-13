@@ -16,6 +16,7 @@ GALLERY = ROOT / "gallery"
 INK, MUTED, GREY, LIGHT = "#1F2937", "#6B7280", "#C7CCD4", "#E5E7EB"
 ACCENT, RED = "#1D4ED8", "#B91C1C"
 ACCENT2 = "#0F766E"  # optional second hue (theme accent2)
+SERIF = "Georgia, 'Times New Roman', serif"  # display serif (theme serif)
 GOOD, WARN = "#15803D", "#CA8A04"  # status colours (theme good / warn)
 # Theme tokens (render/theme.py rebinds all of these; defaults = board style)
 SOFT, ON_ACCENT, ACCENT_TEXT, PAPER, BG = "#EEF2FF", "#FFFFFF", "#1D4ED8", "#FFFFFF", "#FFFFFF"
@@ -106,14 +107,16 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     # title-style: band = a full-width dark band behind the title (kept slides' dark header); rule = a thin accent rule
     # under it. Both are plain boxes, so they stay editable shapes on export.
     ts, deco, cls = (title_style or "").strip().lower(), "", ""
-    if ts not in ("", "band", "rule"):
+    if ts not in ("", "band", "rule", "band+rule"):
         import sys
         print(f"  TITLE-STYLE IGNORED: '{ts}' (band or rule)", file=sys.stderr)
-    if ts == "band":
+    if ts in ("band", "band+rule"):
         deco, cls = f"<div class='tband' style='height:{(top or 112) - 14}px;background:{INK}'></div>", " on-band"
+        if ts == "band+rule":  # a bright accent rule along the band's foot
+            deco += f"<div class='trule' style='top:{(top or 112) - 14}px;left:0;right:0;height:3px;background:{ACCENT}'></div>"
     elif ts == "rule":
         deco = f"<div class='trule' style='top:{(top or 112) - 12}px;background:{ACCENT}'></div>"
-    if ts == "band":  # the band is a separate shape: tell the contrast lint what the header text sits on
+    if ts in ("band", "band+rule"):  # the band is a separate shape: tell the contrast lint what the header text sits on
         trk = trk.replace("<div class='trk'>", f"<div class='trk' data-bg='{INK}'>")
         stp = stp.replace("<div class='stamp'>", f"<div class='stamp' data-bg='{INK}'>")
         t_css += f" data-bg='{INK}'"
@@ -132,8 +135,11 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
             t_css += " data-light='1'"
     if (title_size or "").strip().lower() == "small":
         cls += " t-small"
-    if (page_number or "").strip().lower() in ("off", "none", "no"):
+    pn = (page_number or "").strip().lower()
+    if pn in ("off", "none", "no"):
         cls += " no-pg"
+    elif pn.isdigit():  # the original's own page number
+        pg = pn
     return (f"<div class='panel good{cls}'>{deco}{trk}{stp}<div class='t'{t_css}>{t_html}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div>{src_html}"
             f"<div class='pg'>{pg}</div></div>")
