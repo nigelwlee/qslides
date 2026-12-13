@@ -16,7 +16,7 @@ GALLERY = ROOT / "gallery"
 INK, MUTED, GREY, LIGHT = "#1F2937", "#6B7280", "#C7CCD4", "#E5E7EB"
 ACCENT, RED = "#1D4ED8", "#B91C1C"
 ACCENT2 = "#0F766E"  # optional second hue (theme accent2)
-SERIF = "Georgia, 'Times New Roman', serif"  # display serif (theme serif)
+SERIF = 'Georgia, "Times New Roman", serif'  # display serif (theme serif)
 GOOD, WARN = "#15803D", "#CA8A04"  # status colours (theme good / warn)
 # Theme tokens (render/theme.py rebinds all of these; defaults = board style)
 SOFT, ON_ACCENT, ACCENT_TEXT, PAPER, BG = "#EEF2FF", "#FFFFFF", "#1D4ED8", "#FFFFFF", "#FFFFFF"
@@ -87,7 +87,7 @@ def _lab(part, i):
     numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^\d{1,2}[.)]\s", part)  # a numbered footnote keeps its own number
     return esc(part) if i or numbered else f"<b>Note:</b> {esc(part)}"
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number=""):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -133,6 +133,8 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
         t_html = re.sub(r"\{muted:(.+?)\}", rf"<span style='color:{MUTED}'>\1</span>", t_html)
         if title_runs:
             t_css += " data-light='1'"
+    if (title_weight or "").strip().lower() == "light" and "data-light" not in t_css:  # a fully light title
+        t_css += " data-light='1'"
     if (title_size or "").strip().lower() == "small":
         cls += " t-small"
     pn = (page_number or "").strip().lower()

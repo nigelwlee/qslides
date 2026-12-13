@@ -223,7 +223,8 @@ ok(all(b - a > 60 for a, b in zip(_l, _l[1:])), f"impact scale steps are evenly 
 
 # 15. Serif display text, a band with a rule, and the original's page number.
 c, _ = draw(["text: x=0 y=0 w=40 serif role=key | 42%"])
-ok("Georgia" in c, "serif flag sets the display serif")
+ok("font-family:Georgia, \"Times New Roman\", serif'" in c or "font-family:Georgia, \"Times New Roman\", serif;" in c,
+   "serif flag sets the whole display-serif stack (no quote breaks the style attribute)")
 _g = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-style: band+rule\npage-number: 18\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
 ok("class='tband'" in _g and "class='trule'" in _g and "<div class='pg'>18</div>" in _g, "band+rule header; page-number: 18")
 
@@ -235,6 +236,12 @@ _lab = re.search(r">([^<]+)</text>", _ic).group(1)
 ok(_fs * 0.56 * len(_lab) <= 30 * 0.75 and "data-icon='touchscreen'" in _ic, f"a long icon label fits a circle slot ({_lab!r} at {_fs}px)")
 import theme as _T  # noqa: E402
 ok(_T.contrast(canvas.colour("accent-bright"), _K.INK) >= 4.5, "accent-bright passes contrast on ink")
+
+# 17. A fully light title, dashed polygon outlines and superscript runs.
+_w = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-weight: light\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
+ok("data-light" in _w, "title-weight: light sets the whole title light")
+c, _ = draw(["polygon: points=0,0 10,0 5,8 fill=none stroke=grey dash", "text: x=0 y=40 w=40 | Revenue{sup:1}"])
+ok("stroke-dasharray='5 4'" in c and "<sup" in c, "dashed polygon outline; superscript run")
 
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

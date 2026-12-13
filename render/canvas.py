@@ -30,7 +30,7 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
 
 More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
 slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve `gradient=lr|rl|tb|bt`;
-line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one.
+line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category
@@ -240,6 +240,7 @@ def _rich(s, emph):
     # {muted:phrase} / {accent:phrase} / {ramp2:phrase}: a run in a theme colour (two-tone lines, colour-coded words)
     # {italic:phrase} sets a run in italic (kept slides italicise a framing phrase inside a line)
     s = re.sub(r"\{italic:(.+?)\}", r"<i>\1</i>", s)
+    s = re.sub(r"\{sup:(.+?)\}", r"<sup style='font-size:0.65em'>\1</sup>", s)  # footnote markers
     return re.sub(r"\{([a-z][a-z0-9-]*):(.+?)\}", lambda m: f"<span style='color:{colour(m.group(1))}'>{m.group(2)}</span>", s)
 
 
@@ -416,6 +417,8 @@ def d_polygon(cv, o, texts, focal):
         raise SpecError("canvas: a polygon needs at least three points")
     fill = colour(o.get("fill"), "soft")
     st = f" stroke='{colour(o['stroke'])}' stroke-width='{float(o.get('width', 1)):g}'" if o.get("stroke") else ""
+    if st and (o.get("dash") or o.get("dot")):  # a dashed or dotted outline (ghost layers, 'to be' shapes)
+        st += " stroke-dasharray='0.1 3.5' stroke-linecap='round'" if o.get("dot") else " stroke-dasharray='5 4'"
     P = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
     if o.get("hatch") and fill:
         defs, url, data = _hatch(cv, fill)

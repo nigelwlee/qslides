@@ -4,7 +4,7 @@ import re
 FIELDS = ("title", "so_what", "show", "relationship", "recipe", "pattern", "focal", "visual", "side", "layout", "body",
           "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver", "label",
           "tracker", "footnote", "stamp", "scale", "title-style", "source-style", "title-size",
-          "page-number")  # slide frame extras seen on kept slides (vault/DEVICES.md)
+          "page-number", "title-weight")  # slide frame extras seen on kept slides (vault/DEVICES.md)
 MULTI = ("visual", "side", "body", "numbers", "notes", "vega", "chart_data")
 # visual item lines a builder sometimes writes at the top level, with no 'visual:' above them
 LOOSE = ("header", "row", "stat", "step", "tier", "pillar", "panel", "milestone", "task", "quote", "before", "after")

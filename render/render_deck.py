@@ -209,7 +209,8 @@ def slide_html(slide, page_no):
     out = good(slide["title"], body, src, page_no, sub=sub_line(slide), top=top, tracker=_frame(slide, "tracker"),
                footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"), title_style=_frame(slide, "title-style"),
                source_style=_frame(slide, "source-style"), title_runs=slide.get("title_runs", ""),
-               title_size=_frame(slide, "title-size"), page_number=_frame(slide, "page-number"))
+               title_size=_frame(slide, "title-size"), page_number=_frame(slide, "page-number"),
+               title_weight=_frame(slide, "title-weight"))
     # a panel bled to the slide's top edge: the title (and its label and stamp) stop short of it
     tr = max([36 + (cw - x0) * k + 16 for x0, x1, cw in _cv.BLEED_TOP if x1 >= cw - 1] or [0])
     if tr:

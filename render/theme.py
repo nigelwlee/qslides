@@ -30,7 +30,7 @@ DEFAULT = {
     "accent2": "#0F766E",  # optional second brand hue: a second category family on a copied slide, never a second so-what
     "soft": "#EEF2FF",     # light tint of the accent for focal fills
     "font": "Arial, Helvetica, sans-serif",
-    "serif": "Georgia, 'Times New Roman', serif",  # display serif for big numbers and lead-ins on copied slides
+    "serif": 'Georgia, "Times New Roman", serif',  # double quotes inside: it sits in single-quoted style attributes  # display serif for big numbers and lead-ins on copied slides
     "radius": 0,           # px; boxes, bars and image frames
 }
 
