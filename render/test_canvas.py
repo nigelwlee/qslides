@@ -273,6 +273,10 @@ ok(f"stop-color='{canvas._tint(canvas.colour('good'), 0.6)}'" in c, "gradient=lr
 _bd = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-badge: 6\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
 ok("class='tbadge'" in _bd and "left:72px" in _bd, "title-badge: a circled marker before the title")
 
+# 23. An accent title lead-in; a section label set top-right.
+_ac = _R.slide_html(_ps("## Slide 1\ntitle: {accent:**HR transformation** |} GenAI frees HR time\ntracker: How to transform\ntracker-align: right\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
+ok("trk trk-r" in _ac and "HR transformation" in _ac and "{accent:" not in _ac, "accent title lead-in; tracker-align: right")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

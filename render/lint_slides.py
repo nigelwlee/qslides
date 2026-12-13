@@ -91,7 +91,7 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
   const id = wrap.dataset.slide, F = [];
   // --copy (a near-duplicate of a kept vault slide): the original's own density, type steps, accent share and rotated
   // labels are what is being copied, so those house-style rules become polish notes, recorded as waived
-  const COPY_WAIVE = ['L2 type sizes', 'L3 accent footprint', 'L6 all-caps label', 'L8 rotated text'];
+  const COPY_WAIVE = ['L2 type sizes', 'L3 accent footprint', 'L6 all-caps label', 'L6 coloured title word', 'L8 rotated text'];
   const add = (sev, rule, quote, fix) => F.push({sev: (T.copy && sev === 'fix' && COPY_WAIVE.includes(rule)) ? 'polish' : sev,
     rule: (T.copy && sev === 'fix' && COPY_WAIVE.includes(rule)) ? rule + ' (waived: copy)' : rule, quote: (quote||'').slice(0,70), fix});
   const DENSE = !!wrap.querySelector('.dense');

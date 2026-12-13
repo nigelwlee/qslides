@@ -86,7 +86,7 @@ def _title_h(slide):
     title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 * (0.86 if _tfac(slide) < 1 else 1) / (CW - 4)))
     if (slide.get("pattern") or "").strip().lower() == "canvas":
         title_lines = _wrap_count(slide.get("title", ""), _title_w(slide) / (9.8 * (0.86 if _tfac(slide) < 1 else 1)))
-    trk = 18 if not _none(slide.get("tracker") or "") else 0
+    trk = 18 if not _none(slide.get("tracker") or "") and (slide.get("tracker-align") or "").strip().lower() != "right" else 0
     return int(26 + trk + title_lines * 27.5 * _tfac(slide) + 14)
 
 
@@ -97,7 +97,7 @@ def layout(slide):
     title_lines = max(1, math.ceil(len(slide.get("title", "")) * 11.6 * (0.86 if _tfac(slide) < 1 else 1) / (CW - 4)))
     sub = sub_line(slide)
     sub_h = (6 + sum(math.ceil(len(x) * 8.1 / (CW - 4)) for x in sub.split(" | ")) * 21) if sub else 0
-    trk = 18 if not _none(slide.get("tracker") or "") else 0  # the section label pushes the title down
+    trk = 18 if not _none(slide.get("tracker") or "") and (slide.get("tracker-align") or "").strip().lower() != "right" else 0  # the section label pushes the title down (not one set top-right)
     if (slide.get("pattern") or "").strip().lower() == "canvas":  # word-wrapped at the title's real ~9.8px a character
         title_lines = _wrap_count(slide.get("title", ""), _title_w(slide) / (9.8 * (0.86 if _tfac(slide) < 1 else 1)))
     head = int(26 + trk + title_lines * 27.5 * _tfac(slide) + sub_h + 14)
@@ -221,7 +221,8 @@ def slide_html(slide, page_no):
                source_style=_frame(slide, "source-style"), title_runs=slide.get("title_runs", ""),
                title_size=_frame(slide, "title-size"), page_number=_frame(slide, "page-number"),
                title_weight=_frame(slide, "title-weight"), footer=_frame(slide, "footer"),
-               footnote_style=_frame(slide, "footnote-style"), title_badge=_frame(slide, "title-badge"))
+               footnote_style=_frame(slide, "footnote-style"), title_badge=_frame(slide, "title-badge"),
+               tracker_align=_frame(slide, "tracker-align"))
     # a panel bled to the slide's top edge: the title (and its label and stamp) stop short of it
     tr = max([36 + (cw - x0) * k + 16 for x0, x1, cw in _cv.BLEED_TOP if x1 >= cw - 1] or [0])
     tl = max([36 + x1 * k + 16 for x0, x1, cw in _cv.BLEED_TOP if x0 <= 1] or [0])

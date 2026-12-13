@@ -48,6 +48,7 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good .src {{ position: absolute; left: 36px; right: 60px; bottom: 16px; font-size: 10px; line-height: 1.25; text-wrap: balance; color: {MUTED}; }}  /* stops short of the page number; a long source wraps upward */
 .good .trk {{ position: absolute; left: 36px; top: 22px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
              text-transform: uppercase; color: {ACCENT_TEXT}; }}
+.good .trk.trk-r {{ left: auto; right: 36px; top: 8px; text-align: right; }}
 .good .stamp {{ position: absolute; right: 36px; top: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px;
                border: 1px solid {INK}; color: {INK}; background: {BG}; }}
 .good .note {{ margin-bottom: 2px; }}
@@ -103,7 +104,7 @@ def _lab(part, i, plain=False):
     numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^(\d{1,2}[.)]\s|\{sup:)", part)  # a numbered footnote keeps its own number
     return _sup(esc(part)) if i or numbered else f"<b>Note:</b> {_sup(esc(part))}"
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer="", footnote_style="", title_badge=""):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer="", footnote_style="", title_badge="", tracker_align=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -113,8 +114,10 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     # frame extras the kept slides use (vault/DEVICES.md): a small section label over the title, a status stamp
     # ('Illustrative') at the top right, and a 'Note:' line (sample sizes, method) of its own above the source
     trk = f"<div class='trk'>{esc(tracker)}</div>" if tracker else ""
+    if tracker and (tracker_align or "").strip().lower() == "right":  # the section label in the top-right corner
+        trk = trk.replace("<div class='trk'>", "<div class='trk trk-r'>")
     stp = f"<div class='stamp'>{esc(stamp)}</div>" if stamp else ""
-    t_css = " style='top:44px'" if tracker else ""
+    t_css = " style='top:44px'" if tracker and "trk-r" not in trk else ""
     # 'Note: x | ¹ y | ² z': each part its own line (a note, then numbered footnotes), as kept slides set them
     parts = [p_.strip() for p_ in footnote.removeprefix("Note:").split(" | ") if p_.strip()] if footnote else []
     plain_fn = (footnote_style or "").strip().lower() == "plain"
@@ -145,9 +148,11 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
         src_html = (f"<div class='fnotes'>{note}</div>" if note else "") + f"<div class='src' data-bg='{SOFT}'>{src_in}</div>"
     # a title with **bold** runs is set light, its runs bold; {muted:...} greys a clause (kept slides' two-tone titles)
     t_html = esc(title)
-    if title_runs or "{muted:" in title:
+    if title_runs or "{muted:" in title or "{accent:" in title:
         t_html = re.sub(r"\*\*(.+?)\*\*", r"<b style='font-weight:700'>\1</b>", esc(title_runs or title))
         t_html = re.sub(r"\{muted:(.+?)\}", rf"<span style='color:{MUTED}'>\1</span>", t_html)
+        # {accent:...}: a lead-in in the accent ('HR transformation |' before the claim), as kept slides set one
+        t_html = re.sub(r"\{accent:(.+?)\}", rf"<span style='color:{ACCENT_TEXT}'>\1</span>", t_html)
         if title_runs:
             t_css += " data-light='1'"
     if (title_weight or "").strip().lower() == "light" and "data-light" not in t_css:  # a fully light title
