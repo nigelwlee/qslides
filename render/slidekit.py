@@ -131,8 +131,8 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
     stp = f"<div class='stamp'>{esc(stamp)}</div>" if stamp else ""
     t_css = " style='top:44px'" if tracker and "trk-r" not in trk else ""
     # 'Note: x | ¹ y | ² z': each part its own line (a note, then numbered footnotes), as kept slides set them
-    parts = [p_.strip() for p_ in footnote.removeprefix("Note:").split(" | ") if p_.strip()] if footnote else []
-    plain_fn = (footnote_style or "").strip().lower() == "plain"
+    plain_fn = (footnote_style or "").strip().lower() == "plain"  # plain keeps a printed 'Note:' as written
+    parts = [p_.strip() for p_ in (footnote if plain_fn else footnote.removeprefix("Note:")).split(" | ") if p_.strip()] if footnote else []
     note = "".join(f"<div class='note'>{_lab(p_, i, plain_fn)}</div>"
                    for i, p_ in enumerate(parts))
     # the source keeps the label the original prints ('Sources:', 'Source.'), else 'Source:'
