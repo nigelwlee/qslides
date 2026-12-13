@@ -43,7 +43,8 @@ document.querySelectorAll('.panel').forEach(panel => {
   const isInline = el => getComputedStyle(el).display === 'inline';
   const runStyle = (el, s) => { const cs = getComputedStyle(el);
     return {s, size: num(cs.fontSize) * zoom(el), color: col(cs.color) || '#000000', bold: num(cs.fontWeight) >= 600,
-            italic: cs.fontStyle === 'italic', font: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim()}; };
+            italic: cs.fontStyle === 'italic', font: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+            ls: cs.letterSpacing === 'normal' ? 0 : num(cs.letterSpacing) * zoom(el)}; };
   const textBlock = el => {
     const runs = [], rects = [];
     const visit = n => {
@@ -285,6 +286,8 @@ def _runs(p, runs, default_font):
             f.italic = r["italic"]
             f.name = _font_name(r["font"], default_font)
             f.color.rgb = _rgb(r["color"])
+            if r.get("ls"):  # letter spacing (tracked caps), in hundredths of a point
+                run._r.get_or_add_rPr().set("spc", str(int(round(r["ls"] * PT * 100))))
             first = False
 
 
@@ -510,7 +513,15 @@ def write(slides, measured, out_path, base, default_font="Arial"):
                 shp = sl.shapes.add_shape(kind, E(x), E(y), E(w), E(h))
                 if kind == MSO_SHAPE.ROUNDED_RECTANGLE:
                     shp.adjustments[0] = min(0.5, it["radius"] / max(1, min(w, h)))
-                _fill(shp, it.get("fill"), it.get("fo", 1))
+                if it.get("grad"):  # a gradient box stays a gradient fill PowerPoint can edit
+                    c0, c1, ang = it["grad"].split(",")
+                    shp.fill.gradient()
+                    shp.fill.gradient_angle = float(ang)
+                    st_ = shp.fill.gradient_stops
+                    st_[0].color.rgb, st_[0].position = _rgb(c0), 0.0
+                    st_[1].color.rgb, st_[1].position = _rgb(c1), 1.0
+                else:
+                    _fill(shp, it.get("fill"), it.get("fo", 1))
                 _line_style(shp.line, it.get("stroke"), it.get("sw", 1), it.get("dash"))
                 _plain(shp)
                 n_shape += 1

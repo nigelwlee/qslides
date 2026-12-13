@@ -259,6 +259,10 @@ ok("<div class='t' style='left:" in _lp and "<div class='ftr' style='left:" in _
 ok(_K._lab("Notes. Rounded", 0) == "<b>Notes.</b> Rounded" and "<sup" in _K._lab("{sup:1} US only", 0)
    and _K._lab("Note: x", 0, True) == "Note: x", "footnote labels as the original prints them")
 
+# 20. Gradient boxes (an SVG rect PowerPoint gets as a gradient fill) and letter-spaced caps.
+c, _ = draw(["box: x=0 y=0 w=30 h=40 fill=accent gradient=tb round | Concentrate", "text: x=40 y=0 w=40 tracking=0.25 | FURTHER INFO"])
+ok("linearGradient" in c and "data-grad=" in c and "letter-spacing:0.25em" in c, "box gradient=tb; text tracking=")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 

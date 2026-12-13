@@ -29,7 +29,7 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
     never a saturated filled box: band = light fill no border, rule = thin accent rule above, bar = accent bar at left)
 
 More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
-slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve `gradient=lr|rl|tb|bt`;
+slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve and box `gradient=lr|rl|tb|bt`; text `tracking=0.2` (letter-spaced caps);
 line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
@@ -59,7 +59,7 @@ FRAME = {"left": 36, "right": 36, "bottom": 44, "top": 0}  # px from the canvas 
 SKIP = ("label", "takeaway", "grid")  # label/takeaway are drawn by render_deck; grid is read first
 KEYS = {"id", "x", "y", "w", "h", "cx", "cy", "x1", "y1", "x2", "y2", "in", "fill", "stroke", "color", "role", "align",
         "valign", "size", "r", "width", "pad", "points", "from", "to", "base", "xrange", "yrange", "xticks", "yticks",
-        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style"}
+        "side", "at", "dir", "radius", "head", "gap", "opacity", "bleed", "gradient", "rotate", "bend", "style", "tracking"}
 FLAGS = {"plain", "serif", "focal", "dash", "elbow", "smooth", "dots", "bold", "under", "round", "curly", "both", "nohead", "italic",
          "noaxis", "dot", "dotted", "circle", "hatch"}
 PAIR = re.compile(r"^-?[\d.]+,-?[\d.]+$")
@@ -351,6 +351,8 @@ class Canvas:
             b = bold_all or (first_bold and i == 0)
             c = K.ACCENT_TEXT if focal and i == 0 and not fill and len(texts) > 1 and not o.get("color") else col
             style = f"font-weight:{700 if b else 400};color:{c}" + (";font-style:italic" if o.get("italic") else "")
+            if o.get("tracking"):  # tracking=0.2: letter-spaced caps tags, in em
+                style += f";letter-spacing:{float(o['tracking']):g}em"
             if o.get("serif"):  # a display serif for big numbers and lead-ins, as kept slides set them
                 style += f";font-family:{K.SERIF}"
             if re.match(r"^[•–\-▪] ", t):  # a bullet line hangs its wrap under the text, not under the bullet
@@ -438,6 +440,24 @@ def d_box(cv, o, texts, focal):
         cv.under.append(f"{defs}<polygon points='{bx:.1f},{by:.1f} {bx + bbw:.1f},{by:.1f} {bx + bbw:.1f},{by + bbh:.1f} "
                         f"{bx:.1f},{by + bbh:.1f}' fill='{url}'{data}/>")
         o = dict(o, fill="none")
+    if o.get("gradient"):  # gradient=lr|rl|tb|bt: pale to full shade of the fill; an SVG rect, a gradient fill in PowerPoint
+        g = str(o["gradient"]).lower()
+        if g not in ("lr", "rl", "tb", "bt"):
+            raise SpecError(f"canvas: gradient={g} (lr, rl, tb or bt)")
+        full = colour(o.get("fill"), "accent")
+        c0, c1 = _tint(full, 0.65), full  # a rich shade to the full colour, as kept slides' process boxes
+        if g in ("rl", "bt"):
+            c0, c1 = c1, c0
+        gid = f"cvg{next(_IDS)}"
+        x2, y2 = ("1", "0") if g in ("lr", "rl") else ("0", "1")
+        rr = float(o["radius"]) if "radius" in o else (8 if o.get("round") else K.RADIUS)
+        cv.under.append(f"<defs><linearGradient id='{gid}' x1='0' y1='0' x2='{x2}' y2='{y2}'><stop offset='0' stop-color='{c0}'/>"
+                        f"<stop offset='1' stop-color='{c1}'/></linearGradient></defs><rect x='{bx:.1f}' y='{by:.1f}' "
+                        f"width='{bbw:.1f}' height='{bbh:.1f}' rx='{rr:g}' fill='url(#{gid})' data-grad='{c0},{c1},{0 if x2 == '1' else 90}'/>")
+        o = dict(o, fill="none", pad=o.get("pad", 8))
+        grad_mid = _mix_hex(c0, c1, 0.5)  # text over the gradient picks its colour (and lint its contrast) from the middle shade
+    else:
+        grad_mid = None
     fill = colour(o.get("fill"), "soft")
     stroke = colour(o.get("stroke")) if o.get("stroke") else None
     sw = float(o.get("width", 1))
@@ -456,7 +476,7 @@ def d_box(cv, o, texts, focal):
         inset = pad + (sw if stroke else 0)
         cv.fit("box", texts, bw - 2 * inset, bh - 2 * inset, size, weight, len(texts) > 1 and weight < 600)
         cv.boxes.append(cv.text_div(x + inset, y + inset, bw - 2 * inset, bh - 2 * inset, texts,
-                                    dict({"valign": "middle"}, **o), fill, focal))
+                                    dict({"valign": "middle"}, **o), grad_mid or fill, focal))
 
 
 def d_text(cv, o, texts, focal):
