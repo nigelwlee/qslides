@@ -57,12 +57,22 @@ def _wrap_count(text, cols):
 
 
 def _title_w(slide):
-    """Title width in px: a canvas panel bled to the slide top (bleed=page-top) on the right narrows the title."""
+    """Title width in px: a canvas panel bled to the slide top (bleed=page-top) narrows the title beside it."""
     vis = slide.get("visual") or ""
     vis = "\n".join(vis) if isinstance(vis, list) else str(vis)
-    xs = [float(m.group(1)) for line in vis.splitlines() if "page-top" in line
-          for m in [re.search(r"\bx=([\d.]+)", line)] if m]
-    return (CW - 4) * min(xs) / 100 - 12 if xs and min(xs) > 30 else CW - 4
+    w = CW - 4
+    for line in vis.splitlines():
+        if "page-top" not in line:
+            continue
+        mx, mw = re.search(r"\bx=([\d.]+)", line), re.search(r"\bw=([\d.]+)", line)
+        if not mx:
+            continue
+        x = float(mx.group(1))
+        if x > 30:  # a right panel
+            w = min(w, (CW - 4) * x / 100 - 12)
+        elif x <= 1 and mw:  # a left panel
+            w = min(w, (CW - 4) * (1 - float(mw.group(1)) / 100) - 16)
+    return w
 
 
 def _tfac(slide):
@@ -210,9 +220,14 @@ def slide_html(slide, page_no):
                footnote=_frame(slide, "footnote"), stamp=_frame(slide, "stamp"), title_style=_frame(slide, "title-style"),
                source_style=_frame(slide, "source-style"), title_runs=slide.get("title_runs", ""),
                title_size=_frame(slide, "title-size"), page_number=_frame(slide, "page-number"),
-               title_weight=_frame(slide, "title-weight"))
+               title_weight=_frame(slide, "title-weight"), footer=_frame(slide, "footer"))
     # a panel bled to the slide's top edge: the title (and its label and stamp) stop short of it
     tr = max([36 + (cw - x0) * k + 16 for x0, x1, cw in _cv.BLEED_TOP if x1 >= cw - 1] or [0])
+    tl = max([36 + x1 * k + 16 for x0, x1, cw in _cv.BLEED_TOP if x0 <= 1] or [0])
+    if tl:  # a left panel run to the top: the title and its label start beside it
+        out = out.replace("<div class='t'", f"<div class='t' style='left:{tl:.0f}px'", 1) if "<div class='t' style=" not in out \
+            else out.replace("<div class='t' style='", f"<div class='t' style='left:{tl:.0f}px;", 1)
+        out = out.replace("<div class='trk'", f"<div class='trk' style='left:{tl:.0f}px'", 1)
     if tr:
         out = out.replace("<div class='t'", f"<div class='t' style='right:{tr:.0f}px'", 1) if "<div class='t' style=" not in out \
             else out.replace("<div class='t' style='", f"<div class='t' style='right:{tr:.0f}px;", 1)
@@ -225,6 +240,7 @@ def slide_html(slide, page_no):
             r_ = max(r_, 36 + (cw - x0) * k + 12)
     if (l_, r_) != (36.0, 60.0) and l_ < 800 - r_ - 120:
         out = out.replace("<div class='src'>", f"<div class='src' style='left:{l_:.0f}px;right:{r_:.0f}px'>", 1)
+        out = out.replace("<div class='ftr'>", f"<div class='ftr' style='left:{l_:.0f}px;right:{r_:.0f}px'>", 1)
     # a dense slide's source and notes shrink with it (kept slides set them in small grey type)
     return out.replace("<div class='src'", "<div class='src sm'", 1) if k < 1 else out
 

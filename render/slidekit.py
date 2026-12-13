@@ -54,6 +54,9 @@ body {{ margin: 0; background: #F3F4F6; font-family: {FONT}; }}
 .good.no-pg .pg {{ display: none; }}
 .good.src-band .src {{ bottom: 13px; }}
 .good .fnotes {{ position: absolute; left: 36px; right: 36px; bottom: 48px; font-size: 10px; line-height: 1.25; color: {MUTED}; }}
+.good .ftr {{ position: absolute; left: 36px; right: 60px; bottom: 5px; font-size: 9px; color: {MUTED}; white-space: nowrap; overflow: hidden; }}
+.good.has-ftr .src {{ bottom: 20px; }}
+.good.has-ftr .pg {{ bottom: 5px; }}
 .good .srcband {{ position: absolute; left: 0; right: 0; bottom: 0; height: 40px; }}
 .good.src-band .src, .good.src-band .pg {{ color: {INK}; }}
 .good .trule {{ position: absolute; left: 36px; right: 36px; height: 2px; }}
@@ -87,7 +90,7 @@ def _lab(part, i):
     numbered = part[:1] in "¹²³⁴⁵*†" or re.match(r"^\d{1,2}[.)]\s", part)  # a numbered footnote keeps its own number
     return esc(part) if i or numbered else f"<b>Note:</b> {esc(part)}"
 
-def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight=""):
+def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", stamp="", title_style="", source_style="", title_runs="", title_size="", page_number="", title_weight="", footer=""):
     if " | " in sub:  # chart header: chart title (bold, ink) over its units line (muted)
         ct, unit = sub.split(" | ", 1)
         sub_html = f"<span class='sub'><b class='ct'>{esc(ct)}</b><span class='un'>{esc(unit)}</span></span>"
@@ -142,6 +145,9 @@ def good(title, content, source, pg, sub="", top=None, tracker="", footnote="", 
         cls += " no-pg"
     elif pn.isdigit():  # the original's own page number
         pg = pn
+    if footer:  # the original's running footer (report name, firm, date), small along the slide foot
+        deco += f"<div class='ftr'>{esc(footer)}</div>"
+        cls += " has-ftr"
     return (f"<div class='panel good{cls}'>{deco}{trk}{stp}<div class='t'{t_css}>{t_html}{sub_html}</div>"
             f"<div class='c'{top_css}>{content}</div>{src_html}"
             f"<div class='pg'>{pg}</div></div>")

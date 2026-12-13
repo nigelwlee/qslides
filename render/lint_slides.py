@@ -105,7 +105,7 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
   const sizes = new Set(); const rects = [];
   for (const o of lv) {
     const cs = getComputedStyle(o.el), r = o.el.getBoundingClientRect();
-    const inMeta = o.el.closest('.src,.pg');
+    const inMeta = o.el.closest('.src,.pg,.ftr,.fnotes');
     let px = parseFloat(cs.fontSize) * (o.el.closest('.c') ? zoom : 1);
     const svg = o.el.closest('svg');
     if (svg && svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) px *= svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;

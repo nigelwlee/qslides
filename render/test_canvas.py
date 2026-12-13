@@ -243,6 +243,18 @@ ok("data-light" in _w, "title-weight: light sets the whole title light")
 c, _ = draw(["polygon: points=0,0 10,0 5,8 fill=none stroke=grey dash", "text: x=0 y=40 w=40 | Revenue{sup:1}"])
 ok("stroke-dasharray='5 4'" in c and "<sup" in c, "dashed polygon outline; superscript run")
 
+# 18. A left panel run to the top moves the title beside it; a running footer sits beside a bled panel too.
+_lp = _R.slide_html(_ps("""## Slide 1
+title: Joint ventures work best when one business carries a joint P&L
+footer: Study 2025 | August 2025
+pattern: canvas
+visual:
+  - box: x=0 y=0 w=30 h=100 fill=good-tint bleed=page-top,left,bottom |
+  - text: x=35 y=10 w=60 | Body
+source: s
+""")[0], 1)
+ok("<div class='t' style='left:" in _lp and "<div class='ftr' style='left:" in _lp, "left page-top panel: title and footer beside it")
+
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)
 
