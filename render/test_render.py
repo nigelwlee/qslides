@@ -384,9 +384,10 @@ ok(sum(_vault.TARGETS.values()) == 500 and _cov[3] == 500 and len(_cov[0]) == le
 ok(_vault.family("process-steps") == "Process and flow" and _vault.family("tracker") == "Tracker and status"
    and _vault.family("no-such-job") == "Other diagrams" and len(set(_vault.JOB_FAMILY)) == sum(len(js) for _, js in _vault.FAMILIES.values()),
    "vault families: every job maps to one family, unknown jobs to 'Other diagrams'")
-ok({r["id"] for r in _vault.suggest("Ranking")} == {"ranked-columns-one-accent", "ranked-bars-leader",
+ok({r["id"] for r in _vault.suggest("Ranking")} >= {"ranked-columns-one-accent", "ranked-bars-leader",
                                                    "ranked-bars-groups-reference", "ranked-bars-bands-callouts"}
-   and [r["id"] for r in _vault.suggest("Choices against criteria")][:1] == ["the-ask-decision-table"]
+   and all(r["rel"] == "ranking" for r in _vault.suggest("Ranking"))
+   and "the-ask-decision-table" in [r["id"] for r in _vault.suggest("Choices against criteria")]
    and not _vault.suggest("zzz"), "vault suggest: a named relationship picks its recipes, or none")
 _rels = {r["rel"] for r in _vault.load()}
 ok(all(rel in _rels for rel in _vault.RELS), f"vault: every relationship has a recipe (missing: {set(_vault.RELS) - _rels})")

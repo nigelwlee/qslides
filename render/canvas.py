@@ -28,9 +28,9 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
   - callout: x=0 y=85 w=100 style=band|rule|bar | takeaway with *accent phrase*   (a quiet design-system callout,
     never a saturated filled box: band = light fill no border, rule = thin accent rule above, bar = accent bar at left)
 
-More options: box/polygon `hatch` (striped forecast fill) and `opacity=`; box `bleed=left|right|top|page-top|bottom` (to the
-slide edge; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve, box and polygon `gradient=lr|rl|tb|bt` (box/polygon also `:0.6`, the light end's strength, or `:warn,good`, two colours); box `open=top` (a bracket-like box, one side open); text `tracking=0.2` (letter-spaced caps), `bullet=accent` (coloured '• ' markers);
-line `dot` (dotted); icon `circle`; text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
+More options: box/polygon `hatch` (striped forecast fill; `hatch=fine` thin pale stripes) and `opacity=`; box `bleed=left|right|top|page-top|bottom|page` (to the
+slide edge; page runs to every edge, a full-bleed background; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve, box and polygon `gradient=lr|rl|tb|bt` (box/polygon also `:0.6`, the light end's strength, or `:warn,good`, two colours); box `open=top` (a bracket-like box, one side open); text `tracking=0.2` (letter-spaced caps), `bullet=accent` (coloured '• ' markers);
+line `dot` (dotted); icon `circle`, `disc=good` (icon on a filled disc); text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category

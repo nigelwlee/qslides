@@ -33,7 +33,7 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
    - A waterfall's steps sum to any stated total.
    - Or it is `none [DATA NEEDED: …]`.
 6. **Honest axes.** Bars start at zero. No truncated axes that exaggerate a change. Scales are comparable when two charts sit side by side.
-7. **Labels.** Labelled directly, no legend, units stated, and no more labels than the point needs.
+7. **Labels.** Labelled directly, no legend unless the vault slide being followed uses one, units stated, and no more labels than the point needs.
 
 ## Missing charts
 8. **Concept visuals honest.** Harvey balls, matrix positions, sizes and counts must come from stated values. If not, it is `blocking`.
@@ -45,7 +45,7 @@ All slide specs: `title`, `chart`, `chart_data`, `body`, `numbers`. Rendered ima
 
 ## Drawing (details and sources: `references/chart-craft.md`)
 12. **Title echo.** The item the title names is the highlighted item in the chart.
-13. **Colour budget.** One accent hue plus greys or shades of it. A second hue, or colour that only repeats what position already shows, should be cut.
+13. **Colour budget.** One accent hue plus greys or shades of it (series coded in shades of the accent, `palette=ramp`, pass). A second hue, or colour that only repeats what position already shows, should be cut.
 14. **Waterfall roles.** Totals, increases and decreases are drawn the same way across the deck. Decreases are red only when every fall is bad news (`decreases=bad`). Steps over time are in time order.
 15. **Forecast marked.** Projected values look different from actuals (`forecast=`, dashed or hollow).
 16. **Small-multiple scales.** Panels share one scale, or the difference is stated on the slide.

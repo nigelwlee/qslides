@@ -10,9 +10,16 @@ description: Turn one action title into one board-ready slide, written as a stan
 ## Procedure (for each slide)
 1. Copy the approved `title`, `so_what` and `show` from the storyline. They are the story's, not yours: don't change them here. If the source can't support them, send the slide back ("→ back to storyline: <reason>").
 2. Use the storyline's **evidence** for the slide. Prefer numbers over adjectives.
-3. Choose the **visual** with `slide-visuals`: the picture that makes `show` obvious in 3 seconds. Name the relationship, pick the pattern, mark the one focal element. Number comparisons go to `chart-so-what`. The storyline's chart idea is a hint: change it when another pattern shows `show` faster.
+3. **Start from a vault recipe.** Find the relationship in the layout menu (QUARTERMASTER.md step 2), pick the recipe whose *use when* fits, read `vault/recipes/<id>.md` and copy its spec; replace every placeholder with the source's content and write `recipe: <id>` (or `recipe: none (closest <id>): <why>`).
+   Choose the **visual** with `slide-visuals`: the picture that makes `show` obvious in 3 seconds. Name the relationship, pick the pattern, mark the one focal element. Number comparisons go to `chart-so-what`. The storyline's chart idea is a hint: change it when another pattern shows `show` faster.
 4. Fill in the slide spec below. List **every number** that appears on the slide in `numbers`, with the calculation for any derived one (shares, growth, annotations).
 5. Run the density check. If the slide fails it, move detail to `notes` or the appendix; don't shrink the type.
+
+## When no pattern fits: `pattern: canvas`
+A canvas slide is drawn from editable objects (box, text, line, arrow, chevron, plot, curve, dots, icon, chart, bracket) on a 0-100 grid; syntax in `render/canvas.py`, example in `render/format-examples.md`. Use it only when no pattern draws the picture (a driver tree, a cycle, a before/now row layout).
+- Copy a recipe's canvas skeleton and change its text and the x/w values; don't draw from scratch.
+- Only values printed in the source; every object's text must fit its box.
+- Render and lint it: `python3 render/render_deck.py deck.md out` then `python3 render/lint_slides.py deck.md` must show no `fix` rows.
 
 ## Layout rules
 - Read order: title (top) → visual (the proof) → optional side points or takeaway → source (bottom).
@@ -37,7 +44,8 @@ title:    <action title: full sentence, ≤15 words, states the so-what>
 so_what:  <from the storyline: what the audience should conclude or do>
 show:     <from the storyline: the one comparison the picture makes obvious>
 relationship: <one number | change | gap to target | ranking | over time | parts | sequence | structure | choices | position | evidence | exact values>
-pattern:  <big-number | before-after | progress | chart | flow | timeline | pillars | options | matrix | evidence | table | text-rows>
+recipe:   <vault recipe id, or none (closest <id>): <why>>
+pattern:  <big-number | before-after | progress | chart | flow | timeline | pillars | panels | options | matrix | evidence | table | text-rows | canvas>
 focal:    <the one element in the accent colour>
 visual:
   - label: <subtitle with units, optional>

@@ -548,3 +548,21 @@ visual:
   - bracket: x1=58 y1=84 x2=100 y2=84 side=below | Bracket label
 source:   placeholder
 notes:    canvas draws editable objects (box, text, line, arrow, chevron, ellipse/circle, curve, dots, icon, chart, bracket, plot). First part = geometry and options on a 0-100 grid (x across, y down); later parts = text. in=<plot id> puts x/y in data units. See render/canvas.py.
+
+### Slide 68
+tracker:  Section name | Sub-section
+tracker-style: tab
+title:    FORMAT EXAMPLE: {accent:Lead-in |} slide frame options seen on kept slides
+title-style: band+rule
+title-badge: 2
+scale:    dense
+footnote-style: plain
+footer:   Placeholder footer text
+pattern:  pillars
+visual:
+  - pillar: Theme A | 12 | short line
+  - pillar: Theme B | 30% | short line | focal
+  - pillar: Theme C | 4 | short line
+footnote: Note: placeholder footnote
+source:   placeholder
+notes:    Frame keys (all optional, one per line above the pattern): tracker: (section label; tracker-style: tab|pill, tracker-align: right), title-style: band|soft|rule|band+rule, title-weight: light, title-size:, title-badge: N (numbered badge), {accent:...} or {muted:...} runs in the title, scale: dense (or 0.6-1; smaller type for busy slides), footnote: with footnote-style: plain, footer:, stamp:, page-number:. Copy them from the vault recipe you follow; don't add them for decoration.

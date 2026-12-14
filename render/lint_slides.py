@@ -10,7 +10,7 @@ Checks (thresholds from board-style; contrast and tell detection adapted from th
   L1 contrast    text vs what is actually behind it: 4.5:1, or 3:1 for large text (>=24px, or >=18.7px bold)
   L2 type        <=5 font sizes per slide (title/source not counted); nothing under 10px (source/page >=9px); 10-11px is polish
   L3 accent      accent fills + large accent text <=8% of the slide (warn at 5%)
-  L4 collisions  text boxes overlap, or content runs into the source line or off the slide
+  L4 collisions  text boxes overlap, or content runs into the source line or off the slide; canvas text that won't fit its box
   L5 fill        the content area is mostly empty (<40% carries content = fix; 40-50% polish; cover exempt)
   L6 tells       small all-caps labels, a coloured word inside the title, em dashes, "A · B · C" chains
   L7 tokens      colours that are not in the theme (polish: list them); this also enforces one accent hue
@@ -231,8 +231,15 @@ def lint(deck, argv=()):
     slides = parse_specs(deck.read_text(encoding="utf-8"))
     from spec import words
     cover = lambda i, s: i == 0 and words(s) <= 8  # a title slide is meant to be sparse
-    body = "".join(f"<div data-slide='{s['id']}' data-cover='{int(cover(i, s))}' style='width:800px;height:450px'>"
-                   f"{render_deck.slide_html(s, s['id'])}</div>" for i, s in enumerate(slides))
+    import contextlib, io
+    warned, parts = {}, []
+    for i, s in enumerate(slides):  # renderer warnings (canvas text that won't fit its box) become fix rows, not hidden stderr
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            h = render_deck.slide_html(s, s['id'])
+        warned[s['id']] = [ln.strip() for ln in err.getvalue().splitlines() if ln.strip().startswith(("CANVAS FIT", "CANVAS OFF-GRID"))]
+        parts.append(f"<div data-slide='{s['id']}' data-cover='{int(cover(i, s))}' style='width:800px;height:450px'>{h}</div>")
+    body = "".join(parts)
     import vegalite
     tk = {k: v for k, v in t.items() if isinstance(v, str) and v.startswith("#")}
     # the accent shades palette=ramp / canvas rampK-N draw are theme colours too (one hue, stepped)
@@ -256,6 +263,12 @@ def lint(deck, argv=()):
     res = json.loads(unescape(m.group(1)))
     for sid, rows in spec_checks(slides).items():
         res.setdefault(sid, []).extend(rows)
+    for sid, ws in warned.items():
+        for w in ws:
+            m = re.search(r"needs ~(\d+)px of text height, has (\d+)px", w)
+            sev = "fix" if not m or int(m.group(1)) > 1.25 * int(m.group(2)) + 4 else "polish"  # a near miss still renders
+            res.setdefault(sid, []).append({"sev": sev, "rule": "L4 fit", "quote": w.split(": ", 1)[-1][:120],
+                                            "fix": "text does not fit its canvas box (it would spill or overlap): widen or heighten the box, or cut words"})
     return res
 
 

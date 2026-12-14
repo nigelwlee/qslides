@@ -50,3 +50,10 @@ regions on scatter/bubble, Venn, framework grid, two-row numbered grid, several 
   permitting vs under construction). Signed single-series bars already draw (`type=bar` with negatives), but that
   colours every negative red. Route: `type=bar; split=Left|Right` with two values per row, grey and accent.
 - Built: **numbered event markers on a line** (`event=2021:label` on line charts).
+
+**From the fidelity loop (Dec 2026, 135 kept slides redrawn):** 67 passed, 66 went to owner review, 2 blocked (data maps).
+Accepted limits (owner marked fix; not recreated exactly): **icon-list** (a photo clipped to a full-height ellipse, a
+title running over the list) and **illustration-callouts** (one irregular illustration footprint; the canvas can't
+start above the title). Both wait for the add-visuals step. Open renderer asks from the loop: `title: none` or a canvas
+above the title, a slide `background:`, an image caption option, a polygon image clip, `anchor=end` for rotated text,
+a light canvas text weight, box shadow, a numeric heat fill.

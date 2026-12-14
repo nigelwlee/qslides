@@ -30,7 +30,7 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 7. **Grid and alignment:** elements on the grid, equal gaps, identical margins, nothing touching the edges.
 8. **Chart styling:** chart fonts, colours, gridlines and label sizes follow the style (chart *choice* belongs to the chart checker).
 9. **Footer:** a source line (bottom-left) and a page number (bottom-right) present.
-10. **Noise and slide AI tells:** no clip-art, stock photos, decorative icons, shadows, gradients, borders around everything or transitions; no small all-caps labels over titles, coloured words inside titles, or the same card grid on every slide.
+10. **Noise and slide AI tells:** no clip-art, stock photos, decorative icons, shadows, gradients, borders around everything or transitions; no small all-caps labels over titles that repeat the title (a section `tracker:` is fine), coloured words inside titles, or the same card grid on every slide.
 
 ## Whole deck (consistency sweep)
 11. **Brand:** logo, colours and fonts match the template on every slide; no off-palette colours.

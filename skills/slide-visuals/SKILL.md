@@ -48,7 +48,7 @@ A slide is glance media: the reader should get the point in about 3 seconds, bef
 - **The insight sits on the chart:** a difference arrow, CAGR, target line or net change (`diff=`, `cagr=`, `line=`, `total=`), not a bullet beside it. Each one is a calculation shown in `numbers`.
 - **Never imply data the source lacks:** no icon counts, sized shapes, Harvey balls or matrix positions without stated values. Use `low/mid/high` only when the source itself ranks.
 - **One accent, one meaning** across the deck. Grey for context; red only for a genuine negative.
-- **No slide AI tells:** all-caps labels over titles, a coloured title word, decorative icons, one card grid on every slide, gradients or blobs.
+- **No slide AI tells:** all-caps labels over titles that repeat the title (a section `tracker:` is fine), a coloured title word, decorative icons, one card grid on every slide, gradients or blobs.
 - **Vary the form with the content:** no 3 identical patterns in a row unless the content repeats.
 
 ## Panels: 2–3 linked points on one slide
