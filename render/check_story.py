@@ -26,7 +26,10 @@ Pack rules that cheap models skip when they are only written down, checked from 
                          S7a no layout choice, S7b unknown recipe, S7c off-recipe (pattern or chart type differs from
                          the recipe's spec), S7d skipped a match (none, no reason, though a recipe fits the
                          relationship), S7e placeholder leaked (a recipe's FORMAT EXAMPLE text or placeholder names
-                         copied into the deck: blocking, it is made-up content).
+                         copied into the deck: blocking, it is made-up content), S7f excuse (none, but the reason is a
+                         count, column, label or quote mismatch: a recipe is a look to adapt, not a content contract),
+                         S7g no visual device (a canvas of only text, boxes, rules and dots: add a chart, flow,
+                         chevrons, bracket, icons or plot, or adapt a recipe).
 Findings print as checker rows (| id | checker | slide | severity | rule | quote | fix |). They are leads tied to
 pack rules, so the builder fixes them in the same round; a reason to keep the slide as it is goes in `notes`.
 """
@@ -107,6 +110,19 @@ def drawn_as(s):
     return next((ln.strip() for ln in err.getvalue().splitlines() if "PATTERN FALLBACK" in ln or "drawn as columns" in ln), "")
 
 
+ADAPTABLE = re.compile(r"(?<!only )\b(?:\d+|one|two|three|four|five|six|seven|eight)\b[^.;]*\b(?:items?|pillars?|rows?|columns?|"
+                       r"tiers?|panels?|bars?|steps?|stages?|options?|supports?|limit|max(?:imum)?)\b|\b(?:column|quotes?|"
+                       r"label|banner|limit|exceeds?|too many|too few|no room|cannot hold|can't hold|doesn't hold|"
+                       r"needs? (?:a|an|its|both|their) (?:own )?(?:column|place|row|panel))", re.I)
+VISUAL_KINDS = {"plot", "chart", "curve", "bracket", "chevron", "icon", "image", "bar", "bars", "flow", "dots"}
+
+
+def no_visual(visual):
+    """A canvas drawn only from text, boxes, rules and dots (at most one arrow) carries no visual device."""
+    kinds = re.findall(r"^\s*-\s*([a-z]+)\s*:", visual or "", re.M)
+    return bool(kinds) and not (set(kinds) & VISUAL_KINDS) and kinds.count("arrow") <= 1
+
+
 PLACEHOLDER = re.compile(r"\b(?:Item|Segment|Group|Option|Phase) [A-J]\b")
 
 
@@ -138,7 +154,17 @@ def recipe_rows(slides):
             rows.append((sid, "S7a no layout choice", rel[:60] or "(no relationship)",
                          f"write recipe: <id> from the layout menu{near}, or recipe: none (closest <id>): <why no recipe fits>"))
             continue
+        pat0 = ((s.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")
+        if pat0 == "canvas" and no_visual(s.get("visual")):
+            rows.append((sid, "S7g no visual device", "canvas of text, boxes and rules only",
+                         "give the slide a real visual (chart, flow, chevrons, bracket, icons, plot), or adapt a recipe"))
         if rid.lower().startswith("none"):
+            m = re.search(r"none\s*\(closest\s*([\w-]+)\)\s*:?\s*(.*)", rid, re.I)
+            if m and m.group(1) in recipes and ADAPTABLE.search(m.group(2)):
+                rows.append((sid, "S7f excuse", rid[:60], f"adapt {m.group(1)}: a recipe is a look, not a content contract; "
+                             "change its item count, columns, labels or quote, and write recipe: "
+                             f"{m.group(1)} (adapted): <what changed>"))
+                continue
             if not re.search(r"none\s*\(closest\s*[\w-]+\)\s*:?\s*\S", rid, re.I):
                 hit = vault.suggest(f"{rel} {s.get('show', '')}", list(recipes.values()))
                 if hit:
@@ -146,6 +172,8 @@ def recipe_rows(slides):
                                  "or say why not: recipe: none (closest <id>): <why>"))
             continue
         r = recipes.get(rid.split()[0])
+        if r and "(adapted" in rid:
+            continue  # an adapted recipe may change pattern details; the look is the recipe's
         if not r:
             rows.append((sid, "S7b unknown recipe", rid[:60], "name a recipe id from the layout menu, or recipe: none (closest <id>): <why>"))
             continue

@@ -62,6 +62,12 @@ ok(any(x.startswith("S7c") for x in r7(_RK.format(rec="recipe: ranked-columns-on
 ok(any(x.startswith("S7d") for x in r7(_RK.format(rec="recipe: none\n"))), "S7d: 'none' with no reason when a recipe fits is flagged")
 ok(not r7(_RK.format(rec="recipe: none (closest ranked-bars-leader): the source ranks only two items\n")),
    "S7: 'none (closest X): why' is accepted")
+ok(any(x.startswith("S7f") for x in r7(_RK.format(rec="recipe: none (closest pillars-claim-with-reasons): five supports exceed the 3-4 pillar limit\n"))),
+   "S7f: 'none' because of an item-count mismatch is an excuse: adapt the recipe")
+ok(not r7(_RK.format(rec="recipe: ranked-bars-leader (adapted): five bars, no quote\n")), "S7: an adapted recipe passes")
+_CV = "### Slide 1\ntitle: A leads\nrelationship: one number\nrecipe: big-number-with-comparison (adapted): x\npattern: canvas\nfocal: A\nvisual:\n  - text: x=0 y=0 w=50 h=20 size=60 | 73%\n  - box: x=0 y=30 w=100 h=20 fill=soft\n  - text: x=2 y=32 w=90 h=10 | rest\nsource: s\n"
+ok(any(x.startswith("S7g") for x in r7(_CV)), "S7g: a canvas of only text and boxes has no visual device")
+ok(not any(x.startswith("S7g") for x in r7(_CV.replace("  - box:", "  - chevron:"))), "S7g: a chevron is a visual device")
 _LEAK = _RK.format(rec="recipe: ranked-bars-leader\n").replace("title: A leads", "title: FORMAT EXAMPLE: Item A leads Item B")
 ok(any(x.startswith("S7e") for x in r7(_LEAK)), "S7e: recipe placeholder text copied into a deck is flagged (blocking)")
 ok(not [r for r in check(parse_specs(_RK.format(rec=""))) if r[1].startswith("S7")] or "layout-menu" in
