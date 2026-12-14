@@ -16,7 +16,8 @@ The list of titles with, for each, the slide's `so_what`, `show` and evidence (b
 1. **Formula.** Subject + what is true (quantified where possible) + why it matters. A full sentence with a verb.
 2. **Length.** ≤15 words, ≤2 lines, sentence case, no full stop, no `[DATA NEEDED]`.
 3. **Insight, not description.** It states a conclusion the reader could disagree with, not a topic or a chart label. "Revenue by region" ❌; "The West drove 70% of growth while the East shrank" ✅
-4. **One idea.** No "and" joining two unrelated claims.
+4. **One idea.** No "and" or ";" joining two claims. Pick the one the slide proves; the other becomes a tier-1 assertion.
+   A slide that only defines or describes (measures, a process, a list of ratings) still needs an insight: why it matters to this audience. "We track like-for-like profit and return on capital" ❌; "Two measures strip out deals and currency so the board sees real operating gains" ✅
 5. **Hook.** It gives the reader a reason to keep reading: a tension, a contrast, a surprise or a consequence. It states an insight the audience doesn't already have, or the action to take, not what the chart already shows. "Costs rose 8%" is flat; "Costs rose 8%, wiping out the price increase" hooks. "A simpler payment path is our advantage" restates the obvious; "Two fewer steps to pay wins switchers our rivals can't copy fast" is differentiated.
 6. **Evidence ceiling.** The title claims nothing the slide does not show, and title, `so_what` and `show` say the same thing. No "proves", "will", "doubles" or causal "because" unless the evidence supports it. A number in the title must appear on, or be derivable from, the slide.
 7. **Specific words.** No empty verbs or labels: "drives", "impacts", "key", "significant", "strategic", "overview", "update". Name the thing and the size.

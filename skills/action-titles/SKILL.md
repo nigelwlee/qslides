@@ -35,7 +35,8 @@ An action title is the **conclusion** of the slide, written as a sentence. A top
 2. Add the number that proves it.
 3. Add the implication ("which means…").
 4. Cut the result to ≤15 words. Remove adjectives before you remove numbers.
-5. **Horizontal-read test:** list all titles in order. Read them as a single paragraph. It should flow as an argument, with no gaps, repeats or topic labels.
+5. **One message.** Two claims joined by "and" or ";" dilute the title: keep the one the slide proves and move the other into the body. A definitions or description slide still gets an insight (why it matters), never a topic label.
+6. **Horizontal-read test:** list all titles in order. Read them as a single paragraph. It should flow as an argument, with no gaps, repeats or topic labels.
 
 ## Bad → good
 | Bad (topic or vague) | Good (action title) |

@@ -7,6 +7,14 @@ description: Turn one action title into one board-ready slide, written as a stan
 
 **One slide = one message.** The title states the message and the body proves it. Anything that doesn't prove the title gets cut or moved to the appendix.
 
+**Message first** (QUARTERMASTER.md step 2): message > structure > look > completeness. Build every slide as a pyramid:
+- **Title:** the one insight.
+- **Tier 1:** 2–4 short assertions (≤8 words) that prove it.
+- **Tier 2:** the chart or numbers behind each.
+- **Tier 3:** small detail, low on the slide.
+
+The number that proves the title is the biggest thing below it. Interpretation and implications are welcome; numbers still come from the source.
+
 ## Procedure (for each slide)
 1. Copy the approved `title`, `so_what` and `show` from the storyline. They are the story's, not yours: don't change them here. If the source can't support them, send the slide back ("→ back to storyline: <reason>").
 2. Use the storyline's **evidence** for the slide. Prefer numbers over adjectives.
@@ -15,16 +23,16 @@ description: Turn one action title into one board-ready slide, written as a stan
 4. Fill in the slide spec below. List **every number** that appears on the slide in `numbers`, with the calculation for any derived one (shares, growth, annotations).
 5. Run the density check. If the slide fails it, move detail to `notes` or the appendix; don't shrink the type.
 
-## When no pattern fits: `pattern: canvas`
-A canvas slide is drawn from editable objects (box, text, line, arrow, chevron, plot, curve, dots, icon, chart, bracket) on a 0-100 grid; syntax in `render/canvas.py`, example in `render/format-examples.md`. Use it only when no pattern draws the picture (a driver tree, a cycle, a before/now row layout).
+## Last resort: `pattern: canvas`
+Recipes and patterns come first: a recipe or pattern spec renders more reliably and keeps the deck consistent. A canvas slide is drawn from editable objects (box, text, line, arrow, chevron, plot, curve, dots, icon, chart, bracket) on a 0-100 grid; syntax in `render/canvas.py`, example in `render/format-examples.md`. Use it only when no recipe or pattern draws the picture, and say which recipe you checked (`recipe: none (closest <id>): <why>`).
 - Copy a recipe's canvas skeleton and change its text and the x/w values; don't draw from scratch.
 - Only values printed in the source; every object's text must fit its box.
 - Render and lint it: `python3 render/render_deck.py deck.md out` then `python3 render/lint_slides.py deck.md` must show no `fix` rows.
 
 ## Layout rules
-- Read order: title (top) → visual (the proof) → optional side points or takeaway → source (bottom).
+- Read order: title (the insight) → tier-1 assertions → the visual or numbers that prove them → tier-3 detail (smaller) → source (bottom).
 - At most **one** visual per slide. Two only when the comparison *is* the message.
-- One focal element in the accent colour. Don't emphasise anything else.
+- One focal element in the accent colour. Don't emphasise anything else; panels and sections may use quiet tints so the slide doesn't look flat.
 - Main-deck slides have no bullet lists. Appendix slides may use `text-rows` or up to 5 bullets.
 - Nothing on the slide just repeats the title. It adds proof.
 

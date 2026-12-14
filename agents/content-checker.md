@@ -38,6 +38,7 @@ All slide specs. Also read `deck-lessons.md` if it exists.
 ## Severity
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
 - `blocking`: wording that changes what the evidence says (e.g. "surged" for +2%, a hedge that hides a known loss).
+- `polish` at most: an interpretation, synthesis or implication the source doesn't state in words but its evidence supports. The owner prefers a sharp message to a literal one.
 - `fix`: AI tells, hype, passive voice, jargon, a vague claim (check 4) or repetition.
 - `polish`: rhythm and word choice where the text is already clear.
 

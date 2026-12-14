@@ -40,6 +40,7 @@ For each claim, find where it comes from and record one status:
 
 ## Severity
 **Test for `blocking`: could this mislead the board?** If not, it is `fix` (or `polish`), however clearly it breaks a rule. When unsure, use `fix`.
+- Interpretation, synthesis and implications are not facts to verify: no row unless one contradicts the evidence. Derived figures are fine if the arithmetic holds.
 - `blocking`: any `MISMATCH`, any `ESTIMATED` value, any `UNVERIFIED` number in a title or `chart_data`, an unbacked causal claim in a title, or a contradiction.
 - `fix`: an `UNVERIFIED` number or claim in body text or notes, or a vague source location.
 - `polish`: a source citation that could be more specific.
