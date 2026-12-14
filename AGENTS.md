@@ -26,6 +26,7 @@ When asked to build, fix or review a slide deck or presentation, run [`agents/qu
 - **Never invent data.** Use `[DATA NEEDED: …]`.
 - Use the **slide spec** format (`skills/slide-builder`) as the hand-off between all stages.
 - Use the examples in `gallery/` (`.md` versions) as references for what "good" looks like; `gallery/visuals/` has one before/after per visual pattern.
+- **Check in one command:** while building, run `python3 render/check_slides.py deck.md out --source=source.md` once per fix round: it renders preview PNGs and runs lint, the story check and the number trace together, and prints only what is left to fix. Each extra tool call re-reads the whole context, so batch fixes into one edit per round.
 - **Render to look:** `python3 render/render_deck.py deck.md` draws specs to PNG + HTML (stdlib + headless Chrome). Gate C should check rendered slides when it can, starting with `python3 render/lint_slides.py deck.md` (contrast, sizes, accent budget, collisions, fill, AI tells). A `theme.json` next to the deck applies the client's brand (`render/theme.py`). Gate B's number checker can start with `python3 render/trace_numbers.py source.md deck.md` (figures not found in the source text; shown sums that don't compute): leads to confirm, never verdicts.
 
 ## Installing (for agent tools)

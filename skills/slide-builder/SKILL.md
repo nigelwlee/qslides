@@ -28,7 +28,7 @@ The number that proves the title is the biggest thing below it. Interpretation a
 Recipes and patterns come first: a recipe or pattern spec renders more reliably and keeps the deck consistent. A canvas slide is drawn from editable objects (box, text, line, arrow, chevron, plot, curve, dots, icon, chart, bracket) on a 0-100 grid; syntax in `render/canvas.py`, example in `render/format-examples.md`. Use it only when no recipe or pattern draws the picture, and say which recipe you checked (`recipe: none (closest <id>): <why>`).
 - Copy a recipe's canvas skeleton and change its text and the x/w values; don't draw from scratch.
 - Only values printed in the source; every object's text must fit its box.
-- Render and lint it: `python3 render/render_deck.py deck.md out` then `python3 render/lint_slides.py deck.md` must show no `fix` rows.
+- Check it in one command per round: `python3 render/check_slides.py deck.md out --source=source.md` (render + lint + story check + number trace) must end `ALL CLEAR`. Fix all its rows in one edit, then run it again.
 
 ## Layout rules
 - Read order: title (the insight) → tier-1 assertions → the visual or numbers that prove them → tier-3 detail (smaller) → source (bottom).

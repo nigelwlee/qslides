@@ -4,3 +4,5 @@ __pycache__/
 maintainer/bench/decks/
 vault/originals/
 vault/inbox/
+traces/
+trace/

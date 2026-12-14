@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render a deck of slide specs to one PNG per slide plus an HTML deck.
 
-    python3 render/render_deck.py deck.md [out_dir] [--html-only] [--theme=theme.json] [--pptx]
+    python3 render/render_deck.py deck.md [out_dir] [--html-only] [--theme=theme.json] [--pptx] [--scale=1.5]
 
 --pptx also writes out_dir/deck.pptx: native, editable PowerPoint charts with our checked annotations as
 shapes, and editable text (needs: pip install python-pptx). See render/pptx_out.py.
@@ -304,6 +304,7 @@ def main():
     t = theme.apply(theme.find_for_deck(src, sys.argv))
     if t["name"] != theme.DEFAULT["name"]:
         print(f"theme: {t['name']}" + ("  (pale accent: focal text in ink, accent as fill/underline)" if t["pale_accent"] else ""))
+    SCALE = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--scale=")), 2)  # 2 = 1600x900 PNGs
     slides = parse_specs(src.read_text(encoding="utf-8"))
     IMG_BASE[0] = src.resolve().parent  # image paths in the spec are relative to the deck file
     panels = []
@@ -315,7 +316,7 @@ def main():
         flag = f"  ⚠ over the {cap}-word live budget" if wc > cap and not str(s["id"]).startswith("A") else ""
         print(f"slide {s['id']:>3}  pattern={s.get('pattern', '-'):12}  words={wc}{flag}")
         if "--html-only" not in sys.argv:
-            screenshot(page_html(panel), str(out / f"slide-{s['id']}.png"), width=800, height=450)
+            screenshot(page_html(panel), str(out / f"slide-{s['id']}.png"), width=800, height=450, scale=SCALE)
     deck = (f"<!doctype html><html><head><meta charset='utf-8'><title>{esc(src.stem)}</title><style>{slidekit.CSS}"
             " body{background:#E5E7EB} .panel{margin:24px auto} </style></head><body>"
             + "".join(panels) + FIT + "</body></html>")

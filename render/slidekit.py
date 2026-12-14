@@ -495,14 +495,14 @@ def find_chrome():
 
 
 
-def screenshot(html, out_png, chrome=None, width=1720, height=530):
+def screenshot(html, out_png, chrome=None, width=1720, height=530, scale=2):
     """Render an HTML string to PNG with headless Chrome."""
     import tempfile
     chrome = chrome or find_chrome()
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
         f.write(html)
     subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-                    "--force-device-scale-factor=2", f"--window-size={width},{height}",
+                    f"--force-device-scale-factor={scale}", f"--window-size={width},{height}",
                     f"--screenshot={out_png}", Path(f.name).as_uri()],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

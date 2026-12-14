@@ -6,6 +6,8 @@ Draws slide specs to images so you can **look at the slides**, test them and fil
 python3 render/render_deck.py deck.md [out_dir]     # slide-<n>.png for each slide + deck.html
 python3 render/render_deck.py deck.md out --html-only
 python3 render/render_deck.py deck.md out --pptx     # also out/deck.pptx: editable PowerPoint (needs python-pptx)
+python3 render/check_slides.py deck.md out --source=source.md  # build loop: render previews + lint + story + trace, only rows left to fix
+python3 render/trace.py [log.jsonl] -o trace/          # build trace: step-by-step timeline, decisions and flags from an agent log
 python3 render/test_render.py                        # self-test, no Chrome needed
 python3 render/test_trace.py                         # self-test for the number trace
 python3 render/test_pptx.py                          # self-test for --pptx (skips without python-pptx)

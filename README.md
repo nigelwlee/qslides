@@ -24,7 +24,7 @@ Read https://raw.githubusercontent.com/nigelwlee/qslides/main/QUARTERMASTER.md
 and follow its process whenever you build or review a slide deck.
 ```
 
-If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMASTER.md) (about 2.6k tokens) into the chat, a custom GPT, a Gem or a project instructions field.
+If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMASTER.md) (about 6.5k tokens) into the chat, a custom GPT, a Gem or a project instructions field.
 
 ## Use it with an agent tool (Claude Code, Codex, Cursor, Gemini CLI…)
 ```bash
