@@ -30,6 +30,7 @@ focal:    41%
 visual:
   - number: 41% | of cases (22 of 54) took more than 30 months
   - compare: 15 months | the standard for every case
+  - compare: 33 months | the slowest group's average
   - line: 41% = 22 ÷ 54
 source:   placeholder
 ```

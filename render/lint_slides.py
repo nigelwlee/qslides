@@ -250,9 +250,6 @@ def lint(deck, argv=()):
         with contextlib.redirect_stderr(err):
             hs.append(render_deck.slide_html(s, s['id']))
         warned[s['id']] = [ln.strip() for ln in err.getvalue().splitlines() if ln.strip().startswith(("CANVAS FIT", "CANVAS OFF-GRID"))]
-    if "--no-fill" not in argv:  # lint what render_deck draws: the same fill pass grows short content into the frame
-        with contextlib.redirect_stderr(io.StringIO()):
-            hs = render_deck.grow_to_fill(slides, hs)
     from spec import items as _items
 
     def thin(s):  # panels that hold charts read as charts, not as number columns

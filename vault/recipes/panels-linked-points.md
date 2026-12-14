@@ -28,12 +28,15 @@ pattern:  panels
 focal:    Item A 33 months
 visual:
   - panel: 1 | Most cases confirm a breach
-  - stat: 63% | of 54 cases (34)
+  - row: 63% | Breach confirmed | 34 of 54 cases
+  - row: 37% | No breach found | 20 of 54 cases
   - panel: 2 | Item A is slowest
   - row: 33 mo | Item A | 2.1× the standard | focal
   - row: 31 mo | Item B | 1.9× the standard
   - panel: 3 | Many cases run long
-  - stat: 22 of 54 | took over 30 months
+  - row: 22 | Over 30 months | 41% of cases
+  - row: 32 | 30 months or less | 59% of cases
+  - how: Start with Item A: it is the largest and the slowest
 source:   placeholder
 ```
 

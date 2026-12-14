@@ -1926,7 +1926,7 @@ def timeline(slide, w=CW, h=CH):
 
 # ------------------------------------------------------------------ evidence card
 def evidence(slide, w=CW, h=CH):
-    """quote: text with the key phrase in *asterisks* ; by: who, where."""
+    """quote: text with the key phrase in *asterisks* ; by: who, where ; line: the figure that backs it (optional)."""
     it = items(slide.get("visual"))
     qs_all = [p for r, p, _ in it if r == "quote"]
     if 2 <= len(qs_all) <= 3:
@@ -1938,9 +1938,11 @@ def evidence(slide, w=CW, h=CH):
     parts = esc(" | ".join(q)).split("*")
     html = "".join(f"<span style='color:{ACCENT_TEXT};font-weight:700'>{x}</span>" if i % 2 else x for i, x in enumerate(parts))
     qs = F_KEY if len(" ".join(q)) <= 220 else F_HEAD + 2
+    line = next((p for r, p, _ in it if r == "line"), None)  # a quote is backed by a number where the source has one
+    foot = para(" · ".join(line), F_BODY, INK, 400, f"border-top:1px solid {LIGHT};padding-top:12px") if line else ""
     return stage(f"<div style='width:{w}px;border-left:5px solid {ACCENT};padding:14px 0 14px 28px'>"
                  f"<div style='font-size:{qs}px;line-height:1.4;color:{INK}'>“{html}”</div>"
-                 + (para("— " + " · ".join(by), F_BODY, MUTED, 400, "margin-top:20px") if by else "") + "</div>", w, h)
+                 + (para("— " + " · ".join(by), F_BODY, MUTED, 400, "margin-top:20px") if by else "") + "</div>" + foot, w, h, gap=34)
 
 
 def quotes(qs, bys, w, h):

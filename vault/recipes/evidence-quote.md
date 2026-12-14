@@ -9,6 +9,7 @@
 1. Action title stating the finding
 2. The quotation, with the key phrase marked
 3. The attribution
+4. A `line:` with the figure that backs the quote, where the source has one
 
 ## Why it works
 - The reader sees the evidence itself, not a paraphrase
@@ -28,6 +29,7 @@ focal:    the key phrase
 visual:
   - quote: Poor households are *disproportionately affected* due to limited access.
   - by: Placeholder study, 2025
+  - line: Placeholder figure that backs the quote: 3 in 5 of the poorest homes lack access, vs 1 in 5 overall
 source:   placeholder
 ```
 

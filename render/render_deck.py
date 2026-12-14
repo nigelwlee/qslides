@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render a deck of slide specs to one PNG per slide plus an HTML deck.
 
-    python3 render/render_deck.py deck.md [out_dir] [--html-only] [--theme=theme.json] [--pptx] [--scale=1.5] [--no-fill]
+    python3 render/render_deck.py deck.md [out_dir] [--html-only] [--theme=theme.json] [--pptx] [--scale=1.5]
 
 --pptx also writes out_dir/deck.pptx: native, editable PowerPoint charts with our checked annotations as
 shapes, and editable text (needs: pip install python-pptx). See render/pptx_out.py.
@@ -123,11 +123,10 @@ TOP = 92  # content top under a one-line title with no subtitle
 def scale_of(slide):
     """'scale: dense' (or a number such as 0.75): the content area is laid out larger and zoomed down, so every
     element (type, marks, gaps) shrinks together to the density of a consulting slide. 1 = house size.
-    With no scale set, the fill pass may set slide['_grow'] (>1): content that stops well short of the
-    slide foot is laid out narrower and zoomed up, so it fills the frame instead of leaving the bottom empty."""
+"""
     v = (slide.get("scale") or "").strip().lower()
     if not v or v in ("normal", "default", "none"):
-        return float(slide.get("_grow") or 1.0)
+        return 1.0
     if v.startswith("dense"):
         return 0.8
     try:
@@ -193,71 +192,6 @@ def _content(slide, h=CH):
 def budget(slide):
     """Live word budget: 45 words of running text, 75 for panels (2-3 linked points, each with its own visual)."""
     return 75 if (slide.get("pattern") or "").strip().lower().startswith("panels") else 45
-
-
-MEASURE = """<pre id="fill"></pre><script>
-// how far down its area each slide's content reaches (1 = to the foot), after the auto-fit has run
-document.getElementById('fill').textContent = JSON.stringify([...document.querySelectorAll('.good .c')].map(c => {
-  const box = c.getBoundingClientRect(); let b = box.top;
-  // only what the eye sees: text, drawn shapes, pictures and filled boxes (not empty layout boxes)
-  c.querySelectorAll('*').forEach(e => { if (e.closest('.bleed')) return; const r = e.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const cs = getComputedStyle(e), txt = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
-    const shape = e instanceof SVGGraphicsElement && e.tagName.toLowerCase() !== 'svg' && e.tagName.toLowerCase() !== 'g';
-    const fill = cs.backgroundColor && !/rgba[(]0, 0, 0, 0[)]|transparent/.test(cs.backgroundColor);
-    const line = parseFloat(cs.borderBottomWidth) > 0 || parseFloat(cs.borderTopWidth) > 0;
-    if (txt || shape || fill || line || e.tagName === 'IMG') b = Math.max(b, r.bottom); });
-  return [(b - box.top) / box.height, (c.closest('.panel').dataset.shrunk || 100) / 100];
-}));
-</script>"""
-
-
-def measure_fill(panels):
-    """[(reach, shrink)] per panel: how far down the content area the content reaches, measured in Chrome."""
-    import json, subprocess, tempfile
-    html = page_html("".join(panels)).replace("</body></html>", MEASURE + "</body></html>")
-    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
-        f.write(html)
-    dom = subprocess.run([slidekit.find_chrome(), "--headless=new", "--disable-gpu", "--allow-file-access-from-files",
-                          "--window-size=900,900", "--virtual-time-budget=6000", "--dump-dom", Path(f.name).as_uri()],
-                         capture_output=True, text=True, timeout=300).stdout
-    m = re.search(r'<pre id="fill">(.*?)</pre>', dom, re.S)
-    import html as _h
-    return json.loads(_h.unescape(m.group(1))) if m else []
-
-
-def grow_to_fill(slides, panels):
-    """Fill pass: a slide whose content stops short of the foot (reach < 0.92) is laid out narrower and zoomed
-    up by up to 30%, so the picture and its type grow into the empty band. Skipped: canvas (its own geometry),
-    slides with an explicit scale:, and slides the auto-fit already shrank."""
-    try:
-        reach = measure_fill(panels)
-    except Exception as e:  # no Chrome or a failed measure: keep the slides as drawn
-        print(f"  fill pass skipped: {e}", file=sys.stderr)
-        return panels
-    todo = {}
-    for i, (s, m) in enumerate(zip(slides, reach)):
-        r_, shrunk = m
-        pat = (s.get("pattern") or "").strip().lower()
-        if r_ >= 0.92 or shrunk < 1 or pat.startswith("canvas") or (s.get("scale") or "").strip():
-            continue
-        todo[i] = (panels[i], round(min(1.3, 0.97 / max(r_, 0.3)), 2))
-    # a narrower layout can wrap taller than the zoom gains: a grown slide the auto-fit had to shrink tries half the
-    # growth, then goes back to its first drawing (never trade a fit for a fill)
-    for step in (1.0, 0.5, 0.0):
-        if not todo:
-            break
-        for i, (orig, k) in todo.items():
-            slides[i]["_grow"] = round(1 + (k - 1) * step, 3) if step else None
-            panels[i] = slide_html(slides[i], slides[i]["id"]) if step else orig
-        if not step:
-            break
-        try:
-            again = measure_fill(panels)
-        except Exception:
-            again = []
-        todo = {i: v for i, v in todo.items() if i < len(again) and (again[i][1] < 1 or again[i][0] > 1.02)}
-    return panels
 
 
 def sub_line(slide):
@@ -379,8 +313,6 @@ def main():
     slides = parse_specs(src.read_text(encoding="utf-8"))
     IMG_BASE[0] = src.resolve().parent  # image paths in the spec are relative to the deck file
     panels = [slide_html(s, s["id"]) for s in slides]
-    if "--no-fill" not in sys.argv:
-        panels = grow_to_fill(slides, panels)
     for s, panel in zip(slides, panels):
         wc = words(s)
         cap = budget(s)
