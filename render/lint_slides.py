@@ -11,7 +11,8 @@ Checks (thresholds from board-style; contrast and tell detection adapted from th
   L2 type        <=5 font sizes per slide (title/source not counted); nothing under 10px (source/page >=9px); 10-11px is polish
   L3 accent      accent fills + large accent text <=8% of the slide (warn at 5%)
   L4 collisions  text boxes overlap, or content runs into the source line or off the slide; canvas text that won't fit its box
-  L5 fill        the content area is mostly empty (<40% carries content = fix; 40-50% polish; cover exempt)
+  L5 fill        the content area is mostly empty (<40% carries content = fix, 40-50% polish; for number columns and
+                 text rows <55% fix, 55-65% polish, and an empty bottom fifth is a fix; cover exempt)
   L6 tells       small all-caps labels, a coloured word inside the title, em dashes, "A · B · C" chains
   L7 tokens      colours that are not in the theme (polish: list them); this also enforces one accent hue
   L8 rotated     rotated text in a chart (use horizontal bars or put the axis name horizontally; chart-craft.md)
@@ -208,8 +209,14 @@ document.querySelectorAll('[data-slide]').forEach(wrap => {
     const cov = all ? hit/all : 1;
     out['__cov_'+id] = cov;
     const cover = wrap.dataset.cover === '1';
-    if (!cover && cov < 0.4) add(id.startsWith('A') ? 'polish' : 'fix','L5 fill', Math.round(cov*100)+'% of the content area used', 'carry every point the storyline gives this slide; use panels, or bring back the source visual');
-    else if (!cover && cov < 0.5) add('polish','L5 fill', Math.round(cov*100)+'% of the content area used', 'room to carry more evidence or a larger visual');
+    // raised Dec 2026 (owner: slides read 'plain and incomplete' at 53-61%): under 55% is a fix on a main slide
+    const thin = wrap.dataset.thin === '1', lo = thin ? 0.55 : 0.4, mid = thin ? 0.65 : 0.5;
+    if (!cover && cov < lo) add(id.startsWith('A') ? 'polish' : 'fix','L5 fill', Math.round(cov*100)+'% of the content area used', 'carry every point the storyline gives this slide: a mini-chart or proof line under each number, a second visual, or tier-3 detail; or use a denser recipe');
+    else if (!cover && cov < mid) add('polish','L5 fill', Math.round(cov*100)+'% of the content area used', 'room to carry more evidence or a larger visual');
+    // an empty band along the foot of the content area reads as unfinished
+    const low = boxes.length ? Math.max(...boxes.map(r => Math.min(r.bottom, C.bottom))) : C.top;
+    const foot = (C.bottom - low) / (C.bottom - C.top);
+    if (!cover && thin && !id.startsWith('A') && foot > 0.2) add('fix','L5 empty foot', Math.round(foot*100)+'% of the content area empty at the bottom', 'fill the frame: add the next tier of evidence (proof line, mini-chart, detail strip) or pick a recipe that uses the full height');
   }
   // L9 thumbnails: a source image shrunk or cropped until its contents can't be read
   panel.querySelectorAll('.c img').forEach(im => { const r = im.getBoundingClientRect(), nw = im.naturalWidth, nh = im.naturalHeight;
@@ -224,6 +231,11 @@ const pre = document.createElement('pre'); pre.id = 'lint'; pre.textContent = JS
 </script>"""
 
 
+# looks that go thin when their numbers have no proof under them: the stricter fill rule applies to these only
+# (a chart or diagram's gaps between marks are part of the picture, so they keep the 40% floor)
+THIN = {"big-number", "pillars", "panels", "before-after", "text-rows"}
+
+
 def lint(deck, argv=()):
     deck = Path(deck)
     t = theme.apply(theme.find_for_deck(deck, list(argv)))
@@ -232,13 +244,22 @@ def lint(deck, argv=()):
     from spec import words
     cover = lambda i, s: i == 0 and words(s) <= 8  # a title slide is meant to be sparse
     import contextlib, io
-    warned, parts = {}, []
+    warned, hs = {}, []
     for i, s in enumerate(slides):  # renderer warnings (canvas text that won't fit its box) become fix rows, not hidden stderr
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
-            h = render_deck.slide_html(s, s['id'])
+            hs.append(render_deck.slide_html(s, s['id']))
         warned[s['id']] = [ln.strip() for ln in err.getvalue().splitlines() if ln.strip().startswith(("CANVAS FIT", "CANVAS OFF-GRID"))]
-        parts.append(f"<div data-slide='{s['id']}' data-cover='{int(cover(i, s))}' style='width:800px;height:450px'>{h}</div>")
+    if "--no-fill" not in argv:  # lint what render_deck draws: the same fill pass grows short content into the frame
+        with contextlib.redirect_stderr(io.StringIO()):
+            hs = render_deck.grow_to_fill(slides, hs)
+    from spec import items as _items
+
+    def thin(s):  # panels that hold charts read as charts, not as number columns
+        pat = ((s.get("pattern") or "").strip().lower().split() or [""])[0]
+        return pat in THIN and not (pat == "panels" and any(r == "chart" for r, _, _ in _items(s.get("visual"))))
+    parts = [f"<div data-slide='{s['id']}' data-cover='{int(cover(i, s))}' data-thin='{int(thin(s))}' style='width:800px;height:450px'>{h}</div>"
+             for i, (s, h) in enumerate(zip(slides, hs))]
     body = "".join(parts)
     import vegalite
     tk = {k: v for k, v in t.items() if isinstance(v, str) and v.startswith("#")}

@@ -41,7 +41,7 @@ A slide is glance media: the reader should get the point in about 3 seconds, bef
 4. **Fit** the groups to a pattern: ordered → `flow`; parallel under one claim → `pillars`; competing → `options`; dated → `timeline`. If two patterns fit, pick the one whose shape matches the title's verb ("leads" → ranking, "rests on" → structure).
 
 ## Rules
-- **Word budget:** tiers 1–2 ≤30 words of running text; `panels` ≤60 (≤20 per panel); labels and numbers in a visual, title and source don't count. Tier-3 detail may add about 40 words in small type, low on the slide, where it backs an assertion. Pre-read ≤80. The rest goes in `notes`. The budget trims sentences, never points or visuals.
+- **Word budget:** tiers 1–2 ≤45 words of running text; `panels` ≤75 (≤25 per panel); labels and numbers in a visual, title and source don't count. Tier-3 detail may add about 40 words in small type, low on the slide, where it backs an assertion. Pre-read ≤80. The rest goes in `notes`. The budget trims sentences, never points or visuals.
 - **Keep source visuals that prove a point** (mock-ups, screenshots, photos) as an `image:` row cropped to what matters, if readable at its drawn size; a shrunk report page is not (L9): redraw or quote it.
 - **Show, don't list.** At most one words-only main slide (L11); pillars carry a number where the source has one. A `top:` banner adds the base or scope, never the title again (L10).
 - **Fill the slide.** At least ~40% of the content area carries content (lint L5; cover exempt). Large empty areas mean a point or visual was dropped.
@@ -49,7 +49,7 @@ A slide is glance media: the reader should get the point in about 3 seconds, bef
 - **Never imply data the source lacks:** no icon counts, sized shapes, Harvey balls or matrix positions without stated values. Use `low/mid/high` only when the source itself ranks.
 - **One accent, one meaning** across the deck. Grey or quiet accent tints for context (a flat all-grey slide reads as unfinished); red only for a genuine negative.
 - **No slide AI tells:** all-caps labels over titles that repeat the title (a section `tracker:` is fine), a coloured title word, decorative icons, one card grid on every slide, gradients or blobs.
-- **Vary the form with the content:** no 3 identical patterns in a row unless the content repeats.
+- **Vary the form with the content:** one look on at most 2 main slides, never twice in a row (number columns = big-number, pillars, panels, before-after); `check_story` S11 flags it.
 
 ## Panels: 2–3 linked points on one slide
 Use when the title rests on a short chain (why → what → how) and each link needs its own evidence. Each panel gets a numbered one-sentence heading and **one** mini-visual: `stat` (a key number; a % with its range draws a 0–100% bar and whisker), `tier` (an ordered stack; widths not to scale) or `row` (count, label, detail, optional `image=` thumbnail). One accent across all panels; an optional `how:` line runs underneath. Roles: `QUARTERMASTER.md`; example: `gallery/visuals/15-panels.md`.

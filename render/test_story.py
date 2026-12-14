@@ -90,5 +90,31 @@ _G4 = "### Slide 2\ntitle: Ask\nshow: ask\npattern: text-rows\nvisual:\n  - row:
 ok("S9" not in rules(HEAD + _G4 + TAIL) and "S10" not in rules(HEAD + _G4 + TAIL), "S9/S10: one 'Still needed' line and a risk line pass")
 _EMPTY = "### Slide 2\ntitle: Usage\nshow: usage\npattern: chart\nchart_data: vega:\nsource: s\n"
 ok("S8" in rules(HEAD + _EMPTY + TAIL), "S8: a chart slide with no values to draw (empty box) is flagged")
+# ---- S11/S12 deck variety and frame (decks of 5+ main slides only)
+def _deck(slides):
+    out = ""
+    for i, (title, body) in enumerate(slides, 1):
+        out += f"### Slide {i}\ntitle: {title}\nshow: x\n{body}\n"
+    return out
+_FR = "tracker: Part\n"
+_B = "title-style: band\n"
+_V = [("Online grows faster than stores", _FR + _B + "pattern: big-number\n"),
+      ("Carrier rates jump in December", _FR + "pattern: chart\nchart_data: type=bar; A=5; B=3\n"),
+      ("Duty-free parcels end in July", _FR + "pattern: timeline\n"),
+      ("Marketplace growth beats own-site growth", _FR + "pattern: pillars\n"),
+      ("Approve three workstreams this month", _FR + _B + "pattern: text-rows\n")]
+def r11(md):
+    return sorted({r[1].split()[0] for r in check(parse_specs(md), recipes=False) if r[1][:3] in ("S11", "S12")})
+ok(r11(_deck(_V)) == [], "S11/S12: a varied, framed deck passes")
+_V2 = list(_V); _V2[2] = ("Duty-free parcels end in July", _FR + "pattern: panels\n"); _V2[1] = ("Carrier rates jump in December", _FR + "pattern: big-number\n")
+ok("S11a" in r11(_deck(_V2)), "S11a: number columns on 4 of 5 slides (and back to back) is flagged")
+_V3 = list(_V); _V3[1] = ("Online grows faster than stores this year", _V[1][1])
+ok("S11c" in r11(_deck(_V3)), "S11c: two titles making the same point are flagged")
+ok("S12a" in r11(_deck([(t, b.replace(_FR, "")) for t, b in _V])), "S12a: main slides with no tracker are flagged")
+ok("S12b" in r11(_deck([(t, b.replace(_B, "")) for t, b in _V])), "S12b: an opener and ask with no band are flagged")
+_V4 = list(_V); _V4[4] = (_V[4][0], _V[4][1] + "visual:\n  - row: Cost | [DATA NEEDED: budget]\n")
+ok("S12c" in r11(_deck(_V4)), "S12c: [DATA NEEDED] in the ask's body is flagged")
+ok(r11(_deck(_V[:4])) == [], "S11/S12 are off for decks under 5 main slides")
+
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

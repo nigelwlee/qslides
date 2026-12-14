@@ -21,6 +21,13 @@ Pack rules that cheap models skip when they are only written down, checked from 
                          only figures the source prints.
   S10 stray line         a text-rows line whose role the pattern doesn't draw as intended (only row, header, top and
                          risk/note): write it as a row, or fold it into one.
+  S11 deck variety       (decks of 5+ main slides) S11a a look used on more than 2 main slides, or on two slides in a
+                         row (big-number, pillars, panels and before-after count as one look: number columns; a chart
+                         counts by its type); S11b the takeaway strip on more than 2 main slides; S11c two main slides
+                         whose titles make the same point (half their key words shared).
+  S12 deck frame         (decks of 5+ main slides) S12a a main slide without a `tracker:` naming its section;
+                         S12b the opening or the ask slide without `title-style: band` (a dark header marks the start
+                         and the end); S12c the ask shows [DATA NEEDED] in its body: put it in `footnote: To confirm: …`.
   S7 recipe first        (on only when QUARTERMASTER.md carries the generated layout menu) every slide names the
                          vault recipe it follows (`recipe: <id>`) or `recipe: none (closest <id>): <why>`:
                          S7a no layout choice, S7b unknown recipe, S7c off-recipe (pattern or chart type differs from
@@ -240,7 +247,73 @@ def check(slides, recipes=None):
         if pat == "evidence" and not re.search(r"\d", s.get("visual") or ""):
             rows.append((sid, "S4 quote-only proof", (s.get("title") or "")[:70], "prove the claim with a number or picture and let the quote support it; "
                          "with no figure, make it a risk with [DATA NEEDED] or move it to the appendix"))
+    rows += deck_rows([s for s in slides if str(s.get("id", "")).isdigit()])
     return rows
+
+
+NUMCOLS = {"big-number", "pillars", "panels", "before-after"}
+STOP = set("a an the and or of to in on for by with is are be our we it its this that as at from than more most "
+           "now first then before after not no".split())
+
+
+def look(s):
+    """The look a reader sees: number columns are one look whatever the pattern name; a chart counts by its type."""
+    pat = ((s.get("pattern") or "").strip().lower().split() or [""])[0].strip(",;()")
+    if pat in NUMCOLS:
+        return "number columns"
+    if pat == "chart":
+        cd = chart_data(s.get("chart_data"))
+        return "chart " + ((cd[0] if cd else {}).get("type", "").split() or ["?"])[0].lower()
+    return pat or "?"
+
+
+def keywords(t):
+    ws = [w for w in re.findall(r"[a-z0-9%]+", (t or "").lower()) if w not in STOP and (len(w) > 2 or w == "ai")]
+    return {w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w for w in ws}  # tariffs = tariff
+
+
+def deck_rows(main):
+    """S11/S12: deck-level rules. A deck of the same look on every slide reads as a template, not a story."""
+    rows = []
+    if len(main) < 5:
+        return rows
+    looks = [look(s) for s in main]
+    for lk in sorted(set(looks)):
+        ids = [str(s["id"]) for s, x in zip(main, looks) if x == lk]
+        if len(ids) > 2 and lk != "?":
+            rows.append((ids[-1], "S11a same look", f"{lk} on slides {', '.join(ids)}", "use a different recipe for all but "
+                         "two of these: a chart, flow, timeline, matrix, table or diagram that fits each slide's relationship"))
+    for a_, b_, la, lb in zip(main, main[1:], looks, looks[1:]):
+        if la == lb and la not in ("?",) and not la.startswith("chart"):
+            rows.append((str(b_["id"]), "S11a same look", f"{la} on slides {a_['id']} and {b_['id']}", "change the look of one of them"))
+    take = [str(s["id"]) for s in main if any(r in ("takeaway", "how") for r, _, _ in items(s.get("visual")))]
+    if len(take) > 2:
+        rows.append((take[-1], "S11b takeaway strip", f"on slides {', '.join(take)}", "keep the takeaway strip on at most 2 "
+                     "slides; elsewhere the title already says it, or fold it into the visual"))
+    kw = [keywords(s.get("title")) for s in main]
+    for i in range(len(main)):
+        for j in range(i + 1, len(main)):
+            a_, b_ = kw[i], kw[j]
+            if a_ and b_ and len(a_ & b_) / min(len(a_), len(b_)) >= 0.5:
+                rows.append((str(main[j]["id"]), "S11c same point", f"slides {main[i]['id']} and {main[j]['id']}: "
+                             f"{', '.join(sorted(a_ & b_))[:50]}", "each main slide makes its own point: merge them, or move "
+                             "one on (the opener states the answer; later slides prove one part of it each)"))
+    for s in main:
+        if _blank(s.get("tracker")):
+            rows.append((str(s["id"]), "S12a no section", (s.get("title") or "")[:60], "add tracker: <section name> "
+                         "(e.g. Summary, Costs, Growth, The ask); tracker-style: tab gives a row of section tabs"))
+    for s in (main[0], main[-1]):
+        if "band" not in (s.get("title-style") or "").lower():
+            rows.append((str(s["id"]), "S12b plain bookend", (s.get("title") or "")[:60], "add title-style: band to the "
+                         "opening and the ask, so the deck has a clear start and end"))
+    if "DATA NEEDED" in (main[-1].get("visual") or "").upper():
+        rows.append((str(main[-1]["id"]), "S12c gap on the ask", "[DATA NEEDED] in the ask's body", "keep the ask's rows to "
+                     "what is known; put the gaps in footnote: To confirm: budget, expected return, owner"))
+    return rows
+
+
+def _blank(v):
+    return not v or str(v).strip().lower().strip("`") in ("none", "n/a", "-", "")
 
 
 def main():
