@@ -59,9 +59,10 @@ Who decides? What decision do we want? What data do we have? **How many main-dec
 - **Body = a pyramid,** read top to bottom (or left to right):
   1. Tier 1: 2–4 short support assertions (≤8 words each) that together prove the title.
   2. Tier 2: the chart, numbers or picture that prove each assertion.
-  3. Tier 3: detail, smaller and lower, only where it backs an assertion.
+  3. Tier 3: detail, smaller and lower, only where it backs an assertion: at most about 40 words and 3–4 short lines per block, at 12pt or more. It is never a bullet wall or a dense table.
 
   Content that backs none of them goes to `notes`.
+- **Few items:** a main slide labels at most about 12 items (bars, rows, dots, tiles). Show the ones that prove the title and group the rest ("11 others, 0.7–2.0%"); the full list goes to the appendix. A finished slide has zero lint `fix` rows: cut items before you shrink type.
 - **Highlight:** the one number or element that proves the title is the biggest, boldest thing below it, in the accent colour.
 - **Interpretation is welcome:** synthesis and implications in the title and tier 1, and derived figures whose arithmetic is obvious. Every number still exists in the source or computes from it. Never leave a `[DATA NEEDED]` placeholder or a clipped, garbled phrase on a finished slide.
 
