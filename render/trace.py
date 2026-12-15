@@ -13,7 +13,8 @@ Output (in out_dir, default ./trace/): trace.json (machine) and trace.html (time
 - Stages: read pack, read recipe, read source, write spec, render, lint, story check, number trace, bash, other.
 - Decisions: recipes read vs the recipe used, the pattern, each gate's result across rounds, the last check's state.
 - Spec versions: every deck.md version rebuilt from Write/Edit calls; --frames renders each one to a thumbnail.
-- Flags: permission denied, tool errors, finished with open lint or story rows, recipe never read or read but
+- Flags: permission denied, tool errors, finished with open lint or story rows, recipe never read (a recipe file or
+  `vault.py show`), recipe image never viewed (no recipe PNG opened for the recipes named), recipe read but
   unused, more than 4 render rounds, a word-budget warning left standing, [DATA NEEDED] in the final spec.
 
 `index` scans directories for log.jsonl files, writes one trace per run beside its log, and an index.html table
@@ -67,7 +68,7 @@ def classify(tool, inp):
         return "number trace"
     if "render_deck.py" in cmd:
         return "render"
-    if "vault/recipes/" in s:
+    if "vault/recipes" in s or "vault.py show" in s:
         return "read recipe"
     if tool in ("Read", "Grep", "Glob") or re.match(r"\s*(cat|head|sed -n|ls|grep)\b", cmd):
         if any(h in s for h in PACK_HINTS):
@@ -187,8 +188,12 @@ def analyse(tr, final_spec=None):
     steps = tr["steps"]
     final = final_spec if final_spec is not None else (tr["specs"][-1]["text"] if tr["specs"] else "")
     fields = spec_fields(final)
-    read_recipes = sorted({m for s in steps if s["stage"] == "read recipe"
-                           for m in re.findall(r"vault/recipes/([\w-]+)\.(?:md|png)", json.dumps(s["input"]))})
+    rtext = [json.dumps(s["input"]) for s in steps if s["stage"] == "read recipe"]
+    ids = {q.stem for q in (Path(__file__).resolve().parent.parent / "vault" / "recipes").glob("*.md")}
+    # any known recipe file named in a recipe read counts ('cd vault/recipes; cat a.md b.md' as well as full paths)
+    read_recipes = sorted({m for t in rtext for m in re.findall(r"([\w-]+)\.md", t) if m in ids}
+                          | {m for t in rtext for m in re.findall(r"vault\.py show ([\w-]+)", t)})
+    seen_png = sorted({m for t in rtext for m in re.findall(r"([\w-]+)\.png", t) if m in ids})
     used = [re.split(r"[\s(]", r)[0] for r in fields["recipe"]]
     lint_runs = [lint_fix_rows(s["result"]) for s in runs_of(steps, "lint_slides.py") + runs_of(steps, "check_slides.py")]
     story_runs = [len(story_rows(s["result"])) for s in runs_of(steps, "check_story.py") + runs_of(steps, "check_slides.py")]
@@ -210,6 +215,9 @@ def analyse(tr, final_spec=None):
         flags.append(("open story rows", f"last check_story run still had {story_runs[-1]} row(s)"))
     if not read_recipes:
         flags.append(("recipe never read", "no vault/recipes/ file was opened"))
+    named = [u for u in used if u and u != "none"]
+    if named and not any(u in seen_png for u in named):
+        flags.append(("recipe image never viewed", f"named {', '.join(named[:3])}; opened no recipe PNG"))
     unused = [r for r in read_recipes if r not in used]
     closest = [m for r in fields["recipe"] for m in re.findall(r"closest\s+([\w-]+)", r)]
     if read_recipes and not any(u in read_recipes for u in used + closest):
@@ -228,7 +236,7 @@ def analyse(tr, final_spec=None):
     for s in steps:
         stage_counts[s["stage"]] = stage_counts.get(s["stage"], 0) + 1
     return {"recipe": fields["recipe"], "pattern": fields["pattern"], "title": fields["title"][:1],
-            "recipes_read": read_recipes, "recipes_read_unused": unused, "lint_runs": lint_runs,
+            "recipes_read": read_recipes, "recipe_images_seen": seen_png, "recipes_read_unused": unused, "lint_runs": lint_runs,
             "story_runs": story_runs, "renders": renders, "stage_counts": stage_counts, "flags": flags,
             "final_spec": final}
 

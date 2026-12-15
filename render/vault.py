@@ -2,6 +2,7 @@
 
 usage:
   python3 render/vault.py index                 rewrite vault/INDEX.md (and the layout menu in QUARTERMASTER.md, if it has one)
+  python3 render/vault.py show <id>             one recipe: its anatomy, rules and spec to copy, and its picture's path
   python3 render/vault.py suggest "<text>"      recipes for a relationship or a `show` line, best first
   python3 render/vault.py suggest deck.md       one line per slide: the recipe its relationship points to
   python3 render/vault.py gaps deck.md ...      tally 'recipe: none (closest X): why' lines: the next recipes to build
@@ -94,6 +95,17 @@ def suggest(text, recipes=None):
     return [r for s, r in sorted(scored, key=lambda x: -x[0]) if s >= keep]
 
 
+def show(p):
+    """What a builder needs from one recipe, in one read: anatomy, rules, the spec to copy, and the picture to look at
+    (why-it-works prose and provenance are left out)."""
+    t = p.read_text(encoding="utf-8")
+    sec = lambda name: (re.search(rf"## {name}\n(.*?)(?=\n## |\Z)", t, re.S) or [None, ""])[1].strip()
+    liked = " ★ owner-liked" if "owner-liked" in t else ""
+    return (f"# {p.stem}{liked}\n\nANATOMY\n{sec('Anatomy')}\n\nRULES\n{sec('Rules')}\n\nSPEC (copy, then replace every "
+            f"FORMAT EXAMPLE value)\n{(re.search(r'```\n(### Slide.*?)```', t, re.S) or [None, ''])[1].strip()}\n\n"
+            f"PICTURE: vault/recipes/{p.stem}.png (open it once: keep its devices; content and counts may change)")
+
+
 def shape(r):
     return f"`{r['pattern']}`" + (f" `type={r['ctype']}`" if r["ctype"] else "")
 
@@ -117,13 +129,15 @@ REL_ROW = {  # relationship -> (what the old pattern table called it, its defaul
 def menu(rs=None):
     """The layout table for QUARTERMASTER.md step 2: the pattern table, with each relationship's recipes added."""
     rs = rs if rs is not None else load()
-    rows = [MENU_START, "| Relationship | Pattern | Recipes (each one's *use when* is in `vault/INDEX.md`) | Avoid |",
+    rows = [MENU_START, "| Relationship | Pattern | Recipes, ★ owner-liked first (*use when*: `vault/INDEX.md`) | Avoid |",
             "|---|---|---|---|"]
     for rel in RELS:
         name, pat, avoid = REL_ROW[rel]
         # ids only: the full 'use when' text lives in vault/INDEX.md, read once per build instead of carried by
         # every builder in the core card (it was ~3k tokens re-read on every turn)
-        recs = ", ".join(f"`{r['id']}`" for r in rs if r["rel"] == rel) or "none yet"
+        # owner-liked (★) first: they are studied from slides the owner picked; our own patterns are the fallback
+        mine = sorted((r for r in rs if r["rel"] == rel), key=lambda r: not r["liked"])
+        recs = ", ".join(f"`{r['id']}`{' ★' if r['liked'] else ''}" for r in mine) or "none yet"
         rows.append(f"| {name} | {pat} | {recs} | {avoid} |")
     rows.append("| A dense framework or scorecard (many boxes or rows) | appendix by default; in the main deck only when "
                 "the framework itself is the message | none | A crowded main slide |")
@@ -275,6 +289,13 @@ def main(argv):
         qm = HERE.parent / "QUARTERMASTER.md"
         if write_menu(qm):
             print("wrote layout menu in", qm)
+        return 0
+    if len(argv) >= 3 and argv[1] == "show":
+        p = RECIPES / f"{argv[2]}.md"
+        if not p.exists():
+            print(f"no recipe '{argv[2]}': ids are in vault/INDEX.md")
+            return 1
+        print(show(p))
         return 0
     if len(argv) >= 4 and argv[1] == "keep":
         dst, tag = keep(argv[2], argv[3])

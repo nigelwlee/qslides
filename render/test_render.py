@@ -595,5 +595,15 @@ _hx = _cv2.canvas({"visual": "- box: x=10 y=20 w=15 h=60 fill=grey hatch\n- poly
                               "- text: cx=4 cy=50 rotate=-90 | Axis\n- text: x=30 y=5 w=65 | a {muted:grey} run"})
 ok("data-hatch=" in _hx and "<polygon" in _hx and "rotate(-90" in _hx and "<span style='color:" in _hx,
    "canvas: hatched fills, polygons, rotated text and coloured runs")
+# the layout menu builders read must mark the owner-liked recipes and list them first (dropped once in a cost cut)
+import re  # noqa: E402
+import vault  # noqa: E402
+_menu, _rs = vault.menu(), vault.load()
+_lk = [r["id"] for r in _rs if r["liked"]]
+ok(_lk and all(f"`{i}` ★" in _menu for i in _lk), "vault menu: every owner-liked recipe carries ★")
+_order = [[bool(star) for _, star in re.findall(r"`([\w-]+)`( ★)?", ln)] for ln in _menu.splitlines() if ln.count("|") > 4 for ln in [ln.split("|")[3]]]
+ok(all(o == sorted(o, reverse=True) for o in _order), "vault menu: ★ recipes come first in each row")
+_qm = (Path(__file__).resolve().parent.parent / "QUARTERMASTER.md").read_text(encoding="utf-8")
+ok(_menu in _qm, "QUARTERMASTER.md carries the current layout menu (run: python3 render/vault.py index)")
 print("\nALL PASS" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

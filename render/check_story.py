@@ -25,6 +25,7 @@ Pack rules that cheap models skip when they are only written down, checked from 
                          row (big-number, pillars, panels and before-after count as one look: number columns; a chart
                          counts by its type); S11b the takeaway strip on more than 2 main slides; S11c two main slides
                          whose titles make the same point (half their key words shared).
+                         S11d fewer than half of the main slides that have a ★ recipe for their relationship use one.
   S12 deck frame         (decks of 5+ main slides) S12a a main slide without a `tracker:` naming its section;
                          S12b the opening or the ask slide without `title-style: band` (a dark header marks the start
                          and the end); S12c the ask shows [DATA NEEDED] in its body: put it in `footnote: To confirm: …`.
@@ -36,7 +37,10 @@ Pack rules that cheap models skip when they are only written down, checked from 
                          copied into the deck: blocking, it is made-up content), S7f excuse (none, but the reason is a
                          count, column, label or quote mismatch: a recipe is a look to adapt, not a content contract),
                          S7g no visual device (a canvas of only text, boxes, rules and dots: add a chart, flow,
-                         chevrons, bracket, icons or plot, or adapt a recipe).
+                         chevrons, bracket, icons or plot, or adapt a recipe), S7h plain pick (a main slide uses our
+                         own recipe, or none, where its relationship has a ★ owner-liked recipe; accepted with
+                         `recipe: <id> (not ★ <★id>): <why>`), S7i named, not followed (a ★ recipe named, but under
+                         half of its devices kept: visual line roles, chart marks, frame fields).
 Findings print as checker rows (| id | checker | slide | severity | rule | quote | fix |). They are leads tied to
 pack rules, so the builder fixes them in the same round; a reason to keep the slide as it is goes in `notes`.
 """
@@ -143,11 +147,42 @@ def recipe_first():
         return False
 
 
+FRAME = ("side", "title-style", "scale", "source-style", "footnote", "top", "callout", "label", "tracker-style", "stamp",
+         "title-badge")
+
+
+def devices(s):
+    """What a slide is built from: its visual line roles, the chart marks it sets, and its frame fields (S7i)."""
+    d = {"v:" + r for r, _, _ in items(s.get("visual"))}
+    cd = chart_data(s.get("chart_data"))
+    if cd:
+        d |= {"c:" + k for k, v in cd[0].items() if v and not k.startswith("_") and k not in ("unit", "type", "title")}
+    return d | {"f:" + f for f in FRAME if not _blank(s.get(f))}
+
+
+def recipe_devices(r):
+    with contextlib.suppress(SpecError, IndexError, OSError):
+        t = (Path(__file__).resolve().parent.parent / r["path"]).read_text(encoding="utf-8")
+        return devices(parse_specs(re.search(r"```\n(### Slide.*?)```", t, re.S).group(1))[0])
+    return set()
+
+
 def recipe_rows(slides):
     import vault
     recipes = {r["id"]: r for r in vault.load()}
+    liked = {}
+    for r in recipes.values():
+        if r["liked"]:
+            liked.setdefault(r["rel"], []).append(r["id"])
     rows = []
     for s in slides:
+        rid0 = (s.get("recipe") or "").strip()
+        rel0 = vault.canon(s.get("relationship") or "")
+        if str(s.get("id", "")).isdigit() and rel0 in liked and "(not ★" not in rid0 and "(not *" not in rid0 \
+                and not (recipes.get(rid0.split()[0] if rid0 else "") or {}).get("liked"):
+            rows.append((str(s["id"]), "S7h plain pick", f"{rid0[:40] or '(no recipe)'} for {rel0}",
+                         f"use a ★ recipe the owner picked ({', '.join(liked[rel0][:3])}): vault.py show <id>, then adapt it; "
+                         f"or say why none fits: recipe: <id> (not ★ {liked[rel0][0]}): <why>"))
         sid = str(s.get("id", ""))
         blob = " ".join(str(v) for v in s.values() if isinstance(v, str))
         if "FORMAT EXAMPLE" in blob or "<from source>" in blob or len(set(PLACEHOLDER.findall(blob))) >= 2:
@@ -179,6 +214,13 @@ def recipe_rows(slides):
                                  "or say why not: recipe: none (closest <id>): <why>"))
             continue
         r = recipes.get(rid.split()[0])
+        if r and r["liked"] and str(s.get("id", "")).isdigit():
+            want = recipe_devices(r)
+            kept = want & devices(s)
+            if len(want) >= 2 and len(kept) * 2 < len(want):
+                rows.append((sid, "S7i named, not followed", f"{r['id']}: kept {len(kept)} of {len(want)} devices",
+                             "keep the recipe's devices (" + ", ".join(x[2:] for x in sorted(want - kept)[:5]) + "): the look "
+                             "is what the owner picked; change the content and counts, not the devices"))
         if r and "(adapted" in rid:
             continue  # an adapted recipe may change pattern details; the look is the recipe's
         if not r:
@@ -306,6 +348,16 @@ def deck_rows(main):
         if "band" not in (s.get("title-style") or "").lower():
             rows.append((str(s["id"]), "S12b plain bookend", (s.get("title") or "")[:60], "add title-style: band to the "
                          "opening and the ask, so the deck has a clear start and end"))
+    if recipe_first():
+        import vault
+        rs = vault.load()
+        liked_rels = {r["rel"] for r in rs if r["liked"]}
+        liked_ids = {r["id"] for r in rs if r["liked"]}
+        could = [s for s in main if vault.canon(s.get("relationship") or "") in liked_rels]
+        used = [s for s in could if ((s.get("recipe") or "").split() or [""])[0] in liked_ids]
+        if could and len(used) * 2 < len(could):
+            rows.append((str(could[-1]["id"]), "S11d few owner-liked", f"{len(used)} of {len(could)} slides that have a ★ "
+                         "recipe use one", "build at least half of these from ★ recipes (the layouts the owner picked)"))
     if "DATA NEEDED" in (main[-1].get("visual") or "").upper():
         rows.append((str(main[-1]["id"]), "S12c gap on the ask", "[DATA NEEDED] in the ask's body", "keep the ask's rows to "
                      "what is known; put the gaps in footnote: To confirm: budget, expected return, owner"))

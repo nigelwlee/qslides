@@ -52,7 +52,8 @@ ok("S6" not in rules(PANOK), "a 'from → to' stat in panels draws as asked: no 
 
 # ---- S7 recipe first (forced on here; in the pack it switches on with the layout menu in QUARTERMASTER.md)
 def r7(md):
-    return [r[1] for r in check(parse_specs(md), recipes=True) if r[1].startswith("S7")]
+    # S7a-g only: S7h (★ first) has its own tests below
+    return [r[1] for r in check(parse_specs(md), recipes=True) if r[1].startswith("S7") and r[1][:3] not in ("S7h", "S7i")]
 _RK = "### Slide 1\ntitle: A leads\nrelationship: ranking\n{rec}pattern: chart\nfocal: A\nchart_data: type=bar; highlight=A; A=5; B=3; C=2\nsource: s\n"
 ok(any(x.startswith("S7a") for x in r7(_RK.format(rec=""))), "S7a: a slide with no recipe line is flagged")
 ok(not r7(_RK.format(rec="recipe: ranked-bars-leader\n")), "S7: a slide that follows its recipe passes")
@@ -115,6 +116,30 @@ ok("S12b" in r11(_deck([(t, b.replace(_B, "")) for t, b in _V])), "S12b: an open
 _V4 = list(_V); _V4[4] = (_V[4][0], _V[4][1] + "visual:\n  - row: Cost | [DATA NEEDED: budget]\n")
 ok("S12c" in r11(_deck(_V4)), "S12c: [DATA NEEDED] in the ask's body is flagged")
 ok(r11(_deck(_V[:4])) == [], "S11/S12 are off for decks under 5 main slides")
+
+# ---- S7h/S7i/S11d: build from the owner-liked (★) recipes, and keep their devices
+import re as _re  # noqa: E402
+_star = "ranked-bars-groups-reference"
+_rspec = _re.search(r"```\n### Slide 1\n(.*?)```", (Path(__file__).resolve().parent.parent / "vault" / "recipes" /
+                    f"{_star}.md").read_text(encoding="utf-8"), _re.S).group(1).replace("FORMAT EXAMPLE: ", "")
+_rspec = _re.sub(r"Sector ([A-J])", r"Trade \1", _rspec).replace("Group 1", "Women")
+def r7h(md):
+    return sorted({r[1].split()[0] for r in check(parse_specs(md), recipes=True) if r[1].split()[0] in ("S7h", "S7i", "S11d")})
+_plain = "relationship: ranking\nrecipe: ranked-bars-leader\npattern: chart\nchart_data: type=bar; A=5; B=3\n"
+ok("S7h" in r7h("### Slide 1\ntitle: A leads\n" + _plain), "S7h: our own recipe where a ★ one fits is flagged")
+ok("S7h" not in r7h("### Slide 1\ntitle: A leads\n" + _plain.replace("ranked-bars-leader", f"ranked-bars-leader (not ★ {_star}): two bars only")),
+   "S7h: a stated reason the ★ recipe can't show it is accepted")
+ok("S7h" not in r7h("### Slide A1\ntitle: A leads\n" + _plain), "S7h: appendix slides are exempt")
+ok(r7h("### Slide 1\n" + _rspec) == [], "S7h/S7i: the ★ recipe's own spec, filled in, passes")
+ok("S7i" in r7h(f"### Slide 1\ntitle: A leads\nrelationship: ranking\nrecipe: {_star}\npattern: chart\n"
+                "chart_data: type=bar; A=5; B=3\n"), "S7i: a ★ recipe named with its devices dropped is flagged")
+_d = [("Online grows faster than stores", _FR + _B + _plain), ("Carrier rates jump in December", _FR + _plain),
+      ("Duty-free parcels end in July", _FR + _plain), ("Marketplace growth beats own-site growth", _FR + _plain),
+      ("Approve three workstreams this month", _FR + _B + "pattern: text-rows\n")]
+ok("S11d" in r7h(_deck(_d)), "S11d: a deck with no ★ slides where ★ recipes fit is flagged")
+_d2 = [(t, _rspec.split("\n", 1)[1]) if i < 2 else (t, b) for i, (t, b) in enumerate(_d)]
+_d2 = [(t, _FR + b) for t, b in _d2]
+ok("S11d" not in r7h(_deck(_d2)), "S11d: two of three such slides on ★ recipes passes")
 
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)
