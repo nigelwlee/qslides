@@ -24,9 +24,11 @@ You decide what the deck **says**, down to each slide's meaning: its title, its 
 
    Use the length the user chose; if they didn't say, 5–7 slides. Everything else goes to a separate **appendix list**: method, backup data, caveats, detail.
 6. **Each slide's meaning.** For every main slide write:
-   - `so_what`: what this audience should conclude or do because of it, in their terms (a cause, a consequence or an action), not the title reworded;
+   - `so_what`: the consequence for this audience, in their terms (cost, risk, gain, timing), not the title reworded and not an action (actions belong to the ask);
    - `show`: the one comparison the picture must make obvious in 3 seconds, with its numbers ("22 of 54 cases vs the 15.8-month standard"), drawable from values **printed** in the source;
+   - `driver`: why it is true or happening, with a printed fact;
    - `evidence`: the facts, each with its place in the source;
+   - **insight test:** a slide missing two of comparison (`show`), reason (`driver`) and consequence (`so_what`) is thin: merge it or move it to the appendix, and note the data that would bring it back. A shorter deck says so; never pad. The ask adds timing, owners and money, never the opener's list again;
    - a **chart idea** (pattern + focal, `skills/slide-visuals`) as a hint only: the builders may pick a better picture.
 
    Set the deck's visual system in one line: what the accent means and the one recurring element.
@@ -49,7 +51,7 @@ Visual system: <accent = …; recurring element = …>
 Governing thought: <one sentence>
 Ghost deck (main):
 1. <action title>
-   so_what: <what the audience concludes or does> · show: <the comparison, with numbers>
+   so_what: <the consequence for the audience> · show: <the comparison, with numbers> · driver: <why, with a fact>
    evidence: <facts + source location> · chart idea (hint): <pattern; focal = …>
 2. …
 Appendix: A1 <title>: <content> · A2 …

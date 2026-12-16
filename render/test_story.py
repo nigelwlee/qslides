@@ -18,7 +18,7 @@ def ok(cond, what):
 
 
 def rules(md):
-    return [r[1].split()[0] for r in check(parse_specs(md), recipes=False)]
+    return [r[1].split()[0] for r in check(parse_specs(md), recipes=False) if not r[1].startswith("S13")]  # S13: own tests
 
 
 HEAD = "### Slide 1\ntitle: Summary\nshow: the answer\npattern: text-rows\n\n"
@@ -142,6 +142,21 @@ ok("S11d" in r7h(_deck(_d)), "S11d: a deck with no ★ slides where ★ recipes 
 _d2 = [(t, _rspec.split("\n", 1)[1]) if i < 2 else (t, b) for i, (t, b) in enumerate(_d)]
 _d2 = [(t, _FR + b) for t, b in _d2]
 ok("S11d" not in r7h(_deck(_d2)), "S11d: two of three such slides on ★ recipes passes")
+
+# ---- S13 insight: a comparison, a reason and a consequence on every main slide but the ask
+def r13(md):
+    return sorted({r[1].split()[0] for r in check(parse_specs(md), recipes=False) if r[1].startswith("S13")})
+_good = ("so_what: Returns now cost more than shipping\ndriver: Fit is the top reason, 52% of returns\n"
+         "chart_data: type=bar; unit=%; Online=19.3; Stores=15.8; Fraud=11; Other=12\n")
+_ask = "### Slide 3\ntitle: Approve it\nso_what: Approve the plan\n"
+ok(r13("### Slide 1\ntitle: A\nso_what: Fund returns first\n" + _good.split("\n", 1)[1] + "### Slide 2\ntitle: B\n" + _good + _ask) == [],
+   "S13: slides with a comparison, a reason and a consequence pass (the opener may recommend, the ask is exempt)")
+ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\nso_what: Prices rise\ndriver: x\nvisual:\n  - stat: 49% | growth\n" + _ask) == ["S13a"],
+   "S13a: a slide drawing one figure is thin")
+ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good.replace("driver: Fit is the top reason, 52% of returns\n", "") + _ask) == ["S13b"],
+   "S13b: a slide with no driver has no reason")
+ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good.replace("so_what: Returns now", "so_what: Shift budget: returns now") + _ask) == ["S13c"],
+   "S13c: a so-what that is an action is flagged (not on the opener)")
 
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

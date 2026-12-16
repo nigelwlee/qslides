@@ -29,6 +29,9 @@ Pack rules that cheap models skip when they are only written down, checked from 
   S12 deck frame         (decks of 5+ main slides) S12a a main slide without a `tracker:` naming its section;
                          S12b the opening or the ask slide without `title-style: band` (a dark header marks the start
                          and the end); S12c the ask shows [DATA NEEDED] in its body: put it in `footnote: To confirm: …`.
+  S13 insight           every main slide but the ask: S13a fewer than 3 figures drawn (no real comparison), S13b no
+                         `driver:` (no reason), S13c a `so_what` that starts with an action verb (an action, not a
+                         consequence for the audience; the opener's so-what may be the recommendation).
   S7 recipe first        (on only when QUARTERMASTER.md carries the generated layout menu) every slide names the
                          vault recipe it follows (`recipe: <id>`) or `recipe: none (closest <id>): <why>`:
                          S7a no layout choice, S7b unknown recipe, S7c off-recipe (pattern or chart type differs from
@@ -294,6 +297,7 @@ def check(slides, recipes=None):
             rows.append((sid, "S4 quote-only proof", (s.get("title") or "")[:70], "prove the claim with a number or picture and let the quote support it; "
                          "with no figure, make it a risk with [DATA NEEDED] or move it to the appendix"))
     rows += deck_rows([s for s in slides if str(s.get("id", "")).isdigit()])
+    rows += insight_rows([s for s in slides if str(s.get("id", "")).isdigit()])
     return rows
 
 
@@ -366,6 +370,40 @@ def deck_rows(main):
     if "DATA NEEDED" in (main[-1].get("visual") or "").upper():
         rows.append((str(main[-1]["id"]), "S12c gap on the ask", "[DATA NEEDED] in the ask's body", "keep the ask's rows to "
                      "what is known; put the gaps in footnote: To confirm: budget, expected return, owner"))
+    return rows
+
+
+ACTION = {"fund", "start", "approve", "put", "invest", "shift", "treat", "act", "do", "add", "keep", "make", "fix", "price",
+          "model", "manage", "use", "build", "test", "pilot", "cap", "move", "focus", "prioritise", "prioritize", "stop",
+          "cut", "negotiate", "track", "defend", "protect", "launch", "hire", "buy", "review", "adopt", "re-tender", "set",
+          "spend", "sell", "drop", "scale", "limit", "plan", "prepare", "run", "go", "commit", "allocate", "approve,"}
+FIG = re.compile(r"(?<![\w.])[$€£]?\d[\d,]*(?:\.\d+)?\s?(?:%|pp|bn|m|k|x|×)?", re.I)
+
+
+def figures(s):
+    """Distinct figures the slide draws (visual, chart, side, driver), years left out."""
+    blob = " ".join(str(s.get(k) or "") for k in ("visual", "chart_data", "side", "driver", "top"))
+    return {f.strip() for f in FIG.findall(blob) if not re.fullmatch(r"(?:19|20)\d\d", f.strip())
+            and not re.fullmatch(r"\d", f.strip())}
+
+
+def insight_rows(main):
+    """S13: a main slide (not the ask) that compares nothing, gives no reason, or whose so-what is an action."""
+    rows = []
+    for s in main[:-1] if len(main) > 1 else []:
+        sid = str(s["id"])
+        n = len(figures(s))
+        if n < 3:
+            rows.append((sid, "S13a thin slide", f"{n} figure(s) on the slide", "show the comparison with both sides "
+                         "(e.g. 49% vs 10%), plus the fact behind the reason; take them from notes or the source. If the "
+                         "source has nothing more, merge this slide into a stronger one or move it to the appendix"))
+        if _blank(s.get("driver")):
+            rows.append((sid, "S13b no reason", (s.get("show") or s.get("title") or "")[:60], "add driver: why it is "
+                         "true or happening, with a printed fact (a cause, a mechanism, a benchmark); it shows on the slide"))
+        w = ((s.get("so_what") or "").strip().split() or [""])[0].lower().strip(",:;")
+        if w in ACTION and s is not main[0]:  # the opener's so-what is the recommendation itself
+            rows.append((sid, "S13c so-what is an action", (s.get("so_what") or "")[:60], "write the consequence for "
+                         "this audience (cost, risk, gain, timing), not what to do: actions belong to the ask"))
     return rows
 
 
