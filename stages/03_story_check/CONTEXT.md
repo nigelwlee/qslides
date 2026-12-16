@@ -6,14 +6,16 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 
 ## Inputs
 - Working (this run): `deck-run/02_storyline/storyline.md`, `source.md`
+- Hand-off (this run): `deck-run/02_storyline/handoff.md`: read it first
 - Reference (every run): `_shared/rules.md`
 - One reviewer: start **one** fresh subagent for this step (if your tool can), give it only this step's inputs, and have it apply these checker files in turn, in this order: `agents/editor.md` (mode 1), `agents/title-checker.md`
 
-Do NOT load: your own build notes, the vault, the render tools.
+Do NOT load: other steps' `CONTEXT.md` files, `QUARTERMASTER.md`, earlier runs; your own build notes, the vault, the render tools.
 
 ## Outputs
 - fixes applied in `deck-run/02_storyline/storyline.md`
 - `deck-run/03_story_check/findings.md`: the merged fix list
+- `deck-run/03_story_check/handoff.md`: the hand-off note for the next step (format in `_shared/rules.md`)
 
 ## Check
 Write `deck-run/03_story_check/check.md`: `pass` when no `blocking` finding is left, else `fail: <why>`. A fail stops the run (max 2 fix rounds, then hand the open issues to the user).

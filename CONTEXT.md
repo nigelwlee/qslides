@@ -14,4 +14,6 @@ Seven steps. Each has its own folder in `stages/` with a `CONTEXT.md` saying wha
 
 The step text keeps the older names: step 0 = `01_brief`, step 1 = `02_storyline`, Gate A = `03_story_check`, step 2 = `04_build`, Gate B = `05_evidence_check`, Gate C = `06_polish`, step 3 = `07_final`.
 
+Each step leaves `deck-run/NN_*/handoff.md` (decided / open / files, about 120 words); the next step reads it first and nothing from earlier steps beyond the files its `CONTEXT.md` names.
+
 Rules every step follows: [`_shared/rules.md`](_shared/rules.md). Nothing is drawn before step 03 passes; nothing is handed over before 05 and 06 pass.

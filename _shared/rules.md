@@ -31,6 +31,12 @@ You are the **builder**; the gates are **checkers**. Each gate is run by 2–4 c
     Fix list: 1. … 2. …
   ```
 
+## Hand-off note (each step's short memory)
+- **Why:** each step should start from what matters, not the whole history. The next step reads this note and the files its `CONTEXT.md` names, nothing else.
+- **Where:** `deck-run/NN_step/handoff.md`, written last, after `check.md`. At most about 120 words.
+- **Format:** three lines. `Decided:` what this step settled (e.g. governing thought, slide count, what was cut). `Open:` problems left, with slide numbers, or "none". `Files:` what it saved.
+- **Never** copy source text or whole slides into it: point to the file instead.
+
 ## Lessons (the loop across decks)
 At Final, look back over all the gate rounds:
 - **What becomes a lesson:** any rule that failed on 2 or more slides, or a gate that needed 2 fix rounds.

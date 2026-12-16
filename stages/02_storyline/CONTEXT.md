@@ -6,13 +6,15 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 
 ## Inputs
 - Working (this run): `deck-run/01_brief/brief.md`, `source.md`
+- Hand-off (this run): `deck-run/01_brief/handoff.md`: read it first
 - Reference (every run): `_shared/rules.md`
 - Agent (if your tool runs subagents): `agents/storyline-builder.md`; skills `skills/storyline/SKILL.md`, `skills/action-titles/SKILL.md`
 
-Do NOT load: the vault, the gallery, the render tools: layouts come at step 04.
+Do NOT load: other steps' `CONTEXT.md` files, `QUARTERMASTER.md`, earlier runs; the vault, the gallery, the render tools: layouts come at step 04.
 
 ## Outputs
 - `deck-run/02_storyline/storyline.md`: governing thought, SCR, key points, ghost deck, appendix list
+- `deck-run/02_storyline/handoff.md`: the hand-off note for the next step (format in `_shared/rules.md`)
 
 ## Check
 Write `deck-run/02_storyline/check.md`: `pass` once every main slide has a title, so-what, show and driver from the source, else `fail: <which slide lacks what>`. Step 03 then reviews it; nothing is drawn until 03 passes.

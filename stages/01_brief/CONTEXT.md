@@ -9,10 +9,11 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 - Reference (every run): `_shared/rules.md`
 - Lessons (if any): `deck-lessons.md` in the user's project
 
-Do NOT load: the vault, the gallery, the render tools, the checker files: nothing is drawn yet.
+Do NOT load: other steps' `CONTEXT.md` files, `QUARTERMASTER.md`, earlier runs; the vault, the gallery, the render tools, the checker files: nothing is drawn yet.
 
 ## Outputs
 - `deck-run/01_brief/brief.md`: the answers (or your stated assumptions) and the 2–3 missing numbers
+- `deck-run/01_brief/handoff.md`: the hand-off note for the next step (format in `_shared/rules.md`)
 
 ## Check
 The user answers the questions, or `brief.md` lists the assumptions you made. Write `deck-run/01_brief/check.md`: `pass` once the length and the decision are settled.

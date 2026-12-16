@@ -6,13 +6,15 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 
 ## Inputs
 - Working (this run): `deck-run/04_build/deck.md`, every `deck-run/*/check.md` and `findings.md`
+- Hand-off (this run): `deck-run/06_polish/handoff.md`: read it first
 - Reference: `skills/exec-communication/SKILL.md`
 
-Do NOT load: the vault, the gallery, the checker files.
+Do NOT load: other steps' `CONTEXT.md` files, `QUARTERMASTER.md`, earlier runs; the vault, the gallery, the checker files.
 
 ## Outputs
 - `deck-run/07_final/deck.md` (+ `deck.pptx` from `python3 render/render_deck.py deck-run/07_final/deck.md deck-run/07_final/out --pptx`)
 - `deck-run/07_final/notes.md`: presenter note, working notes, lessons
+- `deck-run/07_final/handoff.md`: the hand-off note for the next step (format in `_shared/rules.md`)
 
 ## Check
 Every earlier `check.md` says `pass` (or its open issues are listed in `notes.md`). The user reads the deck.

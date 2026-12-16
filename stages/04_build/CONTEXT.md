@@ -6,15 +6,17 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 
 ## Inputs
 - Working (this run): `deck-run/02_storyline/storyline.md` (passed at 03), `source.md`
+- Hand-off (this run): `deck-run/03_story_check/handoff.md`: read it first
 - Reference (every run): `_shared/rules.md`
 - Reference (pick, don't read whole): `vault/INDEX.md` to choose a recipe, then `python3 render/vault.py show <id>`; `render/format-examples.md` for the one pattern you use
 - Agents (if your tool runs subagents): `agents/slide-writer.md`, `agents/chart-builder.md`; skills `skills/slide-visuals/SKILL.md`, `skills/slide-builder/SKILL.md`, `skills/chart-so-what/SKILL.md`
 
-Do NOT load: the checker files (`agents/*-checker.md`, `agents/editor.md`): checking is steps 05–06.
+Do NOT load: other steps' `CONTEXT.md` files, `QUARTERMASTER.md`, earlier runs; the checker files (`agents/*-checker.md`, `agents/editor.md`): checking is steps 05–06.
 
 ## Outputs
 - `deck-run/04_build/deck.md`: all slide specs
 - `deck-run/04_build/out/`: previews from the check command
+- `deck-run/04_build/handoff.md`: the hand-off note for the next step (format in `_shared/rules.md`)
 
 ## Check
 Run `python3 render/check_slides.py deck-run/04_build/deck.md deck-run/04_build/out --source=source.md --stage=deck-run/04_build` once per fix round; it writes `check.md` (`pass` when nothing is left to fix). Open the previews before moving on.

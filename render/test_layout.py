@@ -23,7 +23,7 @@ def ok(cond, msg):
 
 MAPS = [ROOT / "AGENTS.md", ROOT / "CONTEXT.md", ROOT / "_shared" / "rules.md"] + sorted((ROOT / "stages").glob("*/CONTEXT.md"))
 RUN = ("deck-run/", "source.md", "deck-lessons.md", "deck.md", "out/", "deck.pptx", "brief.md", "storyline.md",
-       "findings.md", "notes.md", "check.md")  # files a run makes in the user's project, not pack files
+       "findings.md", "notes.md", "check.md", "handoff.md")  # files a run makes in the user's project, not pack files
 
 
 def named_paths(text):
@@ -51,6 +51,14 @@ for c in sorted((ROOT / "stages").glob("*/CONTEXT.md")):
     t = c.read_text(encoding="utf-8")
     ok(all(h in t for h in ("## Inputs", "Do NOT load", "## Outputs", "## Check", "## Process")),
        f"{c.parent.name}: the contract has Inputs, Do NOT load, Outputs, Check, Process")
+
+steps = sorted((ROOT / "stages").glob("*/CONTEXT.md"))
+for i, c in enumerate(steps):
+    t = c.read_text(encoding="utf-8")
+    ok(f"deck-run/{c.parent.name}/handoff.md" in t, f"{c.parent.name}: saves its own hand-off note")
+    if i:
+        ok(f"deck-run/{steps[i-1].parent.name}/handoff.md" in t, f"{c.parent.name}: starts from the previous step's hand-off note")
+    ok("other steps' `CONTEXT.md`" in t, f"{c.parent.name}: says not to load other steps' instructions")
 
 ok(len((ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines()) < 60, "AGENTS.md is a short map (under 60 lines)")
 r = subprocess.run([sys.executable, str(ROOT / "render" / "build_card.py"), "--check"], capture_output=True, text=True)

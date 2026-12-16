@@ -6,14 +6,16 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 
 ## Inputs
 - Working (this run): `deck-run/04_build/deck.md`, `deck-run/04_build/out/*.png`
+- Hand-off (this run): `deck-run/05_evidence_check/handoff.md`: read it first
 - Reference (every run): `_shared/rules.md`, `skills/board-style/SKILL.md`
 - One reviewer: start **one** fresh subagent for this step (if your tool can), give it only this step's inputs, and have it apply these checker files in turn, in this order: `agents/formatter.md`, `agents/editor.md` (mode 2)
 
-Do NOT load: the source research (the facts were checked at 05), the vault.
+Do NOT load: other steps' `CONTEXT.md` files, `QUARTERMASTER.md`, earlier runs; the source research (the facts were checked at 05), the vault.
 
 ## Outputs
 - fixes applied in `deck-run/04_build/deck.md`
 - `deck-run/06_polish/findings.md`
+- `deck-run/06_polish/handoff.md`: the hand-off note for the next step (format in `_shared/rules.md`)
 
 ## Check
 Run `python3 render/check_slides.py deck-run/04_build/deck.md deck-run/04_build/out --stage=deck-run/06_polish`; `check.md` is `pass` when nothing is left to fix and the editor finds no story drift.
