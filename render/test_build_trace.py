@@ -61,5 +61,36 @@ g = C.group(rows + ["| S1 | story | 1 | fix | S6 | q | f |"])
 ok(len(g) == 2 and "x5:" in g[0], "check_slides groups repeated rows")
 ok(C.rows_of(LINT) == ([LINT.splitlines()[1]], 1), "check_slides keeps fix rows and counts polish")
 
+# a build that names a recipe and runs check_slides must open a preview afterwards (it shows the recipe beside the slide)
+def _run(after_read):
+    lg = [{"type": "system", "subtype": "init", "model": "sonnet", "session_id": "s"},
+          ev("assistant", {"type": "tool_use", "id": "a", "name": "Write", "input": {"file_path": "out/deck.md", "content": "recipe: flow-chevrons\ntitle: A"}}, 1),
+          ev("user", {"type": "tool_result", "tool_use_id": "a", "content": "ok"}, 2),
+          ev("assistant", {"type": "tool_use", "id": "b", "name": "Bash", "input": {"command": "python3 render/check_slides.py out/deck.md out/chk"}}, 3),
+          ev("user", {"type": "tool_result", "tool_use_id": "b", "content": "ALL CLEAR"}, 4)]
+    if after_read:
+        lg += [ev("assistant", {"type": "tool_use", "id": "c", "name": "Read", "input": {"file_path": "out/chk/slide-1.png"}}, 5),
+               ev("user", {"type": "tool_result", "tool_use_id": "c", "content": "img"}, 6)]
+    with tempfile.TemporaryDirectory() as d:
+        q = Path(d) / "log.jsonl"
+        q.write_text("\n".join(json.dumps(x) for x in lg), encoding="utf-8")
+        return [k for k, _ in T.analyse(T.parse(q))["flags"]]
+ok("recipe previews never opened" in _run(False), "trace: named a recipe, never opened a preview after check_slides")
+ok("recipe previews never opened" not in _run(True), "trace: opening a preview after check_slides clears the flag")
+
+# check_slides: a recipe slide's preview becomes slide + recipe side by side; recipe: none stays single
+import shutil, subprocess  # noqa: E401,E402
+with tempfile.TemporaryDirectory() as d:
+    shutil.copy(Path(__file__).resolve().parent.parent / "vault" / "recipes" / "flow-chevrons.png", Path(d) / "slide-1.png")
+    shutil.copy(Path(__file__).resolve().parent.parent / "vault" / "recipes" / "flow-chevrons.png", Path(d) / "slide-2.png")
+    (Path(d) / "deck.md").write_text("### Slide 1\ntitle: A\nrecipe: flow-chevrons\n\n### Slide 2\ntitle: B\nrecipe: none (closest flow-chevrons): x\n")
+    n = C.recipe_previews(Path(d) / "deck.md", Path(d))
+    try:
+        from PIL import Image
+        sizes = [Image.open(Path(d) / f"slide-{i}.png").size for i in (1, 2)]
+        ok(n == 1 and sizes[0] == (1440, 540) and sizes[1] == (1600, 900), f"check_slides: recipe slide two-up, none single ({n}, {sizes})")
+    except ImportError:
+        ok(n in (0, 1), "check_slides: two-up preview (no PIL: Chrome path)")
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

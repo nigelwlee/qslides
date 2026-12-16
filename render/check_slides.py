@@ -7,8 +7,10 @@ Prints only what still needs work: word-budget warnings, every `fix` and `blocki
 check_story.py and trace_numbers.py, and one last line, `ALL CLEAR` or `TO FIX: n rows`. Polish rows are
 counted, not printed (run lint_slides.py on its own to see them).
 
-The PNGs are previews at 1200x675 (`--scale=1.5`), enough to look at and cheaper for a model to read.
-`--full` renders the final 1600x900 PNGs (and passes `--pptx` through if given).
+The PNGs are previews at 1200x675 (`--scale=1.5`), enough to look at and cheaper for a model to read. A slide that
+names a vault recipe gets a two-up preview (`slide-N.png`): the slide large on the left, the recipe's picture small
+on the right, so one look shows whether the slide kept the recipe's look. `--full` renders the final 1600x900 PNGs,
+single (and passes `--pptx` through if given).
 
 Why: builders used to run render, lint and the story check as separate steps, round after round. Each step is
 a model turn that re-reads the whole context, so one command per round is most of the cost saving.
@@ -57,6 +59,56 @@ def group(rows):
     return out
 
 
+def two_up(png, recipe_png, rid):
+    """Overwrite a preview with the slide (960x540) beside its recipe picture (480x270): one image, about the same
+    size to read as the single preview, so the builder compares as it already looks. PIL if present, else Chrome."""
+    try:
+        from PIL import Image, ImageDraw
+        sl = Image.open(png).convert("RGB").resize((960, 540))
+        rc = Image.open(recipe_png).convert("RGB").resize((464, 261))
+        im = Image.new("RGB", (1440, 540), "white")
+        im.paste(sl, (0, 0))
+        im.paste(rc, (968, 34))
+        d = ImageDraw.Draw(im)
+        try:
+            from PIL import ImageFont
+            f = ImageFont.load_default(size=16)
+        except (TypeError, OSError):
+            f = None
+        d.rectangle([960, 0, 961, 540], fill=(200, 200, 200))
+        d.text((968, 10), f"Recipe: {rid}"[:60], fill=(60, 60, 60), font=f)
+        d.text((968, 304), "Keep its look; change only the content.", fill=(60, 60, 60), font=f)
+        im.save(png)
+        return True
+    except ImportError:
+        pass
+    try:
+        import slidekit
+        html = (f"<body style='margin:0;display:flex;font:12px Arial;color:#444'><img src='{Path(png).resolve().as_uri()}' "
+                f"style='width:960px;height:540px'><div style='padding:12px 8px;border-left:2px solid #ccc'>Recipe: {rid}"
+                f"<br><img src='{Path(recipe_png).resolve().as_uri()}' style='width:464px;margin:8px 0'><br>Keep its look; "
+                "change only the content.</div></body>")
+        slidekit.screenshot(html, str(png) + ".tmp.png", width=1440, height=540, scale=1)
+        Path(str(png) + ".tmp.png").replace(png)
+        return True
+    except Exception:
+        return False
+
+
+def recipe_previews(deck, out):
+    """Two-up previews for the slides that name a vault recipe with a picture."""
+    sys.path.insert(0, str(HERE))
+    from spec import parse_specs
+    recipes = HERE.parent / "vault" / "recipes"
+    n = 0
+    for s in parse_specs(deck.read_text(encoding="utf-8")):
+        rid = ((s.get("recipe") or "").split() or [""])[0]
+        png, rpng = out / f"slide-{s['id']}.png", recipes / f"{rid}.png"
+        if rid and rid != "none" and png.exists() and rpng.exists() and two_up(png, rpng, rid):
+            n += 1
+    return n
+
+
 def main(argv):
     pos = [a for a in argv[1:] if not a.startswith("--")]
     if not pos:
@@ -89,7 +141,9 @@ def main(argv):
         if not r and "Traceback" in o:
             todo.append(f"| - | {name} | - | fix | checker crashed | {o.strip().splitlines()[-1][:120]} | report it; check by eye |")
     pngs = sorted(out.glob("slide-*.png"))
-    print(f"rendered {len(pngs)} slide(s) to {out}" + ("" if full else " (preview size)"))
+    paired = 0 if full else recipe_previews(deck, out)
+    print(f"rendered {len(pngs)} slide(s) to {out}" + ("" if full else " (preview size)")
+          + (f"; {paired} shown beside their recipe: open each once and keep the recipe's look" if paired else ""))
     for n in notes:
         print(n)
     shown = group(todo)

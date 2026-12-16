@@ -2,7 +2,8 @@
 
 usage:
   python3 render/vault.py index                 rewrite vault/INDEX.md (and the layout menu in QUARTERMASTER.md, if it has one)
-  python3 render/vault.py show <id>             one recipe: its anatomy, rules and spec to copy, and its picture's path
+  python3 render/vault.py show <id> [<id> ...]  recipes' anatomy, rules and spec to copy; with 2+ ids, one side-by-side
+                                                picture of them to choose from
   python3 render/vault.py suggest "<text>"      recipes for a relationship or a `show` line, best first
   python3 render/vault.py suggest deck.md       one line per slide: the recipe its relationship points to
   python3 render/vault.py gaps deck.md ...      tally 'recipe: none (closest X): why' lines: the next recipes to build
@@ -103,7 +104,41 @@ def show(p):
     liked = " ★ owner-liked" if "owner-liked" in t else ""
     return (f"# {p.stem}{liked}\n\nANATOMY\n{sec('Anatomy')}\n\nRULES\n{sec('Rules')}\n\nSPEC (copy, then replace every "
             f"FORMAT EXAMPLE value)\n{(re.search(r'```\n(### Slide.*?)```', t, re.S) or [None, ''])[1].strip()}\n\n"
-            f"PICTURE: vault/recipes/{p.stem}.png (open it once: keep its devices; content and counts may change)")
+            f"PICTURE: vault/recipes/{p.stem}.png (check_slides shows it beside your slide)")
+
+
+def contact_sheet(ids):
+    """One image of several recipes' pictures, labelled, for choosing between them in one look (PIL, else Chrome)."""
+    import tempfile
+    out = Path(tempfile.gettempdir()) / f"recipes-{'-'.join(i[:12] for i in ids[:4])}.png"
+    pngs = [RECIPES / f"{i}.png" for i in ids[:4]]
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        try:
+            f = ImageFont.load_default(size=16)
+        except (TypeError, OSError):
+            f = None
+        w, h = 640, 360
+        im = Image.new("RGB", (w * 2, (h + 26) * ((len(pngs) + 1) // 2)), "white")
+        d = ImageDraw.Draw(im)
+        for k, (i, p) in enumerate(zip(ids, pngs)):
+            x, y = (k % 2) * w, (k // 2) * (h + 26)
+            im.paste(Image.open(p).convert("RGB").resize((w - 8, h - 4)), (x + 4, y + 26))
+            d.text((x + 6, y + 4), i, fill=(40, 40, 40), font=f)
+        im.save(out)
+        return out
+    except ImportError:
+        pass
+    try:
+        sys.path.insert(0, str(HERE))
+        import slidekit
+        cells = "".join(f"<div style='width:640px'>{i}<br><img src='{p.resolve().as_uri()}' style='width:632px'></div>"
+                        for i, p in zip(ids, pngs))
+        slidekit.screenshot(f"<body style='margin:0;display:flex;flex-wrap:wrap;font:14px Arial'>{cells}</body>", str(out),
+                            width=1280, height=386 * ((len(pngs) + 1) // 2), scale=1)
+        return out
+    except Exception:
+        return None
 
 
 def shape(r):
@@ -291,11 +326,16 @@ def main(argv):
             print("wrote layout menu in", qm)
         return 0
     if len(argv) >= 3 and argv[1] == "show":
-        p = RECIPES / f"{argv[2]}.md"
-        if not p.exists():
-            print(f"no recipe '{argv[2]}': ids are in vault/INDEX.md")
+        ids = argv[2:]
+        bad = [i for i in ids if not (RECIPES / f"{i}.md").exists()]
+        if bad:
+            print(f"no recipe '{bad[0]}': ids are in vault/INDEX.md")
             return 1
-        print(show(p))
+        for i in ids:
+            print(show(RECIPES / f"{i}.md"), end="\n\n")
+        if len(ids) > 1:
+            sheet = contact_sheet(ids)
+            print(f"SIDE BY SIDE: {sheet} (open it once to choose)" if sheet else "")
         return 0
     if len(argv) >= 4 and argv[1] == "keep":
         dst, tag = keep(argv[2], argv[3])

@@ -14,8 +14,8 @@ Output (in out_dir, default ./trace/): trace.json (machine) and trace.html (time
 - Decisions: recipes read vs the recipe used, the pattern, each gate's result across rounds, the last check's state.
 - Spec versions: every deck.md version rebuilt from Write/Edit calls; --frames renders each one to a thumbnail.
 - Flags: permission denied, tool errors, finished with open lint or story rows, recipe never read (a recipe file or
-  `vault.py show`), recipe image never viewed (no recipe PNG opened for the recipes named), recipe read but
-  unused, more than 4 render rounds, a word-budget warning left standing, [DATA NEEDED] in the final spec.
+  `vault.py show`), recipe previews never opened (no slide preview, which shows each recipe slide beside its
+  recipe, opened after the last check_slides run), recipe read but unused, more than 4 render rounds, a word-budget warning left standing, [DATA NEEDED] in the final spec.
 
 `index` scans directories for log.jsonl files, writes one trace per run beside its log, and an index.html table
 (cost, time, turns, recipe, pattern, final gate state, flags), sortable, filterable by flag, linking to each trace.
@@ -216,8 +216,14 @@ def analyse(tr, final_spec=None):
     if not read_recipes:
         flags.append(("recipe never read", "no vault/recipes/ file was opened"))
     named = [u for u in used if u and u != "none"]
-    if named and not any(u in seen_png for u in named):
-        flags.append(("recipe image never viewed", f"named {', '.join(named[:3])}; opened no recipe PNG"))
+    # check_slides shows each recipe slide beside its recipe picture; a build that never opens a preview after its
+    # last check never compared its slides with the recipes it named
+    last_check = max([i for i, s in enumerate(steps) if "check_slides.py" in json.dumps(s["input"])], default=-1)
+    looked = any(re.search(r"slide-[\w]+\.png", json.dumps(s["input"])) for s in steps[last_check + 1:]
+                 if s["tool"] == "Read") if last_check >= 0 else False
+    if named and last_check >= 0 and not looked and not seen_png:
+        flags.append(("recipe previews never opened", f"named {', '.join(named[:3])}; opened no slide preview after the "
+                      "last check_slides run, so never compared the slides with their recipes"))
     unused = [r for r in read_recipes if r not in used]
     closest = [m for r in fields["recipe"] for m in re.findall(r"closest\s+([\w-]+)", r)]
     if read_recipes and not any(u in read_recipes for u in used + closest):
