@@ -7,7 +7,7 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 ## Inputs
 - Working (this run): `deck-run/04_build/deck.md`, `deck-run/04_build/out/*.png`, `source.md`
 - Reference (every run): `_shared/rules.md`
-- Agents (run each as a fresh subagent if you can): `agents/content-checker.md` first, then `agents/number-checker.md`, `agents/fact-checker.md`, `agents/chart-checker.md`
+- One reviewer: start **one** fresh subagent for this step (if your tool can), give it only this step's inputs, and have it apply these checker files in turn, in this order: `agents/content-checker.md`, `agents/number-checker.md`, `agents/fact-checker.md`, `agents/chart-checker.md`
 
 Do NOT load: the storyline drafts and your build notes: judge only the deck and the source.
 

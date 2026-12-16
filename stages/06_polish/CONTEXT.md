@@ -7,7 +7,7 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 ## Inputs
 - Working (this run): `deck-run/04_build/deck.md`, `deck-run/04_build/out/*.png`
 - Reference (every run): `_shared/rules.md`, `skills/board-style/SKILL.md`
-- Agents: `agents/formatter.md`, then `agents/editor.md` (mode 2)
+- One reviewer: start **one** fresh subagent for this step (if your tool can), give it only this step's inputs, and have it apply these checker files in turn, in this order: `agents/formatter.md`, `agents/editor.md` (mode 2)
 
 Do NOT load: the source research (the facts were checked at 05), the vault.
 

@@ -35,7 +35,8 @@ Pack rules that cheap models skip when they are only written down, checked from 
                          consequence for the audience; the opener's so-what may be the recommendation).
   S14 foot              the slide foot shows only the source: `footnote:`, `footer:` and `page-number:` aren't drawn.
   S15 voice             AI-sounding words in titles, so-whats and reasons, and in the whole first and last main
-                         slides (buzzwords, "not X but Y", em dashes, "!", "Label: claim" titles).
+                         slides (buzzwords, "not X but Y", em dashes, "!", "Label: claim" titles, "fact, so do X" titles, and
+                         "X, so Y" on 3+ titles).
   S7 recipe first        (on only when QUARTERMASTER.md carries the generated layout menu) every slide names the
                          vault recipe it follows (`recipe: <id>`) or `recipe: none (closest <id>): <why>`:
                          S7a no layout choice, S7b unknown recipe, S7c off-recipe (pattern or chart type differs from
@@ -452,9 +453,18 @@ def voice_rows(slides):
                              "a sharp person would say it to the board: a plain verb, a concrete noun, the number; no "
                              "buzzwords, slogans, 'not X but Y', em dashes or exclamation marks"))
         t = str(s.get("title") or "")
+        so = re.search(r",\s+so\s+([\w-]+)", t)
+        if so and so.group(1).lower() in ACTION | {"re-cost", "reprice", "act", "fund", "treat", "give", "list", "write"}:
+            rows.append((str(s.get("id")), "S15 sounds machine-written", f"title: …{so.group(0)}…", "'fact, so do X' "
+                         "reads like a template: state the finding as the title, and put the action on the last slide "
+                         "or in the so-what"))
         if re.search(r"^[^:]{3,90}:\s", t):
             rows.append((str(s.get("id")), "S15 sounds machine-written", f"title: {t[:50]}", "a 'Label: claim' title "
                          "reads like a template; write one plain sentence"))
+    sos = [str(s.get("id")) for s in main if re.search(r",\s+so\s+", str(s.get("title") or ""))]
+    if len(sos) >= 3:
+        rows.append((sos[-1], "S15 sounds machine-written", f"slides {', '.join(sos)} all use 'X, so Y' titles",
+                     "vary the titles: most should state one finding plainly; keep 'so' for at most two"))
     return rows
 
 

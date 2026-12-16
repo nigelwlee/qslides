@@ -7,7 +7,7 @@ Paths are from the pack root; `deck-run/` is the run folder in the user's projec
 ## Inputs
 - Working (this run): `deck-run/02_storyline/storyline.md`, `source.md`
 - Reference (every run): `_shared/rules.md`
-- Agents (run each as a fresh subagent if you can): `agents/editor.md` (mode 1), `agents/title-checker.md`
+- One reviewer: start **one** fresh subagent for this step (if your tool can), give it only this step's inputs, and have it apply these checker files in turn, in this order: `agents/editor.md` (mode 1), `agents/title-checker.md`
 
 Do NOT load: your own build notes, the vault, the render tools.
 

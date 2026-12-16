@@ -19,7 +19,7 @@ A deck builder for AI agents: it turns research into a short board deck, one che
 - Each step reads only its own `CONTEXT.md` and the files it lists, and saves its result in its run folder.
 - Each step ends with a `check.md` in its run folder: first line `pass` or `fail: <why>`. A fail stops the run. At steps 04–06, `python3 render/check_slides.py … --stage=deck-run/NN_step` writes it for you; a reviewer adds their verdict below.
 - Where you are in a run = the last step whose `check.md` says `pass`.
-- Checking steps (03, 05, 06) work best as separate subagents with fresh context, so reviewers don't grade their own work.
+- Each checking step (03, 05, 06) uses one fresh reviewer subagent that applies that step's checker files in turn, so reviewers don't grade their own work.
 
 ## Editing the pack
 - Change a step: edit `stages/NN_*/CONTEXT.md`, then `python3 render/build_card.py` to refresh `QUARTERMASTER.md`. Never edit `QUARTERMASTER.md` or `vault/INDEX.md` by hand.

@@ -179,5 +179,14 @@ _ev = (ROOT / "maintainer/evals/12-human-voice.md").read_text().split("## Input"
 _v = {r[0] for r in check(parse_specs(_ev), recipes=False) if r[1].startswith("S15")}
 ok(_v == {"1", "3", "4", "5"}, f"S15: eval case 12 flags slides 1, 3, 4, 5 and passes slide 2 ({sorted(_v)})")
 
+_t = lambda *ts: [r[2] for r in check(parse_specs("".join(f"### Slide {i}\ntitle: {t}\n" for i, t in enumerate(ts, 1))), recipes=False)
+                  if r[1].startswith("S15")]
+ok(len(_t("AI referrals converted 72% better, so fix product data", "Returns run at 19.3% of sales")) == 1,
+   "S15: a 'fact, so do X' title is flagged")
+ok(_t("Returns run at 19.3%, so they cost more than shipping", "Walmart grew 49%") == [],
+   "S15: 'X, so <consequence>' on one title passes")
+ok(any("all use 'X, so Y'" in q for q in _t("A rose 5%, so costs climb", "B fell, so margins shrink", "C grew, so share moves")),
+   "S15: three 'X, so Y' titles in one deck are flagged as a habit")
+
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

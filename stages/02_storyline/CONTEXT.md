@@ -44,6 +44,6 @@ If an input is missing or empty, stop and say which. Then:
 
 **Horizontal-read test:** read only the titles, top to bottom. They must tell the whole argument.
 
-**Sound human** (check S15): read each title aloud. It should sound like a sharp person talking to the board, not a template: a plain verb, a concrete noun, the number. No "Label: claim" titles, no buzzwords (levers, unlock, AI-ready, gain ground, big bets), no "not X but Y", no em dashes or exclamation marks. The first and last slides get the same test on every line.
+**Sound human** (check S15): read each title aloud. It should sound like a sharp person talking to the board, not a template: a plain verb, a concrete noun, the number. No "Label: claim" titles, no "fact, so do X" titles (state the finding; the action goes on the last slide), "X, so Y" on at most two titles, no buzzwords (levers, unlock, AI-ready, gain ground, big bets), no "not X but Y", no em dashes or exclamation marks. The first and last slides get the same test on every line.
 
 <!-- /card:02_storyline -->
