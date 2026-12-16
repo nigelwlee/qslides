@@ -30,31 +30,31 @@
 ### Slide 1
 tracker:  Section name
 tracker-align: right
-title:    FORMAT EXAMPLE: Automation now does the routine work at each step; the team reviews and decides
+title:    FORMAT EXAMPLE: Bookings now run online at each step; the desk handles the exceptions
 title-style: band+rule
 relationship: sequence
 recipe:   swimlane-handoff-grid
 pattern:  grid
-focal:    Decide
+focal:    Welcome
 visual:
   - header: Phase one | span=2
   - header: Phase two | span=2
-  - rowhead: Lane A | automated
-  - cell: Step 1 | Gathers and cleans the inputs
-  - cell: Step 2 | Runs the standard analysis
-  - cell: Step 3 | Drafts the output
-  - cell: Step 4 | Flags risks as they appear
-  - rowhead: Lane B | the team
-  - cell: Review | Fixes the gaps
-  - cell: Challenge | Tests assumptions
-  - cell: Decide | Signs off the output | focal
-  - cell: Act | Approves next actions
+  - rowhead: Lane A | online
+  - cell: Step 1 | Takes the booking request
+  - cell: Step 2 | Checks room availability
+  - cell: Step 3 | Sends the confirmation
+  - cell: Step 4 | Reminds guests before arrival
+  - rowhead: Lane B | the desk
+  - cell: Verify | Calls unclear requests
+  - cell: Upgrade | Offers better rooms
+  - cell: Welcome | Greets guests on arrival | focal
+  - cell: Follow up | Handles complaints
   - arrow: r1c1>r1c2
   - arrow: r1c2>r1c3
   - arrow: r1c3>r1c4
   - arrow: r1c1>r2c1
   - arrow: r1c3>r2c3
-  - band: 100% of routine steps automated; 90% of team time moved to decisions
+  - band: 70% of bookings need no desk time; 40% more time with guests
 source:   placeholder
 ```
 

@@ -130,6 +130,8 @@ ok("S7h" in r7h("### Slide 1\ntitle: A leads\n" + _plain), "S7h: our own recipe 
 ok("S7h" not in r7h("### Slide 1\ntitle: A leads\n" + _plain.replace("ranked-bars-leader", f"ranked-bars-leader (not ★ {_star}): two bars only")),
    "S7h: a stated reason the ★ recipe can't show it is accepted")
 ok("S7h" not in r7h("### Slide A1\ntitle: A leads\n" + _plain), "S7h: appendix slides are exempt")
+ok("S7h" not in r7h("### Slide 1\ntitle: Approve it\nrelationship: choices\nrecipe: the-ask-decision-table\npattern: text-rows\n"),
+   "S7h: the ask's own decision table is exempt")
 ok(r7h("### Slide 1\n" + _rspec) == [], "S7h/S7i: the ★ recipe's own spec, filled in, passes")
 ok("S7i" in r7h(f"### Slide 1\ntitle: A leads\nrelationship: ranking\nrecipe: {_star}\npattern: chart\n"
                 "chart_data: type=bar; A=5; B=3\n"), "S7i: a ★ recipe named with its devices dropped is flagged")

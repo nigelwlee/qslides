@@ -2,8 +2,8 @@
 
 **Job:** `process-steps` · **Recipe id:** `cascade-levels-outcomes`
 
-**Use when** the source says a change pays off in stages down a hierarchy (person, team, company; pilot, unit, group) and each level unlocks a bigger outcome, the last one with a number.
-**Signal words:** at individual level, at team level, at company level, cascade, scale up, only when, fully realised, unlock, rewiring.
+**Use when** the source says a change pays off in stages down a hierarchy (one site, a region, the whole network) and each level unlocks a bigger outcome, the last one with a number.
+**Signal words:** cascade, level by level, site then region, scale up, only when, unlock, widen.
 
 ## Anatomy
 1. Action title naming the level where the full payoff arrives
@@ -53,9 +53,9 @@ visual:
   - chevron: x=49.2 y=59 w=1.6 h=2 dir=down color=paper
   - text: x=53 y=8 w=45 h=14 size=17 bold align=center valign=middle color=accent pad=0 plain | Local gains
   - text: x=53 y=38 w=45 h=14 size=17 bold align=center valign=middle color=accent pad=0 plain | Impact widens
-  - text: x=53 y=64 w=45 h=10 size=17 bold align=center valign=middle color=accent pad=0 plain | Full impact
-  - text: x=56 y=74 w=18 h=10 size=26 bold align=center color=ink pad=0 plain | 10–20%
-  - text: x=79 y=74 w=18 h=10 size=26 bold align=center color=ink pad=0 plain | Up to 20%
+  - text: x=53 y=64 w=45 h=10 size=17 bold align=center valign=middle color=accent pad=0 plain | Network-wide payoff
+  - text: x=56 y=74 w=18 h=10 size=26 bold align=center color=ink pad=0 plain | 25–35%
+  - text: x=79 y=74 w=18 h=10 size=26 bold align=center color=ink pad=0 plain | Up to 45%
   - line: x1=56 y1=85 x2=74 y2=85 color=ink width=4
   - line: x1=79 y1=85 x2=97 y2=85 color=ink width=4
   - text: x=56 y=87 w=18 h=8 size=14 align=center color=ink pad=0 plain | Measure A

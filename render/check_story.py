@@ -167,6 +167,9 @@ def recipe_devices(r):
     return set()
 
 
+ASK_RECIPES = ("the-ask-decision-table",)  # the ask's own layout: the ★ 'choices' recipes compare options, not decisions
+
+
 def recipe_rows(slides):
     import vault
     recipes = {r["id"]: r for r in vault.load()}
@@ -179,7 +182,8 @@ def recipe_rows(slides):
         rid0 = (s.get("recipe") or "").strip()
         rel0 = vault.canon(s.get("relationship") or "")
         if str(s.get("id", "")).isdigit() and rel0 in liked and "(not ★" not in rid0 and "(not *" not in rid0 \
-                and not (recipes.get(rid0.split()[0] if rid0 else "") or {}).get("liked"):
+                and not (recipes.get(rid0.split()[0] if rid0 else "") or {}).get("liked") \
+                and not rid0.startswith(ASK_RECIPES):
             rows.append((str(s["id"]), "S7h plain pick", f"{rid0[:40] or '(no recipe)'} for {rel0}",
                          f"use a ★ recipe the owner picked ({', '.join(liked[rel0][:3])}): vault.py show <id>, then adapt it; "
                          f"or say why none fits: recipe: <id> (not ★ {liked[rel0][0]}): <why>"))
@@ -353,7 +357,8 @@ def deck_rows(main):
         rs = vault.load()
         liked_rels = {r["rel"] for r in rs if r["liked"]}
         liked_ids = {r["id"] for r in rs if r["liked"]}
-        could = [s for s in main if vault.canon(s.get("relationship") or "") in liked_rels]
+        could = [s for s in main if vault.canon(s.get("relationship") or "") in liked_rels
+                 and not (s.get("recipe") or "").startswith(ASK_RECIPES)]
         used = [s for s in could if ((s.get("recipe") or "").split() or [""])[0] in liked_ids]
         if could and len(used) * 2 < len(could):
             rows.append((str(could[-1]["id"]), "S11d few owner-liked", f"{len(used)} of {len(could)} slides that have a ★ "
