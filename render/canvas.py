@@ -30,7 +30,7 @@ area (x across, y down) unless a `grid: 12x8` line sets other units. `in=<plot i
 
 More options: box/polygon `hatch` (striped forecast fill; `hatch=fine` thin pale stripes) and `opacity=`; box `bleed=left|right|top|page-top|bottom|page` (to the
 slide edge; page runs to every edge, a full-bleed background; top stops under the title, page-top runs to the slide's top and the title stops beside it); text `rotate=-90`; arrow `bend=0.3` (a curved swoosh; sign picks the side); curve, box and polygon `gradient=lr|rl|tb|bt` (box/polygon also `:0.6`, the light end's strength, or `:warn,good`, two colours); box `open=top` (a bracket-like box, one side open); text `tracking=0.2` (letter-spaced caps), `bullet=accent` (coloured '• ' markers);
-line `dot` (dotted); icon `circle`, `disc=good` (icon on a filled disc); text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
+line `dot` (dotted); icon `circle`, `disc=good` (icon on a filled disc; a 1-2 character name such as a step number is drawn on the disc, not as an icon slot); text `serif` (display serif); text `plain` (no bold first line; a part starting '• ' hangs its wrap); colours `ramp3-2` (step 2 of a 3-step ramp); runs {muted:...} colour a phrase, {italic:...} italicises one, {sup:1} sets a superscript; polygon stroke= with dash or dot.
 
 Colours are theme roles: ink, muted, grey, light, accent, accent-text, soft, paper, red, tint (accent mixed with
 white, a second accent step), on-accent, none; accent2 / tint2 (an optional second brand hue, for a second category
@@ -891,8 +891,14 @@ def d_icon(cv, o, texts, focal):
         dc = colour(o["disc"])
         on = K.PAPER if theme.contrast(K.PAPER, dc) >= 3 else K.INK
         _layer(cv, o).append(f"<circle cx='{x + s / 2:.1f}' cy='{y + s / 2:.1f}' r='{s / 2:.1f}' fill='{dc}'/>")
-        inset = s * 0.18
-        _layer(cv, o).append(K.icon_slot(x + inset, y + inset, s - 2 * inset, name, "circle", fill="none", stroke=on, ink=on))
+        if 0 < len(name.strip()) <= 2:  # a step number or short mark on the disc: draw it, not an empty icon slot
+            fs = s * 0.46
+            _layer(cv, o).append(f"<text class='disc-mark' x='{x + s / 2:.1f}' y='{y + s / 2 + fs * 0.36:.1f}' "
+                                 f"font-size='{fs:.0f}' font-weight='700' fill='{on}' text-anchor='middle'>"
+                                 f"{K.esc(name.strip())}</text>")
+        else:
+            inset = s * 0.18
+            _layer(cv, o).append(K.icon_slot(x + inset, y + inset, s - 2 * inset, name, "circle", fill="none", stroke=on, ink=on))
     else:
         _layer(cv, o).append(K.icon_slot(x, y, s, name, "circle" if o.get("circle") or o.get("shape") == "circle" else "square"))
     cv.check_in(f"icon '{name}'", x, y, s, s)
