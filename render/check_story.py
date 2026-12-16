@@ -397,7 +397,7 @@ def insight_rows(main):
             rows.append((sid, "S13a thin slide", f"{n} figure(s) on the slide", "show the comparison with both sides "
                          "(e.g. 49% vs 10%), plus the fact behind the reason; take them from notes or the source. If the "
                          "source has nothing more, merge this slide into a stronger one or move it to the appendix"))
-        if _blank(s.get("driver")):
+        if _blank(s.get("driver")) or re.match(r"\s*(n/?a|none)\b", str(s.get("driver") or ""), re.I):
             rows.append((sid, "S13b no reason", (s.get("show") or s.get("title") or "")[:60], "add driver: why it is "
                          "true or happening, with a printed fact (a cause, a mechanism, a benchmark); it shows on the slide"))
         w = ((s.get("so_what") or "").strip().split() or [""])[0].lower().strip(",:;")

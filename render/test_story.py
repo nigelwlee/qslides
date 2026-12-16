@@ -158,5 +158,8 @@ ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good.rep
 ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good.replace("so_what: Returns now", "so_what: Shift budget: returns now") + _ask) == ["S13c"],
    "S13c: a so-what that is an action is flagged (not on the opener)")
 
+ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good.replace("driver: Fit is the top reason, 52% of returns", "driver: n/a, the source gives no cause") + _ask) == ["S13b"],
+   "S13b: driver: n/a is no reason")
+
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)
