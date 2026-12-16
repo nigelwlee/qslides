@@ -15,7 +15,7 @@ description: Default visual style for board-ready slides (fonts, sizes, colours,
   | Action title | 20–24 pt | Bold |
   | Body text, chart labels | 12–16 pt (never under 12) | Regular |
   | Callout number | 28–40 pt | Bold |
-  | Source, footnotes, page number | 8–10 pt | Regular |
+  | Source line (the only thing in the slide foot) | 8–10 pt | Regular |
 | Captions inside a visual (axis ends, "not to scale") | 10 px | Regular |
 - At most 2 weights (regular and bold). No italics for emphasis, no underlines, no ALL CAPS sentences.
 - **Sentence case** for titles and labels. Left-align text, and don't justify it.
@@ -33,7 +33,7 @@ description: Default visual style for board-ready slides (fonts, sizes, colours,
 - No gradients, shadows, 3D, glow, or background images behind data.
 
 ## Layout and grid
-- **Fixed positions on every slide:** the title at top-left in the same place, the source line at bottom-left, and the page number at bottom-right.
+- **Fixed positions on every slide:** the title at top-left in the same place, and the source line at bottom-left. The foot shows the source only: no footnote line, running footer or page number.
 - **Margins:** at least 0.4 in (1 cm) on all sides, identical on every slide.
 - Align everything to a simple grid (2 or 3 columns). Make edges line up, with equal gaps between boxes.
 - Use whitespace deliberately; it beats borders. Use at most one boxed callout per slide.
@@ -61,9 +61,9 @@ description: Default visual style for board-ready slides (fonts, sizes, colours,
 - Source line: `Source: <system/report>, <date>; <note if estimated>`.
 
 ## Checklist
-- [ ] Is there one font family and do the sizes follow the hierarchy (nothing under 12 pt except source and footnotes)?
+- [ ] Is there one font family and do the sizes follow the hierarchy (nothing under 12 pt except the source line)?
 - [ ] Is it neutral plus one accent, used only for the so-what, with consistent meaning?
-- [ ] Are the title, source and page number in the same position on every slide, with equal margins?
+- [ ] Are the title and source in the same position on every slide, with equal margins, and is the source the only thing in the foot?
 - [ ] Are charts and tables styled identically across the deck?
 - [ ] Are number, date and terminology formats consistent across the deck?
 - [ ] Is there no decoration (3D, gradients, clip-art, shadows)?

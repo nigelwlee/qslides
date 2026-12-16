@@ -22,14 +22,14 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 2c. **Fill:** at least ~40% of the content area carries content (lint L5), and the slide carries every point its storyline line gives it. A mostly empty slide, or one that dropped a point to hit the budget, is `fix`: restore the point (often as `panels`).
 2d. **Source visuals kept:** if the source slide had a screenshot, mock-up or photo that proves the point, the rebuilt slide keeps it (`image:`). Replaced by a word or number, or too small to read (L9) → `fix`.
 2e. **No second headline or word walls:** a banner repeating the title (L10), or more than one words-only main slide (L11) → `fix`.
-3. **Typography:** one font family, sizes on the hierarchy, nothing under 12 pt except source and footnotes, ≤2 weights.
+3. **Typography:** one font family, sizes on the hierarchy, nothing under 12 pt except the source line, ≤2 weights.
 4. **Colour:** brand neutrals plus one accent; the accent is used only on the so-what; red only for negatives; no red/green-only contrasts.
 5. **Focal point:** where do your eyes land first? It must be `focal`, the one thing that proves the title. Competing focal points fail.
 5b. **Form fits message:** the `pattern` matches the `relationship` (`skills/slide-visuals` chooser). A flow for options or a pie for a ranking is `fix`.
 6. **Hierarchy and whitespace:** title → main visual → supporting text, in that order of size and weight. At least ~20% empty space. Related items grouped; unrelated items separated.
 7. **Grid and alignment:** elements on the grid, equal gaps, identical margins, nothing touching the edges.
 8. **Chart styling:** chart fonts, colours, gridlines and label sizes follow the style (chart *choice* belongs to the chart checker).
-9. **Footer:** a source line (bottom-left) and a page number (bottom-right) present.
+9. **Footer:** the source line (bottom-left) only: no footnote line, running footer or page number (check S14).
 10. **Noise and slide AI tells:** no clip-art, stock photos, decorative icons, shadows, gradients, borders around everything or transitions; no small all-caps labels over titles that repeat the title (a section `tracker:` is fine), coloured words inside titles, or the same card grid on every slide.
 
 ## Whole deck (consistency sweep)

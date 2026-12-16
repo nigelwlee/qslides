@@ -107,7 +107,7 @@ def layout(slide):
     # a source too long for one line wraps upward (10px, ~137 characters a line); the content area gives up that room
     src = (slide.get("source") or "").removeprefix("Source:").strip()
     src_lines = max(1, math.ceil(len("Source: " + src) * 5.0 / (800 - 36 - 60)))
-    note = (slide.get("footnote") or "").strip()
+    note = ""  # footnotes are not drawn: the foot carries the source only
     if not _none(note):  # each footnote part (split on ' | ') is its own line under the source, wrapping the same way
         src_lines += sum(max(1, math.ceil(len("Note: " + p_) * 5.0 / (800 - 36 - 60))) for p_ in note.split(" | "))
     bottom = 44 if src_lines == 1 else 16 + math.ceil(src_lines * 12.5) + 10
@@ -255,7 +255,14 @@ def slide_html(slide, page_no):
     return out.replace("<div class='src'", "<div class='src sm'", 1) if k < 1 else out
 
 
+SOURCE_ONLY = ("footnote", "footer")  # owner rule (Dec 2026): the slide foot carries the source only
+
+
 def _frame(slide, key):
+    if key in SOURCE_ONLY:
+        return ""
+    if key == "page-number":
+        return "none"
     v = (slide.get(key) or "").strip()
     return "" if _none(v) else v
 

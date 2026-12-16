@@ -2,6 +2,8 @@
 """Tests for check_story.py and the driver strip: python3 render/test_story.py"""
 import sys
 from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_story import check  # noqa: E402
@@ -18,7 +20,7 @@ def ok(cond, what):
 
 
 def rules(md):
-    return [r[1].split()[0] for r in check(parse_specs(md), recipes=False) if not r[1].startswith("S13")]  # S13: own tests
+    return [r[1].split()[0] for r in check(parse_specs(md), recipes=False) if not r[1].startswith(("S13", "S14", "S15"))]  # S13-S15: own tests
 
 
 HEAD = "### Slide 1\ntitle: Summary\nshow: the answer\npattern: text-rows\n\n"
@@ -169,6 +171,13 @@ ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good + "
 _sw = parse_specs(GOOD.replace("driver: LPG", "so_what: Margins fall a point\ndriver: LPG"))[1]
 ok("So what:</b> Margins fall a point" in slide_html(_sw, 2), "so_what is drawn on the slide as 'So what:'")
 ok("So what:" not in slide_html(dict(_sw, so_what_drawn="yes"), 2), "so_what_drawn: yes leaves it to the slide's own takeaway")
+
+# ---- S14 foot is source only; S15 human voice (eval case 12 runs through the code check too)
+ok([r[1].split()[0] for r in check(parse_specs("### Slide 1\ntitle: A\nfootnote: † Search summary\npage-number: 3\n"), recipes=False)
+    if r[1].startswith("S14")] == ["S14", "S14"], "S14: a footnote and a page number are flagged")
+_ev = (ROOT / "maintainer/evals/12-human-voice.md").read_text().split("## Input")[1].split("## Answer key")[0]
+_v = {r[0] for r in check(parse_specs(_ev), recipes=False) if r[1].startswith("S15")}
+ok(_v == {"1", "3", "4", "5"}, f"S15: eval case 12 flags slides 1, 3, 4, 5 and passes slide 2 ({sorted(_v)})")
 
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

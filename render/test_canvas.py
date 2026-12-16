@@ -210,8 +210,8 @@ footnote: 1. US only. | NOTE: rounding.
 _fh = _R.slide_html(_f, 1)
 ok(_f["title"].count("**") == 0 and "<b style='font-weight:700'>$3.2 trillion</b>" in _fh and "data-light" in _fh,
    "a title's **run** is bold on a light title; the plain title has no markup")
-ok("t-small" in _fh and "no-pg" in _fh and "class='fnotes'" in _fh and _fh.index("fnotes") < _fh.index("class='src'"),
-   "small title, page number off, footnotes above the source band")
+ok("t-small" in _fh and "no-pg" in _fh and "class='fnotes'" not in _fh and "US only" not in _fh,
+   "small title; the foot shows the source only: no page number, no footnotes (owner rule)")
 
 # 14. Status colours, an evenly spaced impact scale, and italic runs.
 c, _ = draw(["box: x=0 y=0 w=20 h=20 fill=good-tint | On track", "box: x=30 y=0 w=20 h=20 fill=warn | At risk",
@@ -226,7 +226,7 @@ c, _ = draw(["text: x=0 y=0 w=40 serif role=key | 42%"])
 ok("font-family:Georgia, \"Times New Roman\", serif'" in c or "font-family:Georgia, \"Times New Roman\", serif;" in c,
    "serif flag sets the whole display-serif stack (no quote breaks the style attribute)")
 _g = _R.slide_html(_ps("## Slide 1\ntitle: t\ntitle-style: band+rule\npage-number: 18\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nsource: s\n")[0], 1)
-ok("class='tband'" in _g and "class='trule'" in _g and "<div class='pg'>18</div>" in _g, "band+rule header; page-number: 18")
+ok("class='tband'" in _g and "class='trule'" in _g and "no-pg" in _g, "band+rule header; page-number: 18 is not drawn (source only)")
 
 # 16. Icon labels fit their slot; accent-bright reads on ink.
 import slidekit as _K  # noqa: E402
@@ -253,7 +253,7 @@ visual:
   - text: x=35 y=10 w=60 | Body
 source: s
 """)[0], 1)
-ok("<div class='t' style='left:" in _lp and "<div class='ftr' style='left:" in _lp, "left page-top panel: title and footer beside it")
+ok("<div class='t' style='left:" in _lp and "class='ftr'" not in _lp, "left page-top panel: title beside it; no running footer")
 
 # 19. Footnotes: 'Notes.' kept as printed, {sup:1} markers, and footnote-style plain.
 ok(_K._lab("Notes. Rounded", 0) == "<b>Notes.</b> Rounded" and "<sup" in _K._lab("{sup:1} US only", 0)
@@ -317,7 +317,7 @@ ok("stroke-width='2.5'" in c and ",fine'" not in c, "plain hatch unchanged")
 
 # 32. footnote-style: plain keeps a printed 'Note:' label as written.
 _np = _R.slide_html(_ps("## Slide 1\ntitle: t\npattern: canvas\nvisual:\n  - text: x=0 y=0 w=50 | w\nfootnote: Note: pp = percentage point\nfootnote-style: plain\n")[0], 1)
-ok("Note: pp = percentage point" in _np, "plain footnote keeps 'Note:'")
+ok("percentage point" not in _np, "footnotes are not drawn: the foot shows the source only")
 
 # 33. bleed=page: an image slot (or box) runs to every slide edge, a full-bleed background.
 c, w_ = draw(["image: x=0 y=0 w=100 h=100 bleed=page plain | artwork"])

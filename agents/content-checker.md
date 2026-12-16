@@ -27,6 +27,7 @@ All slide specs. Also read `deck-lessons.md` if it exists.
 | Over-politeness and hype | "exciting opportunity", "we are thrilled" | delete |
 
 ## Checks per slide (✅ / ❌)
+0. **Sounds human, titles and summary slides first.** Read every title, so-what and "Why" line aloud, then every line of the first and last slides. Would a sharp executive say it that way to the board? Rewrite anything that sounds like a template or a model: "Label: claim" titles, buzzwords (levers, unlock, AI-ready, gain ground, big bets, headwinds), "not X but Y", em dashes, "!". Plain verb, concrete noun, the number. `render/check_story.py` S15 lists the obvious ones; your ear catches the rest.
 1. **No AI tells** from the table above.
 2. **Plain words.** A busy director understands every word on first read. Jargon and acronyms are defined once or removed.
 3. **Active voice, named actor.** "Sales missed plan by 8%" not "Plan was not achieved".

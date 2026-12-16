@@ -28,6 +28,7 @@ You decide what the deck **says**, down to each slide's meaning: its title, its 
    - `show`: the one comparison the picture must make obvious in 3 seconds, with its numbers ("22 of 54 cases vs the 15.8-month standard"), drawable from values **printed** in the source;
    - `driver`: why it is true or happening, with a printed fact;
    - `evidence`: the facts, each with its place in the source;
+   - **no leftovers slide:** never plan a slide of unrelated small topics ("other bets"); the first slide gets one line for them and the detail goes to the appendix. The first slide shows each priority's proof and payoff; the last slide says who, when, cost and risk, never the first slide's list again;
    - **insight test:** a slide missing two of comparison (`show`), reason (`driver`) and consequence (`so_what`) is thin: merge it or move it to the appendix, and note the data that would bring it back. A shorter deck says so; never pad. The ask adds timing, owners and money, never the opener's list again;
    - a **chart idea** (pattern + focal, `skills/slide-visuals`) as a hint only: the builders may pick a better picture.
 

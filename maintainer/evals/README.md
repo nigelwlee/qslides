@@ -24,5 +24,6 @@ Every planted defect is caught by its gate, with the correct verdict (FAIL), and
 | 09-charts | B: chart checker | 6 |
 | 10-visuals | C: formatter (visual patterns) | 5 (+1 that should pass) |
 | 11-sharpen | A: title checker (its own rewrites keep the caveat) | 4 (+1 that should pass) |
+| 12-human-voice | B: content + title checkers (and `check_story.py` S15) | 5 (+6 lines that should pass) |
 
 Several defects are seeded from real misses on the bench (see [../LESSONS.md](../LESSONS.md)). When a new miss turns up, add it as a planted defect here before changing a rule.

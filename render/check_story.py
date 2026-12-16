@@ -28,11 +28,14 @@ Pack rules that cheap models skip when they are only written down, checked from 
                          S11d fewer than half of the main slides that have a ★ recipe for their relationship use one.
   S12 deck frame         (decks of 5+ main slides) S12a a main slide without a `tracker:` naming its section;
                          S12b the opening or the ask slide without `title-style: band` (a dark header marks the start
-                         and the end); S12c the ask shows [DATA NEEDED] in its body: put it in `footnote: To confirm: …`.
+                         and the end); S12c the ask shows [DATA NEEDED] in its body: name the gaps in one plain row instead.
   S13 insight           every main slide but the ask: S13a fewer than 3 figures drawn (no real comparison), S13b no
                          `driver:` (no reason), S13d 2+ figures (with % or a unit) in `notes` the slide
                          doesn't show; S13c a `so_what` that starts with an action verb (an action, not a
                          consequence for the audience; the opener's so-what may be the recommendation).
+  S14 foot              the slide foot shows only the source: `footnote:`, `footer:` and `page-number:` aren't drawn.
+  S15 voice             AI-sounding words in titles, so-whats and reasons, and in the whole first and last main
+                         slides (buzzwords, "not X but Y", em dashes, "!", "Label: claim" titles).
   S7 recipe first        (on only when QUARTERMASTER.md carries the generated layout menu) every slide names the
                          vault recipe it follows (`recipe: <id>`) or `recipe: none (closest <id>): <why>`:
                          S7a no layout choice, S7b unknown recipe, S7c off-recipe (pattern or chart type differs from
@@ -299,6 +302,7 @@ def check(slides, recipes=None):
                          "with no figure, make it a risk with [DATA NEEDED] or move it to the appendix"))
     rows += deck_rows([s for s in slides if str(s.get("id", "")).isdigit()])
     rows += insight_rows([s for s in slides if str(s.get("id", "")).isdigit()])
+    rows += foot_rows(slides) + voice_rows(slides)
     return rows
 
 
@@ -370,7 +374,7 @@ def deck_rows(main):
                          "recipe use one", "build at least half of these from ★ recipes (the layouts the owner picked)"))
     if "DATA NEEDED" in (main[-1].get("visual") or "").upper():
         rows.append((str(main[-1]["id"]), "S12c gap on the ask", "[DATA NEEDED] in the ask's body", "keep the ask's rows to "
-                     "what is known; put the gaps in footnote: To confirm: budget, expected return, owner"))
+                     "what is known; name the gaps in one plain row (\"Needs from us: budget, expected return\") and in the working notes"))
     return rows
 
 
@@ -400,6 +404,58 @@ def notes_figures(s):
 
 def title_figures(s):
     return _figs(" ".join(str(s.get(k) or "") for k in ("title", "body", "footnote", "source")))
+
+
+def foot_rows(slides):
+    """S14: the slide foot carries the source only (owner rule): footnotes, footers and page numbers aren't drawn."""
+    rows = []
+    for s in slides:
+        for k in ("footnote", "footer", "page-number"):
+            v = str(s.get(k) or "").strip()
+            if v and not re.fullmatch(r"(none|n/?a|-|off|no)", v, re.I):
+                rows.append((str(s.get("id")), "S14 foot is source only", f"{k}: {v[:50]}", "the slide foot shows only "
+                             "the source. Put a caveat that changes how a number reads beside that number or in the "
+                             "source line (e.g. '† search summary'); put the rest in notes or the appendix"))
+    return rows
+
+
+# Phrases that make a deck sound machine-written (owner rule, Dec 2026: titles and summary slides must sound human)
+AI_PHRASES = [
+    r"\bdelve", r"\bleverag", r"\bunlock", r"\bharness(?:es|ing)?\b", r"\bempower", r"\belevat", r"\bfoster",
+    r"\bstreamlin", r"\bnavigat", r"\blandscape\b", r"\brobust\b", r"\bseamless", r"\bholistic", r"\bpivotal",
+    r"\bcrucial\b", r"\bvital\b", r"\bcutting-edge", r"\btransformative", r"\bgame[- ]chang", r"\bsynerg",
+    r"\bparadigm", r"\brealm\b", r"\btapestry", r"\bever-(?:evolving|changing)", r"\bin today's",
+    r"\bit'?s important to note", r"\bnot (?:just|only|merely)\b.{0,40}\bbut\b", r"\bisn'?t just\b",
+    r"\bmore than just\b", r"\bkey (?:takeaway|insight)s?\b", r"\bstrategic imperative", r"\bnorth star",
+    r"\bmove the needle", r"\bdouble down", r"\bat the end of the day", r"\bmoreover\b", r"\bfurthermore\b",
+    r"\bin conclusion\b", r"\bembrace\b", r"\bjourney\b", r"\becosystem\b", r"\bholds? the key",
+    r"\bpoised to\b", r"\bwin-win", r"\bbest-in-class", r"\bworld-class", r"\bnext-generation",
+    r"\bfuture-proof", r"\bactionable\b", r"\bimpactful\b", r"\bsignificant(?:ly)?\b", r"\bsubstantial(?:ly)?\b",
+    r"\blevers?\b", r"\bAI-(?:readable|citable|ready|first)", r"\bgain(?:s|ing)? ground", r"\bbig bets?\b",
+    r"\bheadwinds?\b", r"\btailwinds?\b", r"\bplaybook", r"\bmission-critical", r"\bguardrails?\b",
+    r"\bwhite ?space\b", r"\btable stakes", r"\blow-hanging", r"\bquick wins?\b",
+    r"—", r"!",
+]
+_AI = re.compile("|".join(AI_PHRASES), re.I)
+
+
+def voice_rows(slides):
+    """S15: AI-sounding wording in the lines people read first: titles, so-whats, reasons and the summary slides."""
+    rows, main = [], [s for s in slides if str(s.get("id", "")).isdigit()]
+    summary = {id(main[0]), id(main[-1])} if main else set()
+    for s in slides:
+        keys = ("title", "so_what", "driver") + (("visual", "side", "top", "body") if id(s) in summary else ())
+        for k in keys:
+            m = _AI.search(str(s.get(k) or ""))
+            if m:
+                rows.append((str(s.get("id")), "S15 sounds machine-written", f"{k}: …{m.group(0)}…", "say it the way "
+                             "a sharp person would say it to the board: a plain verb, a concrete noun, the number; no "
+                             "buzzwords, slogans, 'not X but Y', em dashes or exclamation marks"))
+        t = str(s.get("title") or "")
+        if re.search(r"^[^:]{3,90}:\s", t):
+            rows.append((str(s.get("id")), "S15 sounds machine-written", f"title: {t[:50]}", "a 'Label: claim' title "
+                         "reads like a template; write one plain sentence"))
+    return rows
 
 
 def insight_rows(main):
