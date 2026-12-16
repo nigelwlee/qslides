@@ -166,5 +166,9 @@ ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good + "
 ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good + "notes: Say 19.3 first, then pause for 2 minutes in 2027.\n" + _ask) == [],
    "S13d: figures already drawn, plain counts and years in notes pass")
 
+_sw = parse_specs(GOOD.replace("driver: LPG", "so_what: Margins fall a point\ndriver: LPG"))[1]
+ok("So what:</b> Margins fall a point" in slide_html(_sw, 2), "so_what is drawn on the slide as 'So what:'")
+ok("So what:" not in slide_html(dict(_sw, so_what_drawn="yes"), 2), "so_what_drawn: yes leaves it to the slide's own takeaway")
+
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

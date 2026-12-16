@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from patterns import CH, CW, GAP, IMG_BASE, PATTERNS, SIDE_W, banner, side, side_height, text_rows, tw  # noqa: E402
 from slidekit import CSS, INK, MUTED, RED, good, screenshot  # noqa: E402
-from spec import SpecError, drawn_driver, items, parse_specs, words  # noqa: E402
+from spec import SpecError, drawn_driver, drawn_so_what, items, parse_specs, words  # noqa: E402
 import slidekit  # noqa: E402
 import theme  # noqa: E402
 
@@ -209,11 +209,14 @@ def slide_html(slide, page_no):
                  "page": top / k}
     _cv.BLEED_BOTTOM.clear(); _cv.BLEED_TOP.clear()
     drv = drawn_driver(slide)  # what drives a gain or gap, drawn so it can't hide in the notes
+    sw = drawn_so_what(slide)  # what it means for the audience: the slide says it, not only the spec
+    lines = [(lab, t) for lab, t in (("Why:", drv), ("So what:", sw)) if t]
     try:
-        if drv:  # a 'Why' strip under the picture; the picture gives up its height
-            dh = 30 if len(drv) < 95 else 50
+        if lines:  # a 'Why' / 'So what' strip under the picture; the picture gives up its height
+            dh = sum(22 if len(t) < 95 else 42 for _, t in lines) + 8
+            rows = "".join(f"<div><b>{lab}</b> {esc(t)}</div>" for lab, t in lines)
             body = (content(slide, h - dh - 10) + f"<div style='margin-top:10px;height:{dh}px;border-top:1px solid #E5E7EB;"
-                    f"padding-top:7px;font-size:15px;line-height:1.35;color:{INK}'><b>Why:</b> {esc(drv)}</div>")
+                    f"padding-top:7px;font-size:15px;line-height:1.35;color:{INK}'>{rows}</div>")
         else:
             body = content(slide, h)
     except (SpecError, ValueError, KeyError, IndexError) as e:

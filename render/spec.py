@@ -1,7 +1,7 @@
 """Parse slide specs (v2 with `pattern:` + `visual:`, and v1 with `layout:` + `body:`). Stdlib only."""
 import re
 
-FIELDS = ("title", "so_what", "show", "relationship", "recipe", "pattern", "focal", "visual", "side", "layout", "body",
+FIELDS = ("title", "so_what", "so_what_drawn", "show", "relationship", "recipe", "pattern", "focal", "visual", "side", "layout", "body",
           "chart_data", "vega", "chart", "callout", "numbers", "source", "notes", "driver", "label",
           "tracker", "footnote", "stamp", "scale", "title-style", "source-style", "title-size",
           "page-number", "title-weight", "footer", "footnote-style", "title-badge", "tracker-align", "tracker-style")  # slide frame extras seen on kept slides (vault/DEVICES.md)
@@ -111,12 +111,21 @@ def drawn_driver(slide):
     return "" if re.match(r"(none|n/?a|-)\b", d, re.I) or not d else d
 
 
+def drawn_so_what(slide):
+    """The `so_what:` text to draw as 'So what: …' under the picture, unless the title or picture already says it
+    (`so_what_drawn: yes` when a takeaway box carries it)."""
+    t = (slide.get("so_what") or "").strip()
+    if not t or str(slide.get("so_what_drawn") or "").strip().lower() in ("yes", "true"):
+        return ""
+    return t
+
+
 def words(slide):
     """Words of running text on the slide, for the word budget. Not counted: title, source, notes, numbers,
     and labels (the first part of a multi-part line, e.g. a step, pillar or axis name)."""
     if (slide.get("pattern") or "").strip().lower().startswith("canvas"):  # geometry and options aren't words
         import canvas
-        return canvas.words(slide) + (len(re.findall(r"[A-Za-z][A-Za-z'’-]*", drawn_driver(slide))) if drawn_driver(slide) else 0)
+        return canvas.words(slide) + len(re.findall(r"[A-Za-z][A-Za-z'’-]*", drawn_driver(slide) + " " + drawn_so_what(slide)))
     parts = [p[2:] if r == "row" else p[1:] if len(p) > 1 else p  # a panels row: count and label are labels
              for r, p, _ in items(slide.get("visual", "")) + items(slide.get("side", ""))
              if r not in ("label", "header", "criteria", "axes", "quadrant", "scale", "image", "chart")]  # a chart line is data
@@ -127,6 +136,7 @@ def words(slide):
         text += " " + slide.get("body", "")
     if drawn_driver(slide):
         text += " " + drawn_driver(slide)  # drawn on the slide as the 'Why' line
+    text += " " + drawn_so_what(slide)  # drawn as the 'So what' line
     return len(re.findall(r"[A-Za-z][A-Za-z'’-]*", text))
 
 
