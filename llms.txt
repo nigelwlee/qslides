@@ -1,13 +1,24 @@
 # Slide Deck Quartermaster
 
-> Skills, gate agents and before/after examples that make any AI agent build board-ready, consulting-grade slide decks. Plain Markdown. Start with QUARTERMASTER.md: it contains the whole process in one file.
+> Skills, gate agents and before/after examples that make any AI agent build board-ready, consulting-grade slide decks. Plain Markdown. Start with AGENTS.md (a short map) or QUARTERMASTER.md (the whole process in one file).
 
 ## Start here
-- [QUARTERMASTER.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/QUARTERMASTER.md): Core card: the full gated process with 7 checker hats, title formula, chart chooser, slide spec, lessons
-- [AGENTS.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/AGENTS.md): Routing table for agent tools (which agent/skill per stage)
+- [AGENTS.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/AGENTS.md): Short map: where to go for each task
+- [CONTEXT.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/CONTEXT.md): The process on one screen: seven steps, what each saves and how it is checked
+- [_shared/rules.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/_shared/rules.md): The rules every step shares (severity, conflict order, fix rounds, lessons)
+- [QUARTERMASTER.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/QUARTERMASTER.md): The whole process in one file, generated from the step files, for tools that read one file
+
+## Steps (each folder's CONTEXT.md: what to read, do, save and check)
+- [stages/01_brief/CONTEXT.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/stages/01_brief/CONTEXT.md): Ask what the deck must decide
+- [stages/02_storyline/CONTEXT.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/stages/02_storyline/CONTEXT.md): Decide what the deck says
+- [stages/03_story_check/CONTEXT.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/stages/03_story_check/CONTEXT.md): Check the story before drawing
+- [stages/04_build/CONTEXT.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/stages/04_build/CONTEXT.md): Draw each slide as one picture, from the vault
+- [stages/05_evidence_check/CONTEXT.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/stages/05_evidence_check/CONTEXT.md): Check insight, wording, numbers, facts and charts
+- [stages/06_polish/CONTEXT.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/stages/06_polish/CONTEXT.md): Make it look finished
+- [stages/07_final/CONTEXT.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/stages/07_final/CONTEXT.md): Hand over the deck, presenter note and lessons
 
 ## Agents
-- [agents/quartermaster.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/quartermaster.md): Orchestrator: builder–checker loop, merges findings, gates, loop limits, lessons
+- [agents/quartermaster.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/quartermaster.md): Orchestrator: walks the steps in stages/, runs checkers fresh, stops at a failed check
 - [agents/storyline-builder.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/storyline-builder.md): Builder: brief → streamlined ghost deck + appendix; revises from Gate A fix list
 - [agents/slide-writer.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/slide-writer.md): Builder: ghost deck → slide specs; revises from Gate B/C fix lists
 - [agents/chart-builder.md](https://raw.githubusercontent.com/nigelwlee/qslides/main/agents/chart-builder.md): Builder: chart type + chart_data from printed source values only

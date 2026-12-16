@@ -1,34 +1,26 @@
 # AGENTS.md: Slide Deck Quartermaster
 
-Instructions for AI agents and tools that read this repo.
+A deck builder for AI agents: it turns research into a short board deck, one checked step at a time. This file only points; nothing here is a rule.
 
-## If you can only read one file
-Read [`QUARTERMASTER.md`](QUARTERMASTER.md) and follow it. It contains the whole process.
+## Where to go
+| You want to | Start here |
+|---|---|
+| Build, fix or review a deck | [`CONTEXT.md`](CONTEXT.md), then each `stages/NN_*/CONTEXT.md` in order |
+| Read the process as one file (your tool reads only one) | [`QUARTERMASTER.md`](QUARTERMASTER.md): the same steps, generated from `stages/` |
+| See the rules every step shares | [`_shared/rules.md`](_shared/rules.md) |
+| Pick a slide layout | [`vault/INDEX.md`](vault/INDEX.md), then `python3 render/vault.py show <id>` |
+| Draw, preview or check slides | [`render/README.md`](render/README.md) |
+| See what good looks like | [`gallery/README.md`](gallery/README.md) |
+| Install the skills and agents in your tool | [`README.md`](README.md), Install |
+| Maintain the pack (tests, bench, evals) | [`maintainer/`](maintainer/) |
 
-## If your tool supports skills and subagents
-When asked to build, fix or review a slide deck or presentation, run [`agents/quartermaster.md`](agents/quartermaster.md) as the orchestrator. Run each gate as a **separate subagent with fresh context**, so reviewers don't grade their own work.
+## How a run works
+- A run lives in `deck-run/` in the user's project: one folder per step (`deck-run/01_brief/`, `deck-run/02_storyline/`, …).
+- Each step reads only its own `CONTEXT.md` and the files it lists, and saves its result in its run folder.
+- Each step ends with a `check.md` in its run folder: first line `pass` or `fail: <why>`. A fail stops the run. At steps 04–06, `python3 render/check_slides.py … --stage=deck-run/NN_step` writes it for you; a reviewer adds their verdict below.
+- Where you are in a run = the last step whose `check.md` says `pass`.
+- Checking steps (03, 05, 06) work best as separate subagents with fresh context, so reviewers don't grade their own work.
 
-| Stage | Agent / skill to load | Gate rule |
-|---|---|---|
-| 0–1 Brief + storyline | `agents/storyline-builder.md` (uses `skills/storyline`, `skills/action-titles`) | ≤4 questions (always ask the main-deck length), then assumptions; main deck at the chosen length (default 5–7) + appendix; the storyline owns each slide's title, so-what and `show`, and builders only draw the picture (or send it back) |
-| **Gate A: Story** | `agents/editor.md` (mode 1) + `agents/title-checker.md` | No slides until it passes |
-| 2 Build | `agents/slide-writer.md` + `agents/chart-builder.md` (uses `skills/slide-visuals`, `skills/slide-builder`, `skills/chart-so-what`) | One visual slide spec per slide, message first: insight title → 2–4 support assertions → proof → small detail (pattern + focal element, ≤100 words, the proof on the slide, not in notes; varied looks, full frame); chart values printed in the source only |
-| **Gate B: Words + evidence** | `agents/content-checker.md` **first**, then `agents/number-checker.md` (runs `render/trace_numbers.py` first), `agents/fact-checker.md`, `agents/chart-checker.md` in parallel | Zero blocking findings |
-| **Gate C: Polish** | `agents/formatter.md` + `skills/board-style`, then `agents/editor.md` (mode 2) | User template overrides the defaults |
-| 3 Final | `skills/exec-communication` | Gate summary + presenter note + lessons |
-
-## Shared rules
-- **Each checker** returns `CHECK <name>: PASS | FAIL` plus rows of `| id | checker | slide | severity | rule | quote | fix |`. Severity is `blocking` (only if it could mislead the board), `fix` (any other rule breach; applied in the same round) or `polish`; only `blocking` fails a gate.
-- **Each gate** rolls its checkers up into `GATE X: <NAME>: PASS | FAIL` and one merged fix list. On a conflict, the higher checker wins: fact > quant > editor > title > chart > content > format.
-- **Max 2 fix rounds per gate** (not per checker). Then hand the open issues to the user.
-- If a later fix changes a title, number or claim, re-run the title, quant and fact checkers on the affected slides.
-- **Lessons:** at the end, write up to 10 one-line rules from repeated failures to `deck-lessons.md` in the user's project (never in this pack). Builders read it before starting.
-- **Never invent data.** Use `[DATA NEEDED: …]`.
-- Use the **slide spec** format (`skills/slide-builder`) as the hand-off between all stages.
-- Use the examples in `gallery/` (`.md` versions) as references for what "good" looks like; `gallery/visuals/` has one before/after per visual pattern.
-- **Check in one command:** while building, run `python3 render/check_slides.py deck.md out --source=source.md` once per fix round: it renders preview PNGs and runs lint, the story check and the number trace together, and prints only what is left to fix. Each extra tool call re-reads the whole context, so batch fixes into one edit per round.
-- **Render to look:** `python3 render/render_deck.py deck.md` draws specs to PNG + HTML (stdlib + headless Chrome). Gate C should check rendered slides when it can, starting with `python3 render/lint_slides.py deck.md` (contrast, sizes, accent budget, collisions, fill, AI tells). A `theme.json` next to the deck applies the client's brand (`render/theme.py`). Gate B's number checker can start with `python3 render/trace_numbers.py source.md deck.md` (figures not found in the source text; shown sums that don't compute): leads to confirm, never verdicts.
-
-## Installing (for agent tools)
-- Copy the `skills/` folders into your tool's skills directory (e.g. `.claude/skills/`, `.agents/skills/`, `~/.codex/skills/`). Each folder holds one `SKILL.md`.
-- Copy the `agents/` files into your tool's subagent directory (e.g. `.claude/agents/`), or load them as system prompts.
+## Editing the pack
+- Change a step: edit `stages/NN_*/CONTEXT.md`, then `python3 render/build_card.py` to refresh `QUARTERMASTER.md`. Never edit `QUARTERMASTER.md` or `vault/INDEX.md` by hand.
+- One home per rule: link to it, don't copy it.

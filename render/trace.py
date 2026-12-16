@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 STAGE_COLOURS = {"read pack": "#6b7280", "read recipe": "#7c3aed", "read source": "#0891b2", "write spec": "#2563eb",
                  "render": "#059669", "lint": "#d97706", "story check": "#db2777", "number trace": "#9333ea",
                  "bash": "#475569", "note": "#94a3b8", "other": "#64748b"}
-PACK_HINTS = ("QUARTERMASTER.md", "AGENTS.md", "skills/", "agents/", "gallery/", "format-examples.md", "canvas.py",
+PACK_HINTS = ("QUARTERMASTER.md", "AGENTS.md", "CONTEXT.md", "stages/", "_shared/", "skills/", "agents/", "gallery/", "format-examples.md", "canvas.py",
               "vault/INDEX.md", "render/README.md", "docs/")
 
 

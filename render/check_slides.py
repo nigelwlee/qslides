@@ -119,6 +119,7 @@ def main(argv):
     opts = [a for a in argv[1:] if a.startswith("--theme=")]
     source = next((a.split("=", 1)[1] for a in argv[1:] if a.startswith("--source=")), None)
     full = "--full" in argv
+    stage = next((Path(a.split("=", 1)[1]) for a in argv[1:] if a.startswith("--stage=")), None)
 
     rflags = opts + ([] if full else ["--scale=1.5"]) + (["--pptx"] if "--pptx" in argv else [])
     code, rout = run([HERE / "render_deck.py", deck, out, *rflags])
@@ -127,6 +128,7 @@ def main(argv):
     if code:
         print(rout[-3000:])
         print("RENDER FAILED: fix the spec and run again")
+        verdict(stage, "fail: the deck did not render", [])
         return 1
     todo, polish = [], 0
     for name, args in (("lint", [HERE / "lint_slides.py", deck, *opts]),
@@ -154,7 +156,19 @@ def main(argv):
     left = len(shown) + words
     print(f"{'ALL CLEAR' if not left else f'TO FIX: {left} issue(s)'}"
           f"  ({len(todo)} checker rows, word budget {words}; {polish} polish rows not shown)")
+    verdict(stage, "pass" if not left else f"fail: {left} issue(s) left to fix", shown)
     return 1 if left else 0
+
+
+def verdict(stage, first, rows):
+    """--stage=DIR: write DIR/check.md, first line 'pass' or 'fail: <why>', then what is left (the run's state on disk)."""
+    if not stage:
+        return
+    stage.mkdir(parents=True, exist_ok=True)
+    body = ("\n| id | checker | slide | severity | rule | quote | fix |\n|---|---|---|---|---|---|---|\n" + "\n".join(rows)
+            if rows else "")
+    (stage / "check.md").write_text(first + "\n\nWritten by render/check_slides.py. A reviewer step may add its "
+                                    "verdict below; a fail stops the run.\n" + body + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

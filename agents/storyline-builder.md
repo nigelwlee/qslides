@@ -40,7 +40,7 @@ A builder writes "→ back to storyline: <reason>" when the source can't support
 
 ## On a fix list
 - When a fix says drop or delete, remove the words entirely. Don't soften or rephrase them. If the fix gives an exact rewrite, use it.
-- Fix every `blocking` row, and apply every `fix` row unless it conflicts with a higher checker (fact > quant > editor > title > chart > content > format).
+- Fix every `blocking` row, and apply every `fix` row unless it conflicts with a higher checker (the conflict order is in `_shared/rules.md`).
 - Don't argue with a finding in the deck. If you think a finding is wrong, apply it anyway, or leave it unchanged and note why under "Disputed".
 - Change only what the fix list touches. Then list what changed, so the orchestrator can re-check those slides.
 

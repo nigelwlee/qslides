@@ -321,9 +321,11 @@ def main(argv):
         return 0
     if len(argv) >= 2 and argv[1] == "index":
         print("wrote", write_index())
-        qm = HERE.parent / "QUARTERMASTER.md"
+        qm = HERE.parent / "stages" / "04_build" / "CONTEXT.md"
         if write_menu(qm):
             print("wrote layout menu in", qm)
+            import subprocess
+            subprocess.run([sys.executable, str(HERE / "build_card.py")], check=False)
         return 0
     if len(argv) >= 3 and argv[1] == "show":
         ids = argv[2:]

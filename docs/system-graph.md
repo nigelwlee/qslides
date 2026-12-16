@@ -2,6 +2,8 @@
 
 The pack is a builder–checker loop. Most of it is **agent work**: an LLM reads a markdown agent file or skill and follows it. A small part is **code**: Python that gives the same answer every run. Between them are **written rules**: hard rules the orchestrator agent applies (gate verdicts, loop limits, conflict order). Their force comes from the prompt, not from code.
 
+**Where it lives now (Dec 2026):** each stage below is a folder in `stages/` with its own `CONTEXT.md` (what to read, do, save and check): 01 brief, 02 storyline, 03 story check (Gate A), 04 build, 05 evidence check (Gate B), 06 polish (Gate C), 07 final. Shared rules are in `_shared/rules.md`; `QUARTERMASTER.md` is generated from these by `render/build_card.py`. A run saves each step's output and a `check.md` (pass or fail) in `deck-run/NN_*/`.
+
 ## The flow
 
 ```mermaid
@@ -82,7 +84,7 @@ Teal = agent. Black = code. Amber = written rule applied by the orchestrator. Wh
 
 **Written rules across every gate:**
 - Only `blocking` (could mislead the board) fails a gate.
-- Conflicts resolve **fact > quant > editor > title > chart > content > format**.
+- Conflicts resolve by the conflict order in [`_shared/rules.md`](../_shared/rules.md).
 - A fix that changes a title, number or claim means re-running the title, quant and fact checkers on that slide.
 - Never invent data; use `[DATA NEEDED]`.
 

@@ -24,7 +24,7 @@ Read https://raw.githubusercontent.com/nigelwlee/qslides/main/QUARTERMASTER.md
 and follow its process whenever you build or review a slide deck.
 ```
 
-If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMASTER.md) (about 6.5k tokens) into the chat, a custom GPT, a Gem or a project instructions field.
+If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMASTER.md) (about 6.8k tokens) into the chat, a custom GPT, a Gem or a project instructions field.
 
 ## Use it with an agent tool (Claude Code, Codex, Cursor, Gemini CLI…)
 ```bash
@@ -34,7 +34,7 @@ cp -r qslides/skills/* .claude/skills/     # or your tool's skills dir
 # Gate agents
 cp qslides/agents/*.md .claude/agents/     # or load as system prompts
 ```
-Agents that read `AGENTS.md` will find the routing table there automatically.
+Agents that read `AGENTS.md` find a short map there. It sends them step by step through `stages/`: each step folder has a `CONTEXT.md` saying what to read, do, save and check, so the agent reads only what that step needs.
 
 ---
 
@@ -60,8 +60,10 @@ Only objective breaches block a gate; taste is listed as polish. At most 2 fix r
 ## What's inside
 | Path | What |
 |---|---|
-| [`QUARTERMASTER.md`](QUARTERMASTER.md) | ★ The single-file core card: the whole method in about 3.7k tokens |
-| [`AGENTS.md`](AGENTS.md) | Routing for agent tools |
+| [`QUARTERMASTER.md`](QUARTERMASTER.md) | ★ The single-file core card: the whole method in one file (about 6.8k tokens), generated from `stages/` |
+| [`AGENTS.md`](AGENTS.md) | Short map for agent tools: where to go for each task |
+| [`CONTEXT.md`](CONTEXT.md), [`stages/`](stages/) | The seven steps, one folder each, with what each reads, saves and how it is checked |
+| [`_shared/rules.md`](_shared/rules.md) | The rules every step shares, kept in one place |
 | [`agents/`](agents/) | `quartermaster` (orchestrator), 3 builders (`storyline-builder`, `slide-writer`, `chart-builder`) and 7 checkers: `editor`, `title-checker`, `content-checker`, `number-checker`, `fact-checker`, `chart-checker`, `formatter` |
 | [`skills/`](skills/) | `storyline`, `action-titles`, `slide-visuals`, `slide-builder`, `chart-so-what`, `exec-communication`, `board-style` |
 | [`render/`](render/README.md) | Renderer: slide specs → PNG + HTML with headless Chrome, standard library only; refuses annotations that don't match the data |

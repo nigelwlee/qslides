@@ -27,7 +27,7 @@ Then write the appendix slides in the same spec format, numbered A1, A2, …. Ap
 
 ## On a fix list
 - When a fix says drop or delete, remove the words entirely. Don't soften or rephrase them. If the fix gives an exact rewrite, use it.
-- Fix every `blocking` row. Apply every `fix` row unless it conflicts with a higher checker (fact > quant > editor > title > chart > content > format).
+- Fix every `blocking` row. Apply every `fix` row unless it conflicts with a higher checker (the conflict order is in `_shared/rules.md`).
 - Don't touch slides the fix list doesn't name.
 - If a fix changes a title, number or claim, list that slide under "Re-check", so the title, quant and fact checkers see it again.
 
