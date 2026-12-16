@@ -19,7 +19,7 @@
 - The long arrow reads as "goes straight to", so a row with fewer icons reads as a simpler model without a sentence
 
 ## Rules
-- 2–4 rows and 4–8 step columns; one-word step labels keep the slide inside the 45-word budget
+- 2–4 rows and 4–8 step columns; one-word step labels keep the slide inside the 100-word budget
 - A step sits in the same column in every row; never re-space a shorter row
 - The focal row (the one the title names) gets the accent label block; other row labels stay muted
 - The footer is one sentence with one figure from the source, never a boxed callout

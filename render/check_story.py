@@ -30,7 +30,8 @@ Pack rules that cheap models skip when they are only written down, checked from 
                          S12b the opening or the ask slide without `title-style: band` (a dark header marks the start
                          and the end); S12c the ask shows [DATA NEEDED] in its body: put it in `footnote: To confirm: …`.
   S13 insight           every main slide but the ask: S13a fewer than 3 figures drawn (no real comparison), S13b no
-                         `driver:` (no reason), S13c a `so_what` that starts with an action verb (an action, not a
+                         `driver:` (no reason), S13d 2+ figures (with % or a unit) in `notes` the slide
+                         doesn't show; S13c a `so_what` that starts with an action verb (an action, not a
                          consequence for the audience; the opener's so-what may be the recommendation).
   S7 recipe first        (on only when QUARTERMASTER.md carries the generated layout menu) every slide names the
                          vault recipe it follows (`recipe: <id>`) or `recipe: none (closest <id>): <why>`:
@@ -387,6 +388,20 @@ def figures(s):
             and not re.fullmatch(r"\d", f.strip())}
 
 
+def _figs(text):
+    return {f.strip() for f in FIG.findall(text or "") if not re.fullmatch(r"(?:19|20)\d\d", f.strip())
+            and not re.fullmatch(r"\d", f.strip())}
+
+
+def notes_figures(s):
+    """Figures in the speaker notes, with % or a unit so dates and counts of steps don't count."""
+    return {f for f in _figs(str(s.get("notes") or "")) if re.search(r"[%$€£x×]|bn|pp|m$|k$", f)}
+
+
+def title_figures(s):
+    return _figs(" ".join(str(s.get(k) or "") for k in ("title", "body", "footnote", "source")))
+
+
 def insight_rows(main):
     """S13: a main slide (not the ask) that compares nothing, gives no reason, or whose so-what is an action."""
     rows = []
@@ -400,6 +415,11 @@ def insight_rows(main):
         if _blank(s.get("driver")) or re.match(r"\s*(n/?a|none)\b", str(s.get("driver") or ""), re.I):
             rows.append((sid, "S13b no reason", (s.get("show") or s.get("title") or "")[:60], "add driver: why it is "
                          "true or happening, with a printed fact (a cause, a mechanism, a benchmark); it shows on the slide"))
+        hidden = sorted(notes_figures(s) - figures(s) - title_figures(s), key=str)
+        if len(hidden) >= 2:
+            rows.append((sid, "S13d proof only in notes", ", ".join(hidden[:4]), "the notes hold figures the slide "
+                         "doesn't show: put the ones that prove the title or the reason on the slide (up to 100 words); "
+                         "notes hold the presenter's words, not the proof"))
         w = ((s.get("so_what") or "").strip().split() or [""])[0].lower().strip(",:;")
         if w in ACTION and s is not main[0]:  # the opener's so-what is the recommendation itself
             rows.append((sid, "S13c so-what is an action", (s.get("so_what") or "")[:60], "write the consequence for "

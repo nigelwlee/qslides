@@ -19,7 +19,7 @@
 - The dashed box singles out one step while every step keeps the same look, so the comparison stays fair
 
 ## Rules
-- 3–5 steps per row; one or two measure lines per step, the same in every step (two lines may push past the 45-word budget)
+- 3–5 steps per row; one or two measure lines per step, the same in every step (two lines may push past the 100-word budget)
 - One dashed box only, around the step the title names, with no arrow into it; its note under 5 words
 - Takeaways: two bullets of 6–8 words; measures only as the source prints them
 - Add or remove a step: steps sit every 16 units from x=20.5; move its disc, icon, label and the arrows on either side; keep the elbow's vertical leg in the gap after the branch step

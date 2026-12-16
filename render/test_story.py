@@ -161,5 +161,10 @@ ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good.rep
 ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good.replace("driver: Fit is the top reason, 52% of returns", "driver: n/a, the source gives no cause") + _ask) == ["S13b"],
    "S13b: driver: n/a is no reason")
 
+ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good + "notes: Customs took $1bn on 246m parcels; Shein fell 8%. Online=19.3%\n" + _ask) == ["S13d"],
+   "S13d: proof figures only in notes are flagged")
+ok(r13("### Slide 1\ntitle: A\n" + _good + "### Slide 2\ntitle: B\n" + _good + "notes: Say 19.3 first, then pause for 2 minutes in 2027.\n" + _ask) == [],
+   "S13d: figures already drawn, plain counts and years in notes pass")
+
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

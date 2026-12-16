@@ -18,7 +18,7 @@
 - The divider turns four stages into two groups the board can remember, and puts the hard jump where it sits
 
 ## Rules
-- 3–5 stages; one line of 4–6 words under each stage name keeps the slide inside the 45-word budget
+- 3–5 stages; one line of 4–6 words under each stage name keeps the slide inside the 100-word budget
 - The divider sits where the source puts the group break, never between every stage
 - Stage names take the dot colour; the focal stage (the one the title names) is marked `focal`
 - Add or remove a stage: treads are 25 units wide for 4 stages (use 20 for 5, 33 for 3), each tread rises 11 units; move each dot to 2.5 units right of its riser and its text box to 1 unit right of the riser, 6 units under the tread

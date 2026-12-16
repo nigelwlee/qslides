@@ -41,7 +41,7 @@ A slide is glance media: the reader should get the point in about 3 seconds, bef
 4. **Fit** the groups to a pattern: ordered → `flow`; parallel under one claim → `pillars`; competing → `options`; dated → `timeline`. If two patterns fit, pick the one whose shape matches the title's verb ("leads" → ranking, "rests on" → structure).
 
 ## Rules
-- **Word budget:** tiers 1–2 ≤45 words of running text; `panels` ≤75 (≤25 per panel); labels and numbers in a visual, title and source don't count. Tier-3 detail may add about 40 words in small type, low on the slide, where it backs an assertion. Pre-read ≤80. The rest goes in `notes`. The budget trims sentences, never points or visuals.
+- **Word budget:** ≤100 words of running text per slide, all tiers and `panels` included; labels and numbers in a visual, title and source don't count. The proof stays on the slide; only the presenter's extra words go in `notes`. The budget trims sentences, never points or visuals.
 - **Keep source visuals that prove a point** (mock-ups, screenshots, photos) as an `image:` row cropped to what matters, if readable at its drawn size; a shrunk report page is not (L9): redraw or quote it.
 - **Show, don't list.** At most one words-only main slide (L11); pillars carry a number where the source has one. A `top:` banner adds the base or scope, never the title again (L10).
 - **Fill the slide.** At least ~40% of the content area carries content (lint L5; cover exempt). Large empty areas mean a point or visual was dropped.

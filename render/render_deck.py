@@ -190,8 +190,8 @@ def _content(slide, h=CH):
 
 
 def budget(slide):
-    """Live word budget: 45 words of running text, 75 for panels (2-3 linked points, each with its own visual)."""
-    return 75 if (slide.get("pattern") or "").strip().lower().startswith("panels") else 45
+    """Live word budget: 100 words of running text per slide, all tiers and panels included (owner, Dec 2026)."""
+    return 100
 
 
 def sub_line(slide):

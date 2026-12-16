@@ -18,7 +18,7 @@ You own **visual style**. The chart checker owns chart type and data; the conten
 ## Per slide
 1. **Title block:** ≤2 lines, sentence case, in the same position and size as other slides.
 2. **Glance test (3 seconds):** from the visual alone (cover the title), can you state the insight? List the noise elements that slow it down.
-2b. **Word budget:** tiers 1–2 (support assertions + their proof) ≤45 words of running text (`panels` ≤75), pre-read ≤80; tier-3 detail may add about 40 words in small type, low on the slide, only where it backs an assertion; labels and numbers inside visuals don't count; no bullet lists on main slides; one visual system (one chart or pattern, or `panels` with ≤3 linked mini-visuals); ≤2 meaning colours. Over → move detail to `notes` or the appendix.
+2b. **Word budget:** ≤100 words of running text per slide, all tiers and `panels` included; labels and numbers inside visuals don't count; no bullet lists on main slides; one visual system (one chart or pattern, or `panels` with ≤3 linked mini-visuals); ≤2 meaning colours. Over → move detail to `notes` or the appendix.
 2c. **Fill:** at least ~40% of the content area carries content (lint L5), and the slide carries every point its storyline line gives it. A mostly empty slide, or one that dropped a point to hit the budget, is `fix`: restore the point (often as `panels`).
 2d. **Source visuals kept:** if the source slide had a screenshot, mock-up or photo that proves the point, the rebuilt slide keeps it (`image:`). Replaced by a word or number, or too small to read (L9) → `fix`.
 2e. **No second headline or word walls:** a banner repeating the title (L10), or more than one words-only main slide (L11) → `fix`.

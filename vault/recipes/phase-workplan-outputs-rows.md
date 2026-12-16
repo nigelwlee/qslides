@@ -21,7 +21,7 @@
 ## Rules
 - Exactly 3 phases; for 4+ phases or exact dates use `gantt-phases` or `timeline-milestones`
 - Durations only as printed in the source; never compute or invent them
-- 2–3 bullets per card and 3 output chips per phase; one- or two-word chips keep the slide inside the 45-word budget
+- 2–3 bullets per card and 3 output chips per phase; one- or two-word chips keep the slide inside the 100-word budget
 - Keep a single accent: banners, arrows, chevron discs, row rules and the phase headers
 - To keep the tracker tag, say where the slide sits in a sequence the deck really has; drop it otherwise
 

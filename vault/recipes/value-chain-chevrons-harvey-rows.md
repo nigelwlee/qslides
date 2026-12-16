@@ -18,7 +18,7 @@
 - Harvey balls show the size of a rated band at a glance where exact numbers would overclaim
 
 ## Rules
-- 5–8 activities; 2–4 words of coverage per activity keep the slide inside the 45-word budget
+- 5–8 activities; 2–4 words of coverage per activity keep the slide inside the 100-word budget
 - Ranges and bands only as the source prints them; the legend bands must cover every ball shown
 - Accent on the chevrons and the balls; only the focal activity's range in the accent, the others in ink
 - Harvey balls are a light circle plus a wedge polygon (quarter, half, three-quarter) or a filled circle; regenerate the points when the size moves: x radius = R/9.1, y radius = R/3.78 on a dense canvas with a two-line title

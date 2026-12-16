@@ -20,7 +20,7 @@
 
 ## Rules
 - 3 levels (2 or 4 at most); rows split evenly, the focal level last and in the accent
-- Bullets 2–3 words, at most 3 per level (the 45-word budget); verdicts 2–5 words
+- Bullets 2–3 words, at most 3 per level (the 100-word budget); verdicts 2–5 words
 - Numbers only from the source; with none, drop the two big numbers and their rules and let the last verdict stand alone
 - Keep the divider at x=50 and the panel x=50–100; move nodes to the row edges if rows change height
 - Icons are slots: name each for what the level is, never a logo
