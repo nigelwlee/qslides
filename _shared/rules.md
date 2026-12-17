@@ -31,6 +31,10 @@ You are the **builder**; the gates are **checkers**. Each gate is run by 2–4 c
     Fix list: 1. … 2. …
   ```
 
+## Fix rounds (keep them cheap)
+- A fix round: read the whole fix list, apply **every** fix in **one** edit of the spec, then run the step's check command **once**. Never one fix per command.
+- At most 2 rounds per step. Polish rows are listed for the user, not chased.
+
 ## Hand-off note (each step's short memory)
 - **Why:** each step should start from what matters, not the whole history. The next step reads this note and the files its `CONTEXT.md` names, nothing else.
 - **Where:** `deck-run/NN_step/handoff.md`, written last, after `check.md`. At most about 120 words.

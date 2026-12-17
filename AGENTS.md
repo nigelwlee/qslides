@@ -17,7 +17,7 @@ A deck builder for AI agents: it turns research into a short board deck, one che
 ## How a run works
 - A run lives in `deck-run/` in the user's project: one folder per step (`deck-run/01_brief/`, `deck-run/02_storyline/`, …).
 - Each step reads only its own `CONTEXT.md` and the files it lists, and saves its result in its run folder.
-- Each step ends with a short `handoff.md` (decided / open / files); the next step starts from it. Best run: a light main session that starts one fresh helper per step ([`agents/quartermaster.md`](agents/quartermaster.md)).
+- Each step ends with a short `handoff.md` (decided / open / files); the next step starts from it. Run the steps in one session, one at a time ([`agents/quartermaster.md`](agents/quartermaster.md)).
 - Each step ends with a `check.md` in its run folder: first line `pass` or `fail: <why>`. A fail stops the run. At steps 04–06, `python3 render/check_slides.py … --stage=deck-run/NN_step` writes it for you; a reviewer adds their verdict below.
 - Where you are in a run = the last step whose `check.md` says `pass`.
 - Each checking step (03, 05, 06) uses one fresh reviewer subagent that applies that step's checker files in turn, so reviewers don't grade their own work.

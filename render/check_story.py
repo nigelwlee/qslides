@@ -415,9 +415,22 @@ def foot_rows(slides):
             v = str(s.get(k) or "").strip()
             if v and not re.fullmatch(r"(none|n/?a|-|off|no)", v, re.I):
                 rows.append((str(s.get("id")), "S14 foot is source only", f"{k}: {v[:50]}", "the slide foot shows only "
-                             "the source. Put a caveat that changes how a number reads beside that number or in the "
-                             "source line (e.g. '† search summary'); put the rest in notes or the appendix"))
+                             "the source. Put a caveat that changes how a number reads beside that number; put the "
+                             "rest in notes or the appendix"))
+        src = str(s.get("source") or "")
+        key = re.sub(r"†\s*\(?[^;†()\[\]]{0,40}\)?\s*$", "", src) if re.search(r"†\s*\(?\s*(\S+\s*){1,4}\)?\s*$", src) else src
+        hit = SOURCE_CAVEAT.search(key)
+        if hit:
+            rows.append((str(s.get("id")), "S14 foot is source only", f"source: …{src[max(0, hit.start() - 20):hit.end() + 20]}…",
+                         "the source line names sources only (publisher, date, [n]) plus at most a short '† …' key. "
+                         "Move the caveat beside the number it qualifies, or into the notes"))
     return rows
+
+
+# Caveat wording that doesn't belong in a source line (owner rule, Dec 2026: the foot is the source only)
+SOURCE_CAVEAT = re.compile(r"\b(propos\w*|assum\w*|judge?ment|estimat\w*|no cost|still\b|partly|finds\b|unverified|"
+                           r"exclud\w*|illustrative|indicative|caveat|not (?:yet|seller|including|verified|audited)|"
+                           r"should|may\b|might\b|note:)", re.I)
 
 
 # Phrases that make a deck sound machine-written (owner rule, Dec 2026: titles and summary slides must sound human)

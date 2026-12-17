@@ -188,5 +188,10 @@ ok(_t("Returns run at 19.3%, so they cost more than shipping", "Walmart grew 49%
 ok(any("all use 'X, so Y'" in q for q in _t("A rose 5%, so costs climb", "B fell, so margins shrink", "C grew, so share moves")),
    "S15: three 'X, so Y' titles in one deck are flagged as a habit")
 
+_src = lambda v: [r for r in check(parse_specs(f"### Slide 1\ntitle: Returns run at 19.3% of sales\nsource: {v}\n"), recipes=False)
+                  if r[1].startswith("S14")]
+ok(len(_src("Logistics Management [36]; owners and dates proposed by this deck")) == 1, "S14: a caveat in the source line is flagged")
+ok(_src("NRF and Happy Returns, 15 Oct 2025 [39]; Bloomberg † [53]; † search summary") == [], "S14: sources plus a short † key pass")
+
 print("ALL PASS" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

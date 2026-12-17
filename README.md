@@ -27,6 +27,13 @@ and follow its process whenever you build or review a slide deck.
 If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMASTER.md) (about 6.8k tokens) into the chat, a custom GPT, a Gem or a project instructions field.
 
 ## Use it with an agent tool (Claude Code, Codex, Cursor, Gemini CLI…)
+Simplest: clone it, put your research in the folder, and tell your agent:
+```
+Read AGENTS.md and build a deck from my-research.md for <who> deciding <what>.
+```
+It works through seven steps in `stages/`, saving each step's work and a pass/fail note in `deck-run/`. It draws the slides to PNG with Python 3 (no installs). Add `pip install python-pptx` for a PowerPoint file.
+
+Or install the skills and agents into your own project:
 ```bash
 git clone https://github.com/nigelwlee/qslides
 # Skills (Agent Skills format: SKILL.md)

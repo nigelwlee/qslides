@@ -22,6 +22,7 @@ Do NOT load: other steps' `CONTEXT.md` files, `QUARTERMASTER.md`, earlier runs; 
 Run `python3 render/check_slides.py deck-run/04_build/deck.md deck-run/04_build/out --source=source.md --stage=deck-run/04_build` once per fix round; it writes `check.md` (`pass` when nothing is left to fix). Open the previews before moving on.
 
 ## Process
+Fix rounds follow `_shared/rules.md` (all fixes in one edit, then one check run; at most 2 rounds).
 If an input is missing or empty, stop and say which. Then:
 
 <!-- card:04_build -->
