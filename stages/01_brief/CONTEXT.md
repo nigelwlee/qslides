@@ -19,7 +19,7 @@ Do NOT load: other steps' `CONTEXT.md` files, `QUARTERMASTER.md`, earlier runs; 
 The user answers the questions, or `brief.md` lists the assumptions you made. Write `deck-run/01_brief/check.md`: `pass` once the length and the decision are settled.
 
 ## Process
-If an input is missing or empty, stop and say which. Then:
+If there is no research (`source.md` or the files the user named), stop and ask for it. If the user is there, ask the questions below and wait for answers; if they said not to ask, or don't reply, write your assumptions into `brief.md` and pass. Then:
 
 <!-- card:01_brief -->
 ### 0. Brief: ask at most 4 questions in one message (if unanswered, state your assumptions)

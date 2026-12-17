@@ -27,9 +27,9 @@ and follow its process whenever you build or review a slide deck.
 If your AI can't open links, copy the contents of [`QUARTERMASTER.md`](QUARTERMASTER.md) (about 6.8k tokens) into the chat, a custom GPT, a Gem or a project instructions field.
 
 ## Use it with an agent tool (Claude Code, Codex, Cursor, Gemini CLI…)
-Simplest: clone it, put your research in the folder, and tell your agent:
+Simplest: clone it, save your research in the folder as `source.md`, and tell your agent:
 ```
-Read AGENTS.md and build a deck from my-research.md for <who> deciding <what>.
+Read AGENTS.md and build a deck from source.md for <who> deciding <what>.
 ```
 It works through seven steps in `stages/`, saving each step's work and a pass/fail note in `deck-run/`. It draws the slides to PNG with Python 3 (no installs). Add `pip install python-pptx` for a PowerPoint file.
 
@@ -49,6 +49,7 @@ Agents that read `AGENTS.md` find a short map there. It sends them step by step 
 Builders draft; checkers review; the merged feedback goes back to the builders until each gate passes.
 ```
 0 BRIEF → 1 STORYLINE → [GATE A: STORY] → 2 BUILD → [GATE B: WORDS + EVIDENCE] → [GATE C: POLISH] → 3 FINAL → lessons
+(folders: 01_brief → 02_storyline → 03_story_check → 04_build → 05_evidence_check → 06_polish → 07_final)
                 ↑______________ fix list ______________|_____________ fix list _______________|            ↓
                 └──────────────────────── next deck reads deck-lessons.md ────────────────────────────────┘
 ```

@@ -11,7 +11,7 @@ A deck builder for AI agents: it turns research into a short board deck, one che
 | Pick a slide layout | [`vault/INDEX.md`](vault/INDEX.md), then `python3 render/vault.py show <id>` |
 | Draw, preview or check slides | [`render/README.md`](render/README.md) |
 | See what good looks like | [`gallery/README.md`](gallery/README.md) |
-| Install the skills and agents in your tool | [`README.md`](README.md), Install |
+| Install the skills and agents in your tool | [`README.md`](README.md), "Use it with an agent tool" |
 | Maintain the pack (tests, bench, evals) | [`maintainer/`](maintainer/) |
 
 ## How a run works
